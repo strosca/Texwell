@@ -1,0 +1,28 @@
+name: Diagnose
+on:
+  push:
+    paths: ['.github/workflows/diagnose.yml']
+permissions: { contents: read }
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - run: |
+          google-chrome --version
+          python3 - <<'P'
+          s=open('tests/fenster/oberflaeche.mjs').read()
+          a="    assert(Math.abs((await kasten(slot('Dateien'))).width - b.width - 80) < 6)\n"
+          assert a in s
+          m="    const b = await kasten(slot('Dateien'))\n    await seite.mouse.move(b.x + b.width + 4, b.y + 300)\n"
+          assert m in s
+          s=s.replace(m,m+"    console.log('VORHER', JSON.stringify(b), await seite.evaluate(([x,y])=>{const e=document.elementFromPoint(x,y);return e.className+' | '+JSON.stringify([...document.querySelectorAll('.dv-sash')].map(s=>s.getBoundingClientRect()).map(r=>[r.x,r.y,r.width,r.height]))},[b.x+b.width+4,b.y+300]))\n")
+          s=s.replace(a,"    for (const w of [0,50,300,1000]) { await seite.waitForTimeout(w); console.log('BREITE', w, JSON.stringify(await kasten(slot('Dateien')))) }\n"+a)
+          open('tests/fenster/oberflaeche.mjs','w').write(s)
+          P
+          for i in 1 2 3 4 5 6 7 8; do echo "--- $i"; node tests/fenster/oberflaeche.mjs 2>&1 | grep -E 'VORHER|BREITE|assert\(|bestanden'; done
+        env: { BROWSER_PFAD: /usr/bin/google-chrome }
