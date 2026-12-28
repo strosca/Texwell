@@ -1,5 +1,7 @@
 /* Zentrale Theme-Datei. Farben, Abstände, Rundungen und Schriften der ganzen App
-   werden nur hier festgelegt. Komponenten benutzen ausschließlich diese Variablen. */
+   werden nur hier festgelegt. Komponenten benutzen ausschließlich diese Variablen.
+   Ein neues Theme: hier einen Block [data-thema='…'] anlegen und in themen.ts eintragen.
+   Die Auswahl zeigt jedes Theme an einem eigenen Element, deshalb nicht nur für :root. */
 
 :root {
   --schrift: 'Figtree Variable', 'Segoe UI', sans-serif;
@@ -18,52 +20,293 @@
   --hoehe-reiter: 42px;
   --hoehe-zeile: 28px;
   --hoehe-kopf: 54px;
+}
 
+:root,
+[data-thema='hell'] {
   color-scheme: light;
-  --grund: #dfe8e2; /* Hintergrund hinter den Slots */
-  --flaeche: #fafcfa; /* Slots */
-  --flaeche-pdf: #cbd8d0;
-  --flaeche-chat: #eef4f0;
-  --tinte: #1a2a24;
-  --leise: #52665d;
-  --linie: #c0cec6;
+  --grund: #f1f3f2; /* Hintergrund hinter den Slots */
+  --flaeche: #ffffff; /* Slots */
+  --flaeche-pdf: #e6e9e7;
+  --flaeche-chat: #f8f9f8;
+  --tinte: #1d2623;
+  --leise: #56635d;
+  --linie: #d3d9d6;
   --akzent: #17624a;
   --auf-akzent: #ffffff;
-  --akzent-zwei: #d99a1c;
-  --gewaehlt: #d5e5db;
-  --zeile-aktiv: #e6f0ea;
-  --auswahl: #b9d8c8;
+  --akzent-zwei: #c98a12;
+  --gewaehlt: #e4ece8;
+  --zeile-aktiv: #f3f6f4;
+  --auswahl: #bfdacd;
   --fehler: #b02a37;
-  --hinweis: #f0e2b6;
-  --schatten: 0 12px 36px #1a2a2440;
-
+  --hinweis: #f6ebc8;
   --code-befehl: #17624a;
   --code-argument: #8a3b12;
   --code-mathe: #3f4fa3;
-  --code-kommentar: #52665d;
+  --code-kommentar: #5d6a64;
+  --schatten: 0 12px 36px #00000030;
 }
 
-:root[data-thema='dunkel'] {
+[data-thema='dunkel'] {
   color-scheme: dark;
-  --grund: #101a17;
-  --flaeche: #1a2723;
-  --flaeche-pdf: #0a1210;
-  --flaeche-chat: #1e2e29;
-  --tinte: #e1ebe5;
-  --leise: #9bb0a6;
-  --linie: #33453e;
+  --grund: #17191a;
+  --flaeche: #202324;
+  --flaeche-pdf: #121415;
+  --flaeche-chat: #232627;
+  --tinte: #e3e7e5;
+  --leise: #a0a9a5;
+  --linie: #3a3f3e;
   --akzent: #7fd0ad;
   --auf-akzent: #0b231a;
   --akzent-zwei: #e6b34d;
-  --gewaehlt: #2b423a;
-  --zeile-aktiv: #22332d;
+  --gewaehlt: #2f3634;
+  --zeile-aktiv: #282c2c;
   --auswahl: #35594c;
   --fehler: #ff939b;
   --hinweis: #40371d;
-  --schatten: 0 12px 36px #00000080;
-
   --code-befehl: #7fd0ad;
   --code-argument: #f0ab83;
   --code-mathe: #a9b6fa;
-  --code-kommentar: #9bb0a6;
+  --code-kommentar: #98a39e;
+  --schatten: 0 12px 36px #00000080;
+}
+
+[data-thema='neutral-hell'] {
+  color-scheme: light;
+  --grund: #f3f3f3;
+  --flaeche: #ffffff;
+  --flaeche-pdf: #e8e8e8;
+  --flaeche-chat: #fafafa;
+  --tinte: #1f1f1f;
+  --leise: #5f5f5f;
+  --linie: #d6d6d6;
+  --akzent: #0f5fb8;
+  --auf-akzent: #ffffff;
+  --akzent-zwei: #b87400;
+  --gewaehlt: #e8eef5;
+  --zeile-aktiv: #f5f5f5;
+  --auswahl: #b9d6f5;
+  --fehler: #b3261e;
+  --hinweis: #fbf0cc;
+  --code-befehl: #0f5fb8;
+  --code-argument: #9a3b12;
+  --code-mathe: #6a3fa0;
+  --code-kommentar: #6a6a6a;
+  --schatten: 0 12px 36px #00000030;
+}
+
+[data-thema='neutral-dunkel'] {
+  color-scheme: dark;
+  --grund: #181818;
+  --flaeche: #222222;
+  --flaeche-pdf: #121212;
+  --flaeche-chat: #262626;
+  --tinte: #e4e4e4;
+  --leise: #a3a3a3;
+  --linie: #3d3d3d;
+  --akzent: #7ab8f5;
+  --auf-akzent: #0b1c2e;
+  --akzent-zwei: #e0a84a;
+  --gewaehlt: #333a42;
+  --zeile-aktiv: #2a2a2a;
+  --auswahl: #2f4f70;
+  --fehler: #ff9a94;
+  --hinweis: #42381e;
+  --code-befehl: #7ab8f5;
+  --code-argument: #e8a87c;
+  --code-mathe: #c4a7f0;
+  --code-kommentar: #9a9a9a;
+  --schatten: 0 12px 36px #00000080;
+}
+
+[data-thema='github-hell'] {
+  color-scheme: light;
+  --grund: #f6f8fa;
+  --flaeche: #ffffff;
+  --flaeche-pdf: #eaeef2;
+  --flaeche-chat: #f6f8fa;
+  --tinte: #1f2328;
+  --leise: #59636e;
+  --linie: #d1d9e0;
+  --akzent: #0969da;
+  --auf-akzent: #ffffff;
+  --akzent-zwei: #9a6700;
+  --gewaehlt: #ddf4ff;
+  --zeile-aktiv: #f6f8fa;
+  --auswahl: #b6e3ff;
+  --fehler: #cf222e;
+  --hinweis: #fff8c5;
+  --code-befehl: #8250df;
+  --code-argument: #0a3069;
+  --code-mathe: #0550ae;
+  --code-kommentar: #59636e;
+  --schatten: 0 12px 36px #00000030;
+}
+
+[data-thema='github-dunkel'] {
+  color-scheme: dark;
+  --grund: #010409;
+  --flaeche: #0d1117;
+  --flaeche-pdf: #010409;
+  --flaeche-chat: #151b23;
+  --tinte: #f0f6fc;
+  --leise: #9198a1;
+  --linie: #3d444d;
+  --akzent: #4493f8;
+  --auf-akzent: #010409;
+  --akzent-zwei: #d29922;
+  --gewaehlt: #1c2a3f;
+  --zeile-aktiv: #151b23;
+  --auswahl: #1f4a80;
+  --fehler: #f85149;
+  --hinweis: #3b2e0a;
+  --code-befehl: #d2a8ff;
+  --code-argument: #a5d6ff;
+  --code-mathe: #79c0ff;
+  --code-kommentar: #9198a1;
+  --schatten: 0 12px 36px #00000080;
+}
+
+[data-thema='solarized-hell'] {
+  color-scheme: light;
+  --grund: #eee8d5;
+  --flaeche: #fdf6e3;
+  --flaeche-pdf: #e4ddc8;
+  --flaeche-chat: #f7f0dc;
+  --tinte: #3c5057;
+  --leise: #54696f;
+  --linie: #d5cdb6;
+  --akzent: #1f6fa8;
+  --auf-akzent: #fdf6e3;
+  --akzent-zwei: #b58900;
+  --gewaehlt: #e9e2cc;
+  --zeile-aktiv: #f5eed9;
+  --auswahl: #cfdfd9;
+  --fehler: #dc322f;
+  --hinweis: #f3e3ae;
+  --code-befehl: #1f6fa8;
+  --code-argument: #b5471a;
+  --code-mathe: #6c71c4;
+  --code-kommentar: #6b7b7c;
+  --schatten: 0 12px 36px #00000030;
+}
+
+[data-thema='solarized-dunkel'] {
+  color-scheme: dark;
+  --grund: #00212b;
+  --flaeche: #002b36;
+  --flaeche-pdf: #001a22;
+  --flaeche-chat: #073642;
+  --tinte: #a9b7b8;
+  --leise: #839496;
+  --linie: #1d4a56;
+  --akzent: #4aa3df;
+  --auf-akzent: #00212b;
+  --akzent-zwei: #b58900;
+  --gewaehlt: #0f4350;
+  --zeile-aktiv: #073642;
+  --auswahl: #1a5564;
+  --fehler: #ff7b72;
+  --hinweis: #4a3d0a;
+  --code-befehl: #4aa3df;
+  --code-argument: #e08050;
+  --code-mathe: #9a9ee8;
+  --code-kommentar: #7a8f95;
+  --schatten: 0 12px 36px #00000080;
+}
+
+[data-thema='nord'] {
+  color-scheme: dark;
+  --grund: #292e39;
+  --flaeche: #2e3440;
+  --flaeche-pdf: #242933;
+  --flaeche-chat: #353c4a;
+  --tinte: #eceff4;
+  --leise: #aeb8c9;
+  --linie: #4c566a;
+  --akzent: #88c0d0;
+  --auf-akzent: #242933;
+  --akzent-zwei: #ebcb8b;
+  --gewaehlt: #434c5e;
+  --zeile-aktiv: #363d4b;
+  --auswahl: #4b6076;
+  --fehler: #e8909a;
+  --hinweis: #5a5038;
+  --code-befehl: #81a1c1;
+  --code-argument: #a3be8c;
+  --code-mathe: #c9a5c2;
+  --code-kommentar: #94a1b8;
+  --schatten: 0 12px 36px #00000080;
+}
+
+[data-thema='dracula'] {
+  color-scheme: dark;
+  --grund: #21222c;
+  --flaeche: #282a36;
+  --flaeche-pdf: #191a21;
+  --flaeche-chat: #2f3140;
+  --tinte: #f8f8f2;
+  --leise: #a9b0cc;
+  --linie: #44475a;
+  --akzent: #bd93f9;
+  --auf-akzent: #21222c;
+  --akzent-zwei: #ffb86c;
+  --gewaehlt: #44475a;
+  --zeile-aktiv: #313342;
+  --auswahl: #565a78;
+  --fehler: #ff7b7b;
+  --hinweis: #5a4a2e;
+  --code-befehl: #ff79c6;
+  --code-argument: #f1fa8c;
+  --code-mathe: #bd93f9;
+  --code-kommentar: #8a97c4;
+  --schatten: 0 12px 36px #00000080;
+}
+
+[data-thema='gruvbox'] {
+  color-scheme: dark;
+  --grund: #1d2021;
+  --flaeche: #282828;
+  --flaeche-pdf: #161819;
+  --flaeche-chat: #32302f;
+  --tinte: #ebdbb2;
+  --leise: #b8a994;
+  --linie: #504945;
+  --akzent: #fabd2f;
+  --auf-akzent: #1d2021;
+  --akzent-zwei: #fe8019;
+  --gewaehlt: #45403c;
+  --zeile-aktiv: #32302f;
+  --auswahl: #5a5348;
+  --fehler: #fb6a5a;
+  --hinweis: #54461f;
+  --code-befehl: #8ec07c;
+  --code-argument: #fabd2f;
+  --code-mathe: #d3869b;
+  --code-kommentar: #a89984;
+  --schatten: 0 12px 36px #00000080;
+}
+
+[data-thema='one-dark'] {
+  color-scheme: dark;
+  --grund: #21252b;
+  --flaeche: #282c34;
+  --flaeche-pdf: #1b1e23;
+  --flaeche-chat: #2c313a;
+  --tinte: #d0d5de;
+  --leise: #969eac;
+  --linie: #3e4451;
+  --akzent: #61afef;
+  --auf-akzent: #1b1e23;
+  --akzent-zwei: #e5c07b;
+  --gewaehlt: #3a4150;
+  --zeile-aktiv: #2f343e;
+  --auswahl: #435066;
+  --fehler: #ef8b93;
+  --hinweis: #4d4430;
+  --code-befehl: #c678dd;
+  --code-argument: #98c379;
+  --code-mathe: #61afef;
+  --code-kommentar: #8b93a1;
+  --schatten: 0 12px 36px #00000080;
 }

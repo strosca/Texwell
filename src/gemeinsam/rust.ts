@@ -6,8 +6,16 @@ export type Format = { crlf: boolean; bom: boolean }
 export type Text = { text: string; stand: string; format: Format }
 export type Gespeichert = { art: 'ok'; stand: string } | { art: 'konflikt'; geloescht: boolean }
 export type Projekt = { pfad: string; name: string; beobachtet: boolean }
-export type Thema = 'hell' | 'dunkel'
-export type Einstellungen = { zuletzt: string[]; thema: Thema | null; layouts: Record<string, unknown> }
+export type Projekttext = { pfad: string; text: string }
+export type Engine = 'pdflatex' | 'xelatex' | 'lualatex'
+/** `haupt` und `engine` leer: automatisch erkennen. */
+export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean }
+/** `thema` ist ein Name aus theme/themen.ts, leer heißt: wie Windows. */
+export type Einstellungen = { zuletzt: string[]; thema: string | null; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
+export type Auftrag = { haupt: string; engine: Engine; shellEscape: boolean; neu: boolean }
+export type Resultat = { art: 'gut' | 'fehler' | 'abgebrochen'; log: string; literatur: string; hinweis: string | null; pdfTrotzdem: boolean; dauerMs: number }
+/** Kasten in Punkten ab der oberen linken Ecke der Seite. */
+export type Stelle = { seite: number; x: number; y: number; breite: number; hoehe: number }
 
 export const rust = {
   projektOeffnen: (pfad: string) => invoke<Projekt>('projekt_oeffnen', { pfad }),
@@ -28,7 +36,20 @@ export const rust = {
   projektMerken: (pfad: string) => invoke<Einstellungen>('projekt_merken', { pfad }),
   projektVergessen: (pfad: string) => invoke<Einstellungen>('projekt_vergessen', { pfad }),
   layoutMerken: (pfad: string, layout: unknown) => invoke<void>('layout_merken', { pfad, layout }),
-  themaMerken: (thema: Thema) => invoke<void>('thema_merken', { thema }),
+  projektEinstellen: (pfad: string, werte: Projekteinstellungen) => invoke<void>('projekt_einstellen', { pfad, werte }),
+  texte: (projekt: string) => invoke<Projekttext[]>('texte_lesen', { projekt }),
+  fingerabdruck: (projekt: string) => invoke<string>('fingerabdruck_lesen', { projekt }),
+  texOrt: () => invoke<string | null>('tex_ort'),
+  texEinrichten: () => invoke<void>('tex_einrichten'),
+  kompilieren: (projekt: string, auftrag: Auftrag) => invoke<Resultat>('kompilieren', { projekt, auftrag }),
+  kompilierenAbbrechen: () => invoke<void>('kompilieren_abbrechen'),
+  /** Leer, wenn es noch kein PDF gibt. */
+  pdf: async (projekt: string, haupt: string) => new Uint8Array(await invoke<ArrayBuffer>('pdf_lesen', { projekt, haupt })),
+  pdfUebernehmen: (projekt: string, haupt: string) => invoke<void>('pdf_uebernehmen', { projekt, haupt }),
+  zumPdf: (projekt: string, haupt: string, pfad: string, zeile: number) => invoke<Stelle | null>('zum_pdf', { projekt, haupt, pfad, zeile }),
+  zumText: (projekt: string, haupt: string, seite: number, x: number, y: number) =>
+    invoke<{ pfad: string; zeile: number } | null>('zum_text', { projekt, haupt, seite, x, y }),
+  themaMerken: (thema: string | null) => invoke<void>('thema_merken', { thema }),
   claudeStarten: (ordner: string, spalten: number, zeilen: number, beiAusgabe: (b: Uint8Array) => void) => {
     const ausgabe = new Channel<ArrayBuffer | number[]>()
     ausgabe.onmessage = (b) => beiAusgabe(new Uint8Array(b))

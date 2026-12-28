@@ -17,6 +17,24 @@ pub struct Einstellungen {
     zuletzt: Vec<String>,
     thema: Option<String>,
     layouts: BTreeMap<String, serde_json::Value>,
+    projekte: BTreeMap<String, Projekteinstellungen>,
+}
+
+/// Liegt bewusst nicht im Projektordner: Ein fremdes Projekt darf sich Rechte nicht selbst geben.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Projekteinstellungen {
+    /// Leer heißt: automatisch erkennen.
+    haupt: Option<String>,
+    engine: Option<String>,
+    auto: bool,
+    shell_escape: bool,
+}
+
+impl Default for Projekteinstellungen {
+    fn default() -> Self {
+        Self { haupt: None, engine: None, auto: true, shell_escape: false }
+    }
 }
 
 impl Einstellungen {
@@ -76,6 +94,14 @@ pub fn layout_merken(app: AppHandle, sperre: State<Sperre>, pfad: String, layout
 }
 
 #[tauri::command(async)]
+pub fn projekt_einstellen(app: AppHandle, sperre: State<Sperre>, pfad: String, werte: Projekteinstellungen) -> Ergebnis<()> {
+    aendern(&app, &sperre, |e| {
+        e.projekte.insert(pfad, werte);
+    })
+    .map(drop)
+}
+
+#[tauri::command(async)]
 pub fn thema_merken(app: AppHandle, sperre: State<Sperre>, thema: Option<String>) -> Ergebnis<()> {
     aendern(&app, &sperre, |e| e.thema = thema).map(drop)
 }
@@ -93,6 +119,16 @@ mod tests {
         e.merken("C:\\P15");
         assert_eq!(e.zuletzt.len(), HOECHSTENS);
         assert_eq!(e.zuletzt[..2], ["C:\\P15", "C:\\P19"]);
+    }
+
+    #[test]
+    fn alte_einstellungen_bleiben_lesbar() {
+        let alt = r#"{"zuletzt":["C:\\P"],"thema":"dunkel","layouts":{},"projekte":{"C:\\P":{"haupt":"a.tex"}}}"#;
+        let e: Einstellungen = serde_json::from_str(alt).unwrap();
+        let p = &e.projekte["C:\\P"];
+        assert!(p.auto && !p.shell_escape && p.haupt.as_deref() == Some("a.tex"));
+        let ohne: Einstellungen = serde_json::from_str(r#"{"zuletzt":[]}"#).unwrap();
+        assert!(ohne.projekte.is_empty());
     }
 
     #[test]

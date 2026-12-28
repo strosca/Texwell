@@ -3,6 +3,7 @@
 mod claude;
 mod dateien;
 mod einstellungen;
+mod kompilieren;
 
 use tauri::Manager;
 
@@ -18,11 +19,15 @@ fn main() {
         .manage(dateien::befehle::Offen::default())
         .manage(einstellungen::Sperre::default())
         .manage(claude::Sitzung::default())
+        .manage(kompilieren::Werkstatt::default())
+        .manage(kompilieren::befehle::Einrichtung::default())
         .invoke_handler(tauri::generate_handler![
             dateien::befehle::projekt_oeffnen,
             dateien::befehle::projekt_schliessen,
             dateien::befehle::baum_lesen,
             dateien::befehle::datei_lesen,
+            dateien::befehle::texte_lesen,
+            dateien::befehle::fingerabdruck_lesen,
             dateien::befehle::datei_stand,
             dateien::befehle::datei_schreiben,
             dateien::befehle::datei_anlegen,
@@ -37,6 +42,15 @@ fn main() {
             einstellungen::projekt_vergessen,
             einstellungen::layout_merken,
             einstellungen::thema_merken,
+            einstellungen::projekt_einstellen,
+            kompilieren::befehle::tex_ort,
+            kompilieren::befehle::tex_einrichten,
+            kompilieren::befehle::kompilieren,
+            kompilieren::befehle::kompilieren_abbrechen,
+            kompilieren::befehle::pdf_lesen,
+            kompilieren::befehle::pdf_uebernehmen,
+            kompilieren::befehle::zum_pdf,
+            kompilieren::befehle::zum_text,
             claude::claude_starten,
             claude::claude_eingabe,
             claude::claude_groesse,

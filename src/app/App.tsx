@@ -4,7 +4,10 @@ import { useEffect } from 'react'
 import { FrageDialog } from '../gemeinsam/Frage'
 import { melden, useMeldung } from '../gemeinsam/meldung'
 import { Logo, Symbol } from '../gemeinsam/Symbol'
-import { allesAbgleichen, allesSichern } from '../module/editor/dokumente'
+import { allesAbgleichen, allesSichern, tasten } from '../module/editor/dokumente'
+import { kompilieren, kompilierenStarten, projektGeaendert } from '../module/kompilieren/kompilieren'
+import { cursorImPdf } from '../module/pdf/PdfReiter'
+import { werkzeugOeffnen } from './anordnung'
 import { baumLaden, projektOeffnen, projektVergessen, projektWaehlen, starten, useProjekt } from '../module/projekt/projekt'
 import { Slots } from './Slots'
 import { Kopfleiste, ordnername } from './Kopfleiste'
@@ -12,6 +15,17 @@ import { Kopfleiste, ordnername } from './Kopfleiste'
 const abgleichen = () => {
   void baumLaden().catch(() => {})
   void allesAbgleichen()
+  void projektGeaendert()
+}
+tasten.kompilieren = () => void kompilieren()
+tasten.imPdf = () => void cursorImPdf().catch(melden)
+
+const taste = (e: KeyboardEvent) => {
+  if (!e.ctrlKey || !useProjekt.getState().projekt) return
+  if (e.shiftKey && e.key.toLowerCase() === 'f') werkzeugOeffnen('suche')
+  else if (e.key === 'Enter' && !e.defaultPrevented) void kompilieren()
+  else return
+  e.preventDefault()
 }
 
 function Startseite() {
@@ -39,6 +53,7 @@ export function App() {
   const { bereit, projekt } = useProjekt()
   const meldung = useMeldung((s) => s.text)
   useEffect(() => {
+    kompilierenStarten()
     void starten()
     const fenster = getCurrentWindow()
     const abmelden = [
@@ -51,7 +66,9 @@ export function App() {
       }),
     ]
     addEventListener('focus', abgleichen)
+    addEventListener('keydown', taste)
     return () => {
+      removeEventListener('keydown', taste)
       removeEventListener('focus', abgleichen)
       abmelden.forEach((a) => void a.then((f) => f()))
     }

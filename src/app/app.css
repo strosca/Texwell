@@ -73,6 +73,7 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .leer { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; color: var(--leise); text-wrap: balance; }
 .leer p { margin: 0; max-width: 38ch; }
 .leer.pdf { background: var(--flaeche-pdf); }
+.leer .schlecht { color: var(--fehler); white-space: pre-line; }
 
 /* Dateibaum und Gliederung */
 .baum { height: 100%; display: flex; flex-direction: column; }
@@ -124,3 +125,75 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 
 /* Reiterinhalte liegen bei Dockview in einer eigenen Ebene über den Slots. */
 .dv-render-overlay { border-radius: 0 0 var(--rund) var(--rund); overflow: hidden; }
+
+/* Kompilieren */
+.kopf .knopf.haupt { padding: 0 14px 0 10px; }
+.kopf .knopf.stand { padding: 0 10px; }
+.kopf .schritt { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1180px) { .kopf .wort { display: none; } }
+
+.pdf-reiter { height: 100%; display: flex; flex-direction: column; background: var(--flaeche); }
+.pdf-reiter .leiste { flex: none; display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 8px 4px 14px; color: var(--leise); font-size: var(--text-klein); white-space: nowrap; overflow: hidden; }
+.pdf-reiter .leiste input { width: 38px; height: 24px; margin-right: 6px; text-align: right; background: var(--grund); border: 1px solid var(--linie); border-radius: 6px; padding: 0 6px; }
+.pdf-reiter .leiste .knopf { height: 28px; min-width: 28px; padding: 0 7px; }
+.pdf-reiter .leiste .zahl { min-width: 42px; text-align: center; }
+.pdf-reiter .blatt { flex: 1; min-height: 0; position: relative; background: var(--flaeche-pdf); }
+.pdf-reiter .halter { position: absolute; inset: 0; }
+.pdf-reiter .blatt > .leer { position: absolute; inset: 0; }
+.pdf-huelle { position: absolute; inset: 0; overflow: auto; background: var(--flaeche-pdf); user-select: text; }
+.pdf-huelle .pdfViewer { padding: 10px 0; }
+.pdf-marke { position: absolute; z-index: 5; pointer-events: none; border-radius: 4px; background: var(--akzent-zwei); opacity: 0; mix-blend-mode: multiply; animation: pdf-marke 2.4s ease-out; }
+@keyframes pdf-marke { 0%, 60% { opacity: 0.45; } 100% { opacity: 0; } }
+
+.probleme { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--linie); }
+.probleme.offen { max-height: 50%; }
+.probleme .kopfzeile { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; text-align: left; color: var(--leise); }
+.probleme .kopfzeile:hover { background: var(--zeile-aktiv); }
+.probleme .schlecht { color: var(--fehler); font-weight: 600; }
+.probleme .inhalt { overflow: auto; padding: 0 8px 10px; }
+.probleme .erklaerung { margin: 0 0 8px; padding: 8px 12px; background: var(--hinweis); border-radius: var(--rund-klein); white-space: pre-line; user-select: text; overflow-wrap: anywhere; }
+.problem { display: grid; grid-template-columns: 9px 1fr; column-gap: 10px; align-items: baseline; width: 100%; padding: 6px 8px; border-radius: var(--rund-klein); text-align: left; }
+.problem:hover:not(:disabled) { background: var(--zeile-aktiv); }
+.problem:disabled { cursor: default; }
+.problem .marke { width: 8px; height: 8px; border-radius: 50%; background: var(--leise); }
+.problem.fehler .marke { background: var(--fehler); border-radius: 0; }
+.problem.warnung .marke { background: var(--akzent-zwei); }
+.problem .satz { overflow-wrap: anywhere; }
+.problem small { grid-column: 2; color: var(--leise); font-size: var(--text-klein); }
+.probleme .knoepfe { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 8px 0; }
+.probleme .protokoll { margin: 10px 8px 0; padding: 10px; background: var(--grund); border-radius: var(--rund-klein); font: 12px / 1.5 var(--schrift-code); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+
+/* Suche */
+.suche { height: 100%; display: flex; flex-direction: column; }
+.suche > input { flex: none; height: 32px; margin: 2px 12px 0; padding: 0 10px; background: var(--grund); border: 1px solid var(--linie); border-radius: var(--rund-klein); user-select: text; }
+.suche .wahl { flex: none; display: flex; align-items: center; gap: 2px; padding: 4px 10px; color: var(--leise); font-size: var(--text-klein); }
+.suche .wahl .knopf { height: 26px; padding: 0 6px; font-family: var(--schrift-code); }
+.suche .wahl .knopf[aria-pressed='true'] { background: var(--gewaehlt); }
+.suche .liste { flex: 1; overflow: auto; padding: 0 8px 24px; }
+.suche h3 { margin: 8px 6px 2px; font-size: var(--text-klein); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suche .zeile { padding-left: 6px; }
+.suche .zeile small { flex: none; min-width: 26px; text-align: right; color: var(--leise); }
+.suche mark { background: var(--hinweis); color: inherit; border-radius: 3px; }
+
+/* Einstellungen */
+.einstellungen { height: 100%; overflow: auto; padding: 8px 24px 40px; }
+.einstellungen section { max-width: 640px; margin-bottom: 28px; }
+.einstellungen h2 { margin: 12px 0 10px; font-size: var(--text-gross); }
+.einstellungen label { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 9px 0; }
+.einstellungen small { display: block; color: var(--leise); font-size: var(--text-klein); }
+.einstellungen select { max-width: 50%; height: 32px; padding: 0 8px; font: inherit; color: inherit; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--rund-klein); }
+.einstellungen input[type='checkbox'] { flex: none; width: 18px; height: 18px; accent-color: var(--akzent); }
+.einstellungen code { font: var(--text-klein) var(--schrift-code); user-select: text; overflow-wrap: anywhere; }
+.themen { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.themenwahl { display: grid; gap: 6px; padding: 6px 6px 8px; border: 2px solid transparent; border-radius: 12px; text-align: left; }
+.themenwahl:hover { background: var(--zeile-aktiv); }
+.themenwahl[aria-checked='true'] { border-color: var(--akzent); font-weight: 600; }
+.probe { display: flex; height: 62px; padding: 7px; border-radius: var(--rund-klein); background: var(--grund); border: 1px solid var(--linie); }
+.probe i { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 9px; border-radius: 5px; background: var(--flaeche); }
+.probe b { height: 4px; border-radius: 2px; background: var(--tinte); }
+.probe .befehl { width: 42%; background: var(--code-befehl); }
+.probe .argument { width: 66%; background: var(--code-argument); }
+.probe .mathe { width: 30%; background: var(--code-mathe); }
+.probe .text { width: 80%; }
+.probe.halb { padding: 0; overflow: hidden; }
+.probe.halb i { border-radius: 0; background: var(--grund); }

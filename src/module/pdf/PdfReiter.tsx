@@ -1,0 +1,100 @@
+import 'pdfjs-dist/web/pdf_viewer.css'
+import { useEffect, useRef, useState } from 'react'
+import { create } from 'zustand'
+import { bereichZeigen } from '../../app/anordnung'
+import { melden } from '../../gemeinsam/meldung'
+import { rust } from '../../gemeinsam/rust'
+import { Symbol } from '../../gemeinsam/Symbol'
+import { dokument, useDokumente } from '../editor/dokumente'
+import { springen } from '../editor/springen'
+import { Probleme } from '../kompilieren/Probleme'
+import { einrichten, useKompilieren } from '../kompilieren/kompilieren'
+import { useProjekt } from '../projekt/projekt'
+import { Ansicht } from './ansicht'
+
+let ansicht: Ansicht | null = null
+const useStand = create(() => ({ seite: 0, seiten: 0, prozent: 100 }))
+const projektPfad = () => useProjekt.getState().projekt!.pfad
+
+/** Zeigt die Zeile mit dem Cursor im PDF. */
+export async function cursorImPdf() {
+  const { aktiv } = useDokumente.getState()
+  const { haupt } = useKompilieren.getState()
+  const view = dokument(aktiv)?.view
+  if (!view || !haupt || !useStand.getState().seiten) return
+  const zeile = view.state.doc.lineAt(view.state.selection.main.head).number
+  const stelle = await rust.zumPdf(projektPfad(), haupt, aktiv, zeile)
+  if (!stelle) return melden('Zu dieser Zeile gibt es keine Stelle im PDF. Kompiliere noch mal, falls sie neu ist.')
+  bereichZeigen('pdf')
+  ansicht?.markieren(stelle)
+}
+
+async function klickImPdf(seite: number, x: number, y: number) {
+  const { haupt } = useKompilieren.getState()
+  const ziel = haupt && (await rust.zumText(projektPfad(), haupt, seite, x, y))
+  if (ziel) await springen(ziel.pfad, ziel.zeile)
+}
+
+function Leer() {
+  const { tex, einrichten: dabei, schritt, fehler, laeuft, haupt } = useKompilieren()
+  if (tex === undefined) return null
+  if (dabei) return <div className="leer pdf"><p role="status">{schritt} …</p><p><small>Das dauert einige Minuten. Du kannst solange schreiben.</small></p></div>
+  if (tex === null)
+    return (
+      <div className="leer pdf">
+        <p>Zum Erzeugen von PDFs braucht Texwell einmal LaTeX. Der Download ist rund 400 MB groß.</p>
+        {fehler && <p className="schlecht" role="alert">{fehler}</p>}
+        <button className="knopf haupt" onClick={() => void einrichten()}>LaTeX einrichten</button>
+      </div>
+    )
+  return <div className="leer pdf"><p>{laeuft ? 'Dein PDF entsteht …' : haupt ? 'Hier erscheint dein PDF, sobald du kompilierst.' : 'Hier erscheint dein PDF. Dafür braucht das Projekt eine Datei mit \\documentclass.'}</p></div>
+}
+
+export function PdfReiter() {
+  const halter = useRef<HTMLDivElement>(null)
+  const { pdfNr, haupt } = useKompilieren()
+  const { seite, seiten, prozent } = useStand()
+  const [eingabe, setEingabe] = useState<string | null>(null)
+
+  useEffect(() => {
+    ansicht = new Ansicht(halter.current!, { stand: (s) => useStand.setState(s), doppelklick: (...a) => void klickImPdf(...a).catch(melden) })
+    return () => {
+      ansicht?.schliessen()
+      ansicht = null
+      useStand.setState({ seite: 0, seiten: 0 })
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!pdfNr || !haupt) return
+    let weg = false
+    rust.pdf(projektPfad(), haupt).then((b) => (weg ? undefined : ansicht?.zeigen(b))).catch((e) => !weg && melden(`Das PDF lässt sich nicht anzeigen: ${e?.message ?? e}`))
+    return () => { weg = true }
+  }, [pdfNr, haupt])
+
+  const blaettern = () => {
+    if (eingabe !== null) ansicht?.blaettern(Number(eingabe))
+    setEingabe(null)
+  }
+  return (
+    <div className="pdf-reiter">
+      {seiten > 0 && (
+        <div className="leiste">
+          <input aria-label="Seite" value={eingabe ?? seite} onChange={(e) => setEingabe(e.target.value)} onBlur={blaettern} onKeyDown={(e) => e.key === 'Enter' && blaettern()} />
+          <span>von {seiten}</span>
+          <span className="fuellung" />
+          <button className="knopf" title="Zeile mit dem Cursor im PDF zeigen (Alt+Eingabe). Ein Doppelklick im PDF springt zurück in den Text." aria-label="Cursor im PDF zeigen" onClick={() => void cursorImPdf().catch(melden)}><Symbol name="ziel" /></button>
+          <button className="knopf" title="Kleiner (Strg und Mausrad)" aria-label="Kleiner" onClick={() => ansicht?.zoomen(1 / 1.15)}><Symbol name="minus" groesse={13} /></button>
+          <span className="zahl">{prozent} %</span>
+          <button className="knopf" title="Größer (Strg und Mausrad)" aria-label="Größer" onClick={() => ansicht?.zoomen(1.15)}><Symbol name="neu" groesse={13} /></button>
+          <button className="knopf" title="An die Breite anpassen" aria-label="An die Breite anpassen" onClick={() => ansicht?.breite()}><Symbol name="breite" /></button>
+        </div>
+      )}
+      <div className="blatt">
+        <div className="halter" ref={halter} />
+        {!seiten && <Leer />}
+      </div>
+      <Probleme />
+    </div>
+  )
+}

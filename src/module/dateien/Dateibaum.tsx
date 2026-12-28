@@ -5,7 +5,8 @@ import { melden } from '../../gemeinsam/meldung'
 import { rust, type Eintrag } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { allesSichern, useDokumente } from '../editor/dokumente'
-import { baumLaden, useProjekt } from '../projekt/projekt'
+import { projektEinstellen } from '../kompilieren/kompilieren'
+import { baumLaden, projekteinstellungen, useProjekt } from '../projekt/projekt'
 
 const ZUG = 'application/x-texwell-pfad'
 const ordnerVon = (pfad: string) => pfad.slice(0, Math.max(0, pfad.lastIndexOf('/')))
@@ -33,6 +34,8 @@ async function verschieben(von: string, nach: string) {
   await allesSichern()
   await rust.umbenennen(projektPfad(), von, nach)
   dateienUmbenannt(von, nach)
+  const { haupt } = projekteinstellungen()
+  if (haupt && (haupt === von || haupt.startsWith(`${von}/`))) await projektEinstellen({ haupt: nach + haupt.slice(von.length) })
   await baumLaden()
 }
 
@@ -158,6 +161,7 @@ export function Dateibaum() {
         <div className="menue" role="menu" style={{ left: menue.x, top: menue.y }}>
           <button role="menuitem" autoFocus onClick={() => neu('datei', ordnerImMenue)}>Neue Datei</button>
           <button role="menuitem" onClick={() => neu('ordner', ordnerImMenue)}>Neuer Ordner</button>
+          {menue.eintrag && /\.(tex|ltx)$/i.test(menue.eintrag.name) && <button role="menuitem" onClick={() => void projektEinstellen({ haupt: menue.eintrag!.pfad }).catch(melden)}>Als Hauptdatei</button>}
           {menue.eintrag && <button role="menuitem" onClick={() => umbenennen(menue.eintrag!)}>Umbenennen <small>F2</small></button>}
           {menue.eintrag && <button role="menuitem" onClick={() => loeschen(menue.eintrag!)}>Löschen <small>Entf</small></button>}
         </div>

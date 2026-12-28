@@ -13,7 +13,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 pub struct Offen(Mutex<Option<(PathBuf, Option<notify::RecommendedWatcher>)>>);
 
 impl Offen {
-    fn projekt(&self, projekt: &str) -> Ergebnis<PathBuf> {
+    pub fn projekt(&self, projekt: &str) -> Ergebnis<PathBuf> {
         match self.0.lock().unwrap().as_ref() {
             Some((p, _)) if p == Path::new(projekt) => Ok(p.clone()),
             _ => Err("Dieses Projekt ist nicht mehr geöffnet.".into()),
@@ -80,6 +80,17 @@ pub fn projekt_schliessen(offen: State<Offen>) {
 #[tauri::command(async)]
 pub fn baum_lesen(offen: State<Offen>, projekt: String) -> Ergebnis<Vec<Eintrag>> {
     baum(&offen.projekt(&projekt)?)
+}
+
+/// Alle LaTeX-Texte des Projekts, für Suche, Vervollständigung und Hauptdatei.
+#[tauri::command(async)]
+pub fn texte_lesen(offen: State<Offen>, projekt: String) -> Ergebnis<Vec<Projekttext>> {
+    texte(&offen.projekt(&projekt)?)
+}
+
+#[tauri::command(async)]
+pub fn fingerabdruck_lesen(offen: State<Offen>, projekt: String) -> Ergebnis<String> {
+    fingerabdruck(&offen.projekt(&projekt)?)
 }
 
 #[tauri::command(async)]

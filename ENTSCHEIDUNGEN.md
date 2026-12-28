@@ -2,6 +2,19 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Meilenstein 2 (28.12.2026)
+
+- **Vorhandenes TeX Live wird mitbenutzt**, vom Nutzer so gewählt. Texwell richtet nur dann ein eigenes unter `C:\ProgramData\Texwell\texlive` ein, wenn keines da ist. Weicht von „von der App verwaltet“ ab, spart 400 MB. Fehlende Pakete, das Hilfspaket `texlive-pkgassist` und eine nötige Erneuerung von `tlmgr` kommen dann in das TeX Live des Nutzers.
+- **Automatisch kompiliert wird, wenn sich ein Fingerabdruck aller Projektdateien ändert.** So lösen auch Änderungen durch Claude oder Zotero einen Lauf aus, eigenes Speichern aber nur einen.
+- **Die Ansicht zeigt eine Kopie** in `.texwell/anzeige`. TeX überschreibt sein PDF auch bei Fehlern, die Kopie bleibt das letzte gute.
+- **Eine `latexmkrc` wird ignoriert** (`-norc`), außer das Projekt darf Programme starten. Sie ist ein Perl-Programm und würde die Sperre für `shell-escape` umgehen. Die Erlaubnis liegt in den Einstellungen der App, nicht im Projekt.
+- **pkgassist bekommt eine Probedatei** statt des Projekts. Sonst müsste es den Ausgabeordner kennen und würde die `latexmkrc` ausführen.
+- **Fester Paketserver** im eigenen TeX Live. `mirror.ctan.org` leitet jede Anfrage auf einen anderen Server, manche sind veraltet, dann gilt ein vorhandenes Paket als unbekannt. Erst wenn der Server versagt, wählt Texwell einen neuen.
+- **Dem Erfolgscode von `tlmgr.bat` ist nicht zu trauen**, er ist auch nach einem Abbruch 0. Texwell liest die Ausgabe.
+- **Kindprozesse laufen in einem Job-Objekt von Windows** (`windows-sys`, MIT/Apache). Nur so enden Perl, TeX und Biber beim Abbrechen mit. Paketinstallationen sind ausgenommen, eine halbe würde TeX Live beschädigen.
+- **PDF.js 6.5** (Apache-2.0) mit eigenem Betrachter, **@codemirror/autocomplete** (MIT). Links ins Internet sind im PDF aus, sie würden Texwell selbst wegnavigieren.
+- **Zwölf Themes in einem Einstellungsreiter**, Wunsch des Nutzers und deshalb vorgezogen. Das Standard-Theme ist fast grau statt grünlich: Der Nutzer sah auf seinem Bildschirm (Samsung C24F390) im Hintergrund ein blockiges Muster, das auf Screenshots fehlt. Es entsteht also erst bei der Anzeige. Ob das hilft, ist offen.
+
 ## Meilenstein 1 (28.12.2026)
 
 - **Freie Anordnung mit Dockview** (MIT). Alle Bereiche und jede Datei sind Reiter, die sich zusammenlegen und in Slots teilen lassen. Wunsch des Nutzers, ersetzt die feste Aufteilung in vier Spalten. Werkzeug-Reiter lassen sich einklappen, aber nicht schließen, damit keiner verloren geht.
@@ -32,6 +45,8 @@ Ausgeführt auf Windows-Rechnern von GitHub, Quelltext unter `versuche/`.
 - `JAVA_HOME` auf das mitgelieferte Java setzen. Sonst nimmt LTeX+ ein installiertes, womöglich zu altes Java und startet nicht.
 - Download rund 300 MB, deshalb erst bei Bedarf laden statt im Installer.
 - `babel` in `main.tex` gilt für LTeX+ nicht in Kapiteldateien. Texwell gibt die Sprache selbst mit.
+
+**Startzeit auf dem PC des Nutzers: bestanden.** Startseite ohne Projekt, fertig gebaute App: erster Start 1,2 s, danach 0,5 bis 0,8 s. Ziel sind 2 s. Die 6 bis 33 s auf den Rechnern von GitHub traten hier nicht auf.
 
 **Claude im schmalen Panel: offen.** Braucht die Anmeldung des Nutzers, siehe docs/TESTLISTE.md.
 

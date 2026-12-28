@@ -4,28 +4,26 @@
 
 ## Wo wir stehen (28.12.2026)
 
-Meilenstein 1 ist gebaut und liegt auf `main`. Die automatischen Prüfungen der installierten App unter Windows sind bestanden. Der Nutzer hat die App noch **nicht** selbst ausprobiert.
+Meilenstein 1 und 2 sind gebaut. Meilenstein 2 ist noch nicht eingecheckt. Die automatischen Prüfungen sind auf dem PC des Nutzers bestanden, auch die echte App mit echtem TeX Live. Der Nutzer hat Meilenstein 2 noch **nicht** selbst ausprobiert.
 
 ## Als Erstes
 
-1. Einrichtung prüfen: `npm install`, dann `npm run tauri dev`. Fehlt etwas, hilft README.md.
-2. Mit dem Nutzer docs/TESTLISTE.md durchgehen und Fehler beheben. Zwei Punkte sind besonders wichtig:
-   - **Claude im schmalen Slot:** Bleibt es bei etwa 50, 65 und 80 Zeichen lesbar? Davon hängt das Claude-Panel in Meilenstein 5 ab. Ergebnis in ENTSCHEIDUNGEN.md eintragen.
-   - **Erster Start:** Dauerte auf den Testrechnern von GitHub 6 bis 33 s, der zweite rund 1 s. Ursache ungeklärt, vermutlich richtet WebView2 sein Profil ein. Auf dem PC des Nutzers messen, Ziel sind 2 s.
-3. Danach Meilenstein 2 planen: höchstens 10 Zeilen und offene Fragen, dann auf das Okay warten.
+1. Mit dem Nutzer docs/TESTLISTE.md durchgehen und Fehler beheben. Besonders wichtig:
+   - **Blockiger Hintergrund:** Hilft das neue Standard-Theme oder „Neutral“? Wenn nicht, die Grafikbeschleunigung von WebView2 als Ursache prüfen.
+   - **Claude im schmalen Slot:** Bleibt es bei etwa 50, 65 und 80 Zeichen lesbar? Davon hängt das Claude-Panel in Meilenstein 5 ab. Ergebnis in ENTSCHEIDUNGEN.md eintragen. Claude Code als Programm fehlt auf dem PC noch.
+2. Danach Meilenstein 3 (Historie) planen: höchstens 10 Zeilen und offene Fragen, dann auf das Okay warten.
 
-## Vorschlag für Meilenstein 2 (noch nicht abgestimmt)
+## Noch offen aus Meilenstein 2
 
-Die Ergebnisse der Risikotests in ENTSCHEIDUNGEN.md sind die Grundlage, `versuche/tex/pakete-und-pfade.ps1` ist ein funktionierendes Beispiel für den ganzen Ablauf.
-
-1. TeX Live einrichten, mit sichtbarem Fortschritt und klarer Meldung ohne Internet.
-2. Kompilieren in Rust als eigenes Modul: `latexmk` starten, alten Lauf abbrechen, fehlende Pakete nachladen.
-3. PDF.js im vorhandenen Reiter „PDF“. Scrollposition und Zoom bleiben, bei Fehlern bleibt das letzte gute PDF.
-4. Log auswerten: einklappbare Fehlerliste auf Deutsch mit Sprung zur Zeile.
-5. SyncTeX in beide Richtungen, Hauptdatei erkennen, Auto-Kompilieren.
-6. Vervollständigung und Suche im Projekt.
+- Ersetzen im ganzen Projekt. Bewusst erst nach der Historie, damit es sich rückgängig machen lässt.
+- Links ins Internet im PDF sind nicht anklickbar.
+- BibTeX verträgt bei `\include` keine Leerzeichen im Pfad. Texwell erklärt das nur.
 
 ## Gut zu wissen
 
-- In der App sind PDF-Reiter und Claude-Reiter noch Platzhalter und Versuch. Der Claude-Versuch arbeitet mit echten Dateien und ohne Snapshots.
+- Der PC des Nutzers ist eingerichtet: Node und Rust über winget, Build Tools waren da. Neue Terminals finden beides erst nach einem Neustart von VS Code.
+- Vitest braucht den Laufwerksbuchstaben groß geschrieben (`S:\…`), sonst findet es seine Tests nicht.
+- Die Rust-Tests kompilieren mit echtem TeX Live, wenn eines da ist. Einrichtung und Nachladen testet `einrichten_und_paket_nachladen`, Aufruf steht über dem Test. Nie auf das TeX Live des Nutzers richten, der Test verändert es.
+- Zum Prüfen der echten App auf dem PC mit eigener Kennung bauen: `npm run tauri build -- --no-bundle --config '{"identifier":"de.texwell.probe"}'`. So bleiben die Einstellungen des Nutzers unberührt.
+- Der Claude-Reiter ist noch ein Versuch. Er arbeitet mit echten Dateien und ohne Snapshots.
 - Das Repository ist öffentlich: keine Zugangsdaten und keine privaten Texte einchecken.

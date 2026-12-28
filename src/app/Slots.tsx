@@ -6,26 +6,31 @@ import { Dateibaum } from '../module/dateien/Dateibaum'
 import { useDokumente } from '../module/editor/dokumente'
 import { EditorReiter } from '../module/editor/EditorReiter'
 import { GliederungReiter } from '../module/editor/GliederungReiter'
-import { anordnungBereit, anordnungWeg, reiterSchliessen } from './anordnung'
+import { EinstellungenReiter } from '../module/einstellungen/EinstellungenReiter'
+import { PdfReiter } from '../module/pdf/PdfReiter'
+import { SuchReiter } from '../module/suche/SuchReiter'
+import { anordnungBereit, anordnungWeg, reiterSchliessen, werkzeugSchliessen, type Werkzeug } from './anordnung'
 
 const inhalte: Record<string, React.FunctionComponent<IDockviewPanelProps<any>>> = {
   dateien: Dateibaum,
   gliederung: GliederungReiter,
-  pdf: () => <div className="leer pdf"><p>Hier erscheint ab Meilenstein 2 dein PDF.</p></div>,
+  pdf: PdfReiter,
   claude: ClaudeReiter,
   datei: EditorReiter,
+  suche: SuchReiter,
+  einstellungen: EinstellungenReiter,
   leer: () => <div className="leer"><p>Wähle links eine Datei aus.</p></div>,
 }
 
-function Reiter({ api, params }: IDockviewPanelHeaderProps<{ pfad?: string }>) {
+function Reiter({ api, params }: IDockviewPanelHeaderProps<{ pfad?: string; werkzeug?: Werkzeug }>) {
   const [titel, setTitel] = useState(api.title)
   const zustand = useDokumente((s) => (params.pfad ? s.offen[params.pfad]?.zustand : undefined))
   useEffect(() => {
     const t = api.onDidTitleChange((e) => setTitel(e.title))
     return () => t.dispose()
   }, [api])
-  if (!params.pfad) return <div className="reiter">{titel}</div>
-  const schliessen = () => reiterSchliessen(params.pfad!)
+  if (!params.pfad && !params.werkzeug) return <div className="reiter">{titel}</div>
+  const schliessen = () => (params.werkzeug ? werkzeugSchliessen(params.werkzeug) : reiterSchliessen(params.pfad!))
   return (
     <div className="reiter datei" title={params.pfad} onAuxClick={(e) => e.button === 1 && schliessen()}>
       {titel}

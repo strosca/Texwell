@@ -7,6 +7,9 @@ import { useProjekt } from '../module/projekt/projekt'
 
 export const BEREICHE = { dateien: 'Dateien', gliederung: 'Gliederung', pdf: 'PDF', claude: 'Claude' } as const
 export type Bereich = keyof typeof BEREICHE
+/** Reiter, die nur bei Bedarf da sind und sich schließen lassen. */
+export const WERKZEUGE = { suche: 'Suche', einstellungen: 'Einstellungen' } as const
+export type Werkzeug = keyof typeof WERKZEUGE
 const LEER = 'leer'
 
 export const useSichtbar = create<Record<Bereich, boolean>>(() => ({ dateien: true, gliederung: true, pdf: true, claude: true }))
@@ -133,6 +136,32 @@ export function dateienUmbenannt(von: string, nach: string) {
   }
   const { aktiv } = useDokumente.getState()
   if (betroffen(aktiv, von)) useDokumente.setState({ aktiv: neu(aktiv) })
+}
+
+export function bereichZeigen(id: Bereich) {
+  const p = api?.getPanel(id)
+  if (!p) return
+  if (!p.group.api.isVisible) p.group.api.setVisible(true)
+  if (p.group.activePanel !== p) p.api.setActive()
+  sichtbarkeitLesen()
+}
+
+export function werkzeugOeffnen(id: Werkzeug) {
+  if (!api) return
+  const da = api.getPanel(id)
+  if (da) {
+    if (!da.group.api.isVisible) da.group.api.setVisible(true)
+    return da.api.setActive()
+  }
+  // Die Suche gehört zu den Dateien, die Einstellungen brauchen den Platz des Editors.
+  const neben = id === 'suche' ? api.getPanel('dateien') : (api.getPanel(letzteDatei ?? '') ?? dateiReiter()[0] ?? api.getPanel(LEER))
+  if (neben && !neben.group.api.isVisible) neben.group.api.setVisible(true)
+  api.addPanel({ id, component: id, tabComponent: 'reiter', title: WERKZEUGE[id], params: { werkzeug: id }, position: neben && { referencePanel: neben.id, direction: 'within' } })
+}
+
+export function werkzeugSchliessen(id: Werkzeug) {
+  const p = api?.getPanel(id)
+  if (p) api!.removePanel(p)
 }
 
 /** Klappt den Slot des Bereichs ein oder aus. Verdeckte Reiter kommen zuerst nach vorn. */

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Logo, Symbol, type SymbolName } from '../gemeinsam/Symbol'
 import { useDokumente } from '../module/editor/dokumente'
-import { projektOeffnen, projektSchliessen, projektWaehlen, themaWechseln, useProjekt } from '../module/projekt/projekt'
+import { abbrechen, kompilieren, projektEinstellen, useKompilieren } from '../module/kompilieren/kompilieren'
+import { zusammenfassung } from '../module/kompilieren/Probleme'
+import { projekteinstellungen, projektOeffnen, projektSchliessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
 import { melden } from '../gemeinsam/meldung'
-import { BEREICHE, anordnungZuruecksetzen, bereichUmschalten, useSichtbar, type Bereich } from './anordnung'
+import { BEREICHE, anordnungZuruecksetzen, bereichUmschalten, bereichZeigen, useSichtbar, werkzeugOeffnen, type Bereich } from './anordnung'
 
 const SYMBOLE: Record<Bereich, SymbolName> = { dateien: 'ordner', gliederung: 'gliederung', pdf: 'datei', claude: 'chat' }
 export const ordnername = (pfad: string) => pfad.split(/[\\/]/).filter(Boolean).pop() ?? pfad
@@ -15,6 +17,36 @@ function Speicherstand() {
   if (zustaende.some((z) => z !== 'sauber' && z !== 'offen')) return <span className="stand schlecht">nicht alles gespeichert</span>
   if (zustaende.includes('offen')) return <span className="stand">speichert …</span>
   return um && <span className="stand">gespeichert {um.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span>
+}
+
+function Kompilierstand() {
+  const { tex, laeuft, einrichten, schritt, resultat, probleme, fehler } = useKompilieren()
+  if (tex === undefined) return null
+  const zeigen = () => {
+    bereichZeigen('pdf')
+    useKompilieren.setState({ problemeOffen: true })
+  }
+  if (einrichten || laeuft) return <span className="stand schritt" role="status" title={schritt}>{schritt} …</span>
+  if (tex === null) return <button className="knopf stand" onClick={() => bereichZeigen('pdf')}>LaTeX fehlt noch</button>
+  if (fehler) return <button className="knopf stand schlecht" onClick={zeigen}>Nicht kompiliert</button>
+  if (!resultat) return null
+  const text = resultat.art === 'fehler' ? zusammenfassung(probleme.filter((p) => p.art === 'fehler')) || 'Fehlgeschlagen' : `fertig in ${(resultat.dauerMs / 1000).toFixed(1).replace('.', ',')} s`
+  return <button className={`knopf stand ${resultat.art === 'fehler' ? 'schlecht' : ''}`} title="Fehler und Warnungen zeigen" onClick={zeigen}>{text}</button>
+}
+
+function Kompilieren() {
+  const { tex, laeuft, einrichten } = useKompilieren()
+  useProjekt((s) => s.einstellungen.projekte)
+  const { auto } = projekteinstellungen()
+  return (
+    <>
+      {laeuft
+        ? <button className="knopf haupt" onClick={abbrechen}><Symbol name="stopp" />Abbrechen</button>
+        : <button className="knopf haupt" disabled={!tex || einrichten} title="Kompilieren (Strg+Eingabe)" onClick={() => void kompilieren()}><Symbol name="start" />Kompilieren</button>}
+      <button className="knopf" aria-pressed={auto} title="Nach jedem Speichern automatisch kompilieren" onClick={() => void projektEinstellen({ auto: !auto }).catch(melden)}>Auto</button>
+      <Kompilierstand />
+    </>
+  )
 }
 
 export function Kopfleiste() {
@@ -51,13 +83,16 @@ export function Kopfleiste() {
       )}
       <Speicherstand />
       <span className="fuellung" />
+      <Kompilieren />
+      <span className="fuellung" />
+      <button className="knopf" title="Im Projekt suchen (Strg+Umschalt+F)" aria-label="Im Projekt suchen" onClick={() => werkzeugOeffnen('suche')}><Symbol name="lupe" /></button>
       {(Object.keys(BEREICHE) as Bereich[]).map((id) => (
         <button key={id} className="knopf" aria-pressed={sichtbar[id]} title={`${BEREICHE[id]} ein- oder ausklappen`} onClick={() => bereichUmschalten(id)}>
-          <Symbol name={SYMBOLE[id]} />{BEREICHE[id]}
+          <Symbol name={SYMBOLE[id]} /><span className="wort">{BEREICHE[id]}</span>
         </button>
       ))}
       <button className="knopf" title="Anordnung zurücksetzen" aria-label="Anordnung zurücksetzen" onClick={anordnungZuruecksetzen}><Symbol name="slots" /></button>
-      <button className="knopf" title="Hell oder dunkel" aria-label="Hell oder dunkel" onClick={themaWechseln}><Symbol name="mond" /></button>
+      <button className="knopf" title="Einstellungen" aria-label="Einstellungen" onClick={() => werkzeugOeffnen('einstellungen')}><Symbol name="regler" /></button>
     </header>
   )
 }

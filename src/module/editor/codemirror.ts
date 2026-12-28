@@ -1,3 +1,4 @@
+import { autocompletion, completionKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { stex } from '@codemirror/legacy-modes/mode/stex'
@@ -5,6 +6,7 @@ import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/sea
 import { EditorState, Transaction } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
+import { vorschlaege } from './vorschlaege'
 
 const farben = HighlightStyle.define([
   { tag: [t.tagName, t.standard(t.variableName)], color: 'var(--code-befehl)' },
@@ -31,6 +33,13 @@ const aussehen = EditorView.theme({
   '.cm-selectionMatch, .cm-searchMatch': { backgroundColor: 'var(--hinweis)' },
   '.cm-searchMatch-selected': { backgroundColor: 'var(--auswahl)' },
   '.cm-panels': { backgroundColor: 'var(--flaeche)', color: 'var(--tinte)', borderColor: 'var(--linie)', fontFamily: 'var(--schrift)' },
+  '.cm-tooltip': { backgroundColor: 'var(--flaeche)', color: 'var(--tinte)', border: '1px solid var(--linie)', borderRadius: 'var(--rund-klein)', boxShadow: 'var(--schatten)', overflow: 'hidden' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--schrift-code)', maxHeight: '15em' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { padding: '3px 10px' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--gewaehlt)', color: 'var(--tinte)' },
+  '.cm-completionDetail': { color: 'var(--leise)', fontStyle: 'normal' },
+  '.cm-completionMatchedText': { textDecoration: 'none', color: 'var(--akzent)', fontWeight: '600' },
+  '.cm-completionInfo': { padding: '6px 10px', maxWidth: '320px' },
   '.cm-textfield': { backgroundColor: 'var(--grund)', border: '1px solid var(--linie)', borderRadius: '6px' },
   '.cm-button': { backgroundImage: 'none', backgroundColor: 'var(--gewaehlt)', border: 'none', borderRadius: '6px' },
 })
@@ -44,18 +53,20 @@ const deutsch = EditorState.phrases.of({
 
 const latex = StreamLanguage.define(stex)
 
-export function editorZustand(text: string, pfad: string, melden: { geaendert: () => void; speichern: () => void }) {
+export function editorZustand(text: string, pfad: string, melden: { geaendert: () => void; speichern: () => void; kompilieren: () => void; imPdf: () => void }) {
   return EditorState.create({
     doc: text,
     extensions: [
       lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), history(), drawSelection(),
       bracketMatching(), highlightSelectionMatches(), search({ top: true }), EditorView.lineWrapping,
-      /\.(tex|sty|cls|ltx|def|tikz)$/i.test(pfad) ? latex : [],
+      /\.(tex|sty|cls|ltx|def|tikz)$/i.test(pfad) ? [latex, autocompletion({ override: [vorschlaege], icons: false })] : [],
       syntaxHighlighting(farben), aussehen, deutsch,
       EditorView.contentAttributes.of({ 'aria-label': pfad }),
       keymap.of([
         { key: 'Mod-s', run: () => (melden.speichern(), true), preventDefault: true },
-        ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab,
+        { key: 'Mod-Enter', run: () => (melden.kompilieren(), true), preventDefault: true },
+        { key: 'Alt-Enter', run: () => (melden.imPdf(), true), preventDefault: true },
+        ...completionKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab,
       ]),
       EditorView.updateListener.of((u) => {
         if (u.docChanged && !u.transactions.some((tr) => tr.annotation(Transaction.remote))) melden.geaendert()

@@ -1,0 +1,44 @@
+import { useState } from 'react'
+import { melden } from '../../gemeinsam/meldung'
+import { Symbol } from '../../gemeinsam/Symbol'
+import { springen } from '../editor/springen'
+import { kompilieren, trotzdemZeigen, useKompilieren } from './kompilieren'
+
+const zahl = (n: number, eins: string, viele: string) => (n ? `${n} ${n === 1 ? eins : viele}` : '')
+export function zusammenfassung(probleme: { art: string }[]) {
+  const n = (art: string) => probleme.filter((p) => p.art === art).length
+  return [zahl(n('fehler'), 'Fehler', 'Fehler'), zahl(n('warnung'), 'Warnung', 'Warnungen'), zahl(n('hinweis'), 'Hinweis', 'Hinweise')].filter(Boolean).join(', ')
+}
+
+export function Probleme() {
+  const { resultat, probleme, problemeOffen: offen, fehler, laeuft } = useKompilieren()
+  const [protokoll, setProtokoll] = useState(false)
+  if (!resultat && !fehler) return null
+  const schlecht = !!fehler || resultat?.art === 'fehler'
+  return (
+    <section className={`probleme ${offen ? 'offen' : ''}`} aria-label="Fehler und Warnungen">
+      <button className="kopfzeile" aria-expanded={offen} onClick={() => useKompilieren.setState({ problemeOffen: !offen })}>
+        <Symbol name="klappe" groesse={12} className={offen ? '' : 'zu-klappe'} />
+        <span className={schlecht ? 'schlecht' : ''}>{fehler ? 'Nicht kompiliert' : zusammenfassung(probleme) || (schlecht ? 'Kompilieren fehlgeschlagen' : 'Keine Fehler')}</span>
+      </button>
+      {offen && (
+        <div className="inhalt">
+          {(fehler || resultat?.hinweis) && <p className="erklaerung">{fehler || resultat?.hinweis}</p>}
+          {probleme.map((p, i) => (
+            <button key={i} className={`problem ${p.art}`} disabled={!p.pfad} title={p.original} onClick={() => p.pfad && void springen(p.pfad, p.zeile ?? 1).catch(melden)}>
+              <span className="marke" aria-label={p.art} />
+              <span className="satz">{p.text}</span>
+              {p.pfad && <small>{p.pfad.split('/').pop()}{p.zeile ? `, Zeile ${p.zeile}` : ''}</small>}
+            </button>
+          ))}
+          <div className="knoepfe">
+            {resultat?.pdfTrotzdem && <button className="knopf zweit" onClick={() => void trotzdemZeigen().catch(melden)}>PDF trotz Fehlern zeigen</button>}
+            <button className="knopf zweit" disabled={laeuft} title="Löscht alle Hilfsdateien und beginnt von vorn" onClick={() => void kompilieren({ neu: true })}>Neu aufbauen</button>
+            {resultat?.log && <button className="knopf zweit" aria-expanded={protokoll} onClick={() => setProtokoll(!protokoll)}>Volles Protokoll</button>}
+          </div>
+          {protokoll && <pre className="protokoll" tabIndex={0}>{resultat?.log}{resultat?.literatur && `\n\n--- Literatur ---\n${resultat.literatur}`}</pre>}
+        </div>
+      )}
+    </section>
+  )
+}

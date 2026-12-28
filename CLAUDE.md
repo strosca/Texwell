@@ -12,8 +12,8 @@ Sprich Deutsch, kurz und ohne unnötigen Fachjargon. Auch Oberfläche, Bezeichne
 
 **Zu Beginn jeder Sitzung docs/WEITER.md lesen.** Dort steht, was als Nächstes dran ist. Die Datei aktuell halten.
 
-Meilenstein 1 (Grundgerüst) ist gebaut und wartet auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
-Als Nächstes kommt Meilenstein 2 (Kompilieren). Diesen Abschnitt nach jedem Meilenstein anpassen.
+Meilenstein 1 (Grundgerüst) und 2 (Kompilieren) sind gebaut und warten auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
+Als Nächstes kommt Meilenstein 3 (Historie). Diesen Abschnitt nach jedem Meilenstein anpassen.
 
 ## Befehle
 
@@ -33,18 +33,24 @@ Bei jedem Push auf `main` und `claude/**` baut GitHub die App unter Windows, tes
 
 ```
 src/                      Oberfläche (React, TypeScript)
-  theme/theme.css         alle Farben, Abstände, Schriften
+  theme/theme.css         alle Farben, Abstände, Schriften, ein Block pro Theme
+  theme/themen.ts         Liste der wählbaren Themes
   app/                    Fenster, Kopfleiste, Startseite
     anordnung.ts          Reiter und Slots: öffnen, schließen, einklappen, merken
     Slots.tsx             Dockview mit den Inhalten der Reiter
   gemeinsam/rust.ts       einzige Verbindung zum Rust-Teil
   module/dateien/         Dateibaum
   module/editor/          CodeMirror, Gliederung, dokumente.ts (Autosave, Konflikte)
-  module/projekt/         Projekt öffnen, Einstellungen
+  module/projekt/         Projekt öffnen, index.ts (Hauptdatei, Labels, Quellen), texte.ts
+  module/kompilieren/     wann kompiliert wird, log.ts (Fehler auf Deutsch), Fehlerliste
+  module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern
+  module/suche/           Suche im Projekt
+  module/einstellungen/   Reiter mit Themes und Projekteinstellungen
   module/claude/          Versuch: Claude Code im Terminal
 src-tauri/src/            Windows-Teil (Rust)
   dateien/                lesen, atomar schreiben, Papierkorb, beobachten, Entwürfe
   einstellungen/          zuletzt geöffnet, Anordnung pro Projekt, Hell/Dunkel
+  kompilieren/            latexmk, TeX Live finden und einrichten, Pakete, SyncTeX
   claude/                 Terminal über ConPTY
 tests/fenster/            Bedientests, attrappe.js ersetzt Rust im Browser
 versuche/                 Risikotests für TeX Live und LTeX+
@@ -69,4 +75,6 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Was `Slots.tsx` an Dockview gibt, muss außerhalb der Komponente stehen. Ein neues Objekt bei jedem Zeichnen setzt die Slot-Breiten zurück.
 - `dragDropEnabled: false` in tauri.conf.json muss bleiben, sonst lassen sich unter Windows keine Reiter ziehen.
 - Ein neuer Rust-Befehl braucht drei Stellen: `main.rs`, `gemeinsam/rust.ts` und `tests/fenster/attrappe.js`.
+- Automatische Läufe speichern nicht selbst. Sonst löst jedes Tippen über den Fingerabdruck den nächsten Lauf aus.
+- Eine Paketinstallation nie abbrechen, sonst ist TeX Live beschädigt.
 - Claude läuft nur über das unveränderte Claude Code mit dem Abo des Nutzers. Keine API, kein Agent SDK, keine Zugangsdaten lesen.

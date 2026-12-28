@@ -113,6 +113,42 @@ pub fn baum(ordner: &Path) -> Ergebnis<Vec<Eintrag>> {
     lesen(ordner, "").map_err(|e| fehler("Der Projektordner ist nicht lesbar", e))
 }
 
+fn alle_dateien(liste: Vec<Eintrag>, tun: &mut impl FnMut(&Eintrag)) {
+    for e in liste {
+        tun(&e);
+        alle_dateien(e.kinder.unwrap_or_default(), tun);
+    }
+}
+
+#[derive(Serialize, Debug)]
+pub struct Projekttext {
+    pub pfad: String,
+    pub text: String,
+}
+
+pub fn texte(projekt: &Path) -> Ergebnis<Vec<Projekttext>> {
+    const ENDUNGEN: [&str; 7] = ["tex", "ltx", "bib", "sty", "cls", "tikz", "bbx"];
+    let mut liste = Vec::new();
+    alle_dateien(baum(projekt)?, &mut |e| {
+        let passt = Path::new(&e.name).extension().is_some_and(|x| ENDUNGEN.contains(&x.to_string_lossy().to_lowercase().as_str()));
+        if e.kinder.is_none() && passt && let Ok(t) = lesen(&projekt.join(&e.pfad)) {
+            liste.push(Projekttext { pfad: e.pfad.clone(), text: t.text });
+        }
+    });
+    Ok(liste)
+}
+
+/// Ändert sich, sobald sich im Projekt irgendeine sichtbare Datei ändert.
+pub fn fingerabdruck(projekt: &Path) -> Ergebnis<String> {
+    let mut h = DefaultHasher::new();
+    alle_dateien(baum(projekt)?, &mut |e| {
+        if e.kinder.is_none() && let Ok(m) = fs::metadata(projekt.join(&e.pfad)) {
+            (&e.pfad, m.len(), m.modified().ok()).hash(&mut h);
+        }
+    });
+    Ok(format!("{:x}", h.finish()))
+}
+
 fn stand_von(bytes: &[u8]) -> String {
     let mut h = DefaultHasher::new();
     bytes.hash(&mut h);

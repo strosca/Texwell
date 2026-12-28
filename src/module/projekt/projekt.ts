@@ -1,7 +1,8 @@
 import { open } from '@tauri-apps/plugin-dialog'
 import { create } from 'zustand'
 import { melden, useMeldung } from '../../gemeinsam/meldung'
-import { rust, type Einstellungen, type Eintrag, type Projekt, type Thema } from '../../gemeinsam/rust'
+import { rust, type Einstellungen, type Eintrag, type Projekt, type Projekteinstellungen } from '../../gemeinsam/rust'
+import { themaAnwenden } from '../../theme/themen'
 import { allesSichern, dokumente, useDokumente } from '../editor/dokumente'
 
 type Zustand = { bereit: boolean; projekt: Projekt | null; baum: Eintrag[]; einstellungen: Einstellungen }
@@ -10,20 +11,17 @@ export const useProjekt = create<Zustand>(() => ({
   bereit: false,
   projekt: null,
   baum: [],
-  einstellungen: { zuletzt: [], thema: null, layouts: {} },
+  einstellungen: { zuletzt: [], thema: null, layouts: {}, projekte: {} },
 }))
 const { getState: jetzt, setState: setzen } = useProjekt
 
-export const themaAnwenden = (thema: Thema | null) => {
-  const dunkel = thema ? thema === 'dunkel' : matchMedia('(prefers-color-scheme: dark)').matches
-  document.documentElement.dataset.thema = dunkel ? 'dunkel' : 'hell'
-}
+const VORGABE: Projekteinstellungen = { haupt: null, engine: null, auto: true, shellEscape: false }
+export const projekteinstellungen = (): Projekteinstellungen => ({ ...VORGABE, ...jetzt().einstellungen.projekte[jetzt().projekt?.pfad ?? ''] })
 
-export function themaWechseln() {
-  const thema: Thema = document.documentElement.dataset.thema === 'dunkel' ? 'hell' : 'dunkel'
+export function themaWaehlen(thema: string | null) {
   themaAnwenden(thema)
   setzen((s) => ({ einstellungen: { ...s.einstellungen, thema } }))
-  void rust.themaMerken(thema)
+  void rust.themaMerken(thema).catch(melden)
 }
 
 /** Lädt die Einstellungen und öffnet das zuletzt benutzte Projekt. */
