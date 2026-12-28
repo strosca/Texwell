@@ -27,7 +27,7 @@ tlpdbopt_install_srcfiles 0
 if ($LASTEXITCODE) { throw "install-tl: $LASTEXITCODE" }
 
 $env:PATH = "$tl\bin\windows;$env:PATH"
-& tlmgr.bat install latexmk biber xetex fontspec babel-german hyphen-german babel-english texlive-pkgassist
+& tlmgr.bat install latexmk synctex cm-super biber xetex fontspec babel-german hyphen-german babel-english texlive-pkgassist
 if ($LASTEXITCODE) { throw "tlmgr: $LASTEXITCODE" }
 # TeX Live legt keinen Starter tlpa.cmd an, deshalb direkt über texlua.
 $pkgassist = (Get-ChildItem $tl -Recurse -Filter 'texlive-pkgassist.lua')[0].FullName
