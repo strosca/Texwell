@@ -1,0 +1,73 @@
+import { open } from '@tauri-apps/plugin-dialog'
+import { create } from 'zustand'
+import { melden, useMeldung } from '../../gemeinsam/meldung'
+import { rust, type Einstellungen, type Eintrag, type Projekt, type Thema } from '../../gemeinsam/rust'
+import { allesSichern, dokumente, useDokumente } from '../editor/dokumente'
+
+type Zustand = { bereit: boolean; projekt: Projekt | null; baum: Eintrag[]; einstellungen: Einstellungen }
+
+export const useProjekt = create<Zustand>(() => ({
+  bereit: false,
+  projekt: null,
+  baum: [],
+  einstellungen: { zuletzt: [], thema: null, layouts: {} },
+}))
+const { getState: jetzt, setState: setzen } = useProjekt
+
+export const themaAnwenden = (thema: Thema | null) => {
+  const dunkel = thema ? thema === 'dunkel' : matchMedia('(prefers-color-scheme: dark)').matches
+  document.documentElement.dataset.thema = dunkel ? 'dunkel' : 'hell'
+}
+
+export function themaWechseln() {
+  const thema: Thema = document.documentElement.dataset.thema === 'dunkel' ? 'hell' : 'dunkel'
+  themaAnwenden(thema)
+  setzen((s) => ({ einstellungen: { ...s.einstellungen, thema } }))
+  void rust.themaMerken(thema)
+}
+
+/** Lädt die Einstellungen und öffnet das zuletzt benutzte Projekt. */
+export async function starten() {
+  try {
+    const einstellungen = await rust.einstellungen()
+    themaAnwenden(einstellungen.thema)
+    setzen({ einstellungen })
+    if (einstellungen.zuletzt[0]) await projektOeffnen(einstellungen.zuletzt[0])
+  } catch (e) {
+    melden(e)
+  }
+  setzen({ bereit: true })
+}
+
+export async function projektWaehlen() {
+  const pfad = await open({ directory: true, title: 'Projektordner öffnen' })
+  if (pfad) await projektOeffnen(pfad).catch(melden)
+}
+
+export async function projektOeffnen(pfad: string) {
+  if (jetzt().projekt?.pfad === pfad) return
+  await projektSchliessen()
+  const projekt = await rust.projektOeffnen(pfad)
+  const [baum, einstellungen] = await Promise.all([rust.baum(pfad), rust.projektMerken(pfad)])
+  useMeldung.setState({ text: projekt.beobachtet ? '' : 'Windows meldet für diesen Ordner keine Änderungen. Texwell prüft sie, sobald du ins Fenster zurückkommst.' })
+  setzen({ projekt, baum, einstellungen })
+}
+
+export async function projektSchliessen() {
+  await allesSichern()
+  await Promise.all(dokumente().map((d) => d.schliessen(false)))
+  await rust.projektSchliessen()
+  useDokumente.setState({ aktiv: '', gespeichertUm: null })
+  setzen({ projekt: null, baum: [] })
+}
+
+export async function projektVergessen(pfad: string) {
+  setzen({ einstellungen: await rust.projektVergessen(pfad) })
+}
+
+export async function baumLaden() {
+  const pfad = jetzt().projekt?.pfad
+  if (!pfad) return
+  const baum = await rust.baum(pfad)
+  if (jetzt().projekt?.pfad === pfad) setzen({ baum })
+}

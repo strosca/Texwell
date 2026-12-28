@@ -1,0 +1,72 @@
+# Texwell
+
+Lokale Windows-App zum Schreiben von LaTeX. Ein einziger Nutzer, Windows 10/11.
+Sprich Deutsch, kurz und ohne unnötigen Fachjargon. Auch Oberfläche, Bezeichner, Kommentare und Commits sind deutsch.
+
+- Was die App können soll und die Meilensteine: @docs/ANFORDERUNGEN.md
+- Was entschieden wurde und warum, dazu Ergebnisse der Risikotests: @ENTSCHEIDUNGEN.md
+- Wie es weitergeht: @docs/WEITER.md
+- Einrichtung auf dem PC: README.md
+
+## Stand
+
+**Zu Beginn jeder Sitzung docs/WEITER.md lesen.** Dort steht, was als Nächstes dran ist. Die Datei aktuell halten.
+
+Meilenstein 1 (Grundgerüst) ist gebaut und wartet auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
+Als Nächstes kommt Meilenstein 2 (Kompilieren). Diesen Abschnitt nach jedem Meilenstein anpassen.
+
+## Befehle
+
+| Zweck | Befehl |
+|---|---|
+| App mit Live-Neuladen starten | `npm run tauri dev` |
+| Installationsdatei bauen | `npm run tauri build` |
+| Typen prüfen und Oberfläche bauen | `npm run build` |
+| Tests Oberfläche | `npm test` |
+| Tests Rust | `cargo test --manifest-path src-tauri/Cargo.toml` (braucht vorher `npm run build`) |
+| Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]` mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
+
+`tests/fenster/windows.mjs` prüft die installierte App. Er ersetzt die Einstellungen von Texwell und läuft deshalb nur auf GitHub.
+Bei jedem Push auf `main` und `claude/**` baut GitHub die App unter Windows, testet sie und legt den Installer unter Actions als „Texwell-Installer“ ab.
+
+## Aufbau
+
+```
+src/                      Oberfläche (React, TypeScript)
+  theme/theme.css         alle Farben, Abstände, Schriften
+  app/                    Fenster, Kopfleiste, Startseite
+    anordnung.ts          Reiter und Slots: öffnen, schließen, einklappen, merken
+    Slots.tsx             Dockview mit den Inhalten der Reiter
+  gemeinsam/rust.ts       einzige Verbindung zum Rust-Teil
+  module/dateien/         Dateibaum
+  module/editor/          CodeMirror, Gliederung, dokumente.ts (Autosave, Konflikte)
+  module/projekt/         Projekt öffnen, Einstellungen
+  module/claude/          Versuch: Claude Code im Terminal
+src-tauri/src/            Windows-Teil (Rust)
+  dateien/                lesen, atomar schreiben, Papierkorb, beobachten, Entwürfe
+  einstellungen/          zuletzt geöffnet, Anordnung pro Projekt, Hell/Dunkel
+  claude/                 Terminal über ConPTY
+tests/fenster/            Bedientests, attrappe.js ersetzt Rust im Browser
+versuche/                 Risikotests für TeX Live und LTeX+
+```
+
+## Regeln
+
+- Immer nur ein Meilenstein. Davor ein Plan mit höchstens 10 Zeilen und offenen Fragen, dann auf das Okay warten. Danach: was geht, was fehlt, wie testen.
+- Nichts als getestet ausgeben, was nicht ausgeführt wurde. Was sich nicht prüfen lässt, kommt in docs/TESTLISTE.md.
+- Die festen Entscheidungen in docs/ANFORDERUNGEN.md nur ändern, wenn etwas technisch nicht geht. Dann erklären und eine Alternative vorschlagen.
+- Vor jeder neuen Abhängigkeit aktuelle Version, Lizenz und Windows-Tauglichkeit nachsehen. Kein AGPL, deshalb nicht `codemirror-lang-latex`.
+- Designwünsche zuerst in `theme/theme.css` umsetzen. In Komponenten stehen keine festen Farben.
+- Entscheidungen mit Begründung in ENTSCHEIDUNGEN.md eintragen.
+- Eine neue Funktion ist ein eigenes Modul, mit gleichem Namen in `src/module/` und `src-tauri/src/`.
+
+## Fallen
+
+- **Nie still überschreiben.** Projektdateien schreibt nur `dateien::speichern`. Es vergleicht vorher den Stand auf der Platte. `erwartet: null` nur, wenn der Nutzer zugestimmt hat.
+- Rust-Befehle bekommen das Projekt immer mit. So landet ein verspätetes Speichern nie im falschen Ordner. Pfade in der Oberfläche sind relativ zum Projekt, mit `/`.
+- Ein `Dokument` lebt außerhalb von React, damit beim Verschieben von Reitern weder Text noch Undo verloren gehen.
+- Windows unterscheidet keine Groß- und Kleinschreibung: nie zwei Dateien wie `anordnung.ts` und `Anordnung.tsx`.
+- Was `Slots.tsx` an Dockview gibt, muss außerhalb der Komponente stehen. Ein neues Objekt bei jedem Zeichnen setzt die Slot-Breiten zurück.
+- `dragDropEnabled: false` in tauri.conf.json muss bleiben, sonst lassen sich unter Windows keine Reiter ziehen.
+- Ein neuer Rust-Befehl braucht drei Stellen: `main.rs`, `gemeinsam/rust.ts` und `tests/fenster/attrappe.js`.
+- Claude läuft nur über das unveränderte Claude Code mit dem Abo des Nutzers. Keine API, kein Agent SDK, keine Zugangsdaten lesen.
