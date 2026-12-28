@@ -1,29 +1,26 @@
 name: Diagnose
 on:
   push:
-    paths: ['.github/workflows/diagnose.yml']
+    paths: ['.github/workflows/diagnose.yml', 'tests/fenster/windows.mjs']
 permissions: { contents: read, actions: read }
 jobs:
   start:
     runs-on: windows-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     env: { GH_TOKEN: '${{ github.token }}' }
     steps:
+      - uses: actions/checkout@v5
       - shell: pwsh
         run: |
+          npm ci --ignore-scripts
           gh run download 52353147833 -R $env:GITHUB_REPOSITORY -n Texwell-Installer -D x
           Start-Process (Get-ChildItem x -Recurse -Filter *-setup.exe)[0] -ArgumentList '/S' -Wait
-          $exe="$env:LOCALAPPDATA\Texwell\texwell.exe"
-          foreach ($wurzel in 'HKCU:','HKLM:') {
-            "=== $wurzel"
-            $k="$wurzel\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
-            New-Item $k -Force | Out-Null
-            New-ItemProperty $k -Name 'texwell.exe' -Value '--remote-debugging-port=9333' -Force | Out-Null
-            $p=Start-Process $exe -PassThru
-            Start-Sleep 10
-            Get-CimInstance Win32_Process | ? { $_.CommandLine -match 'mojo-named' } | % CommandLine
-            try { (Invoke-WebRequest http://127.0.0.1:9333/json/list -TimeoutSec 5).Content } catch { "CDP: $_" }
-            Stop-Process $p -Force; Start-Sleep 2
-            Remove-Item $k -Recurse
-          }
-          exit 0
+          # Fernsteuerung für den Test. Die Umgebungsvariable dafür ignoriert WebView2 auf diesen Rechnern.
+          $k = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $k -Force | Out-Null
+          New-ItemProperty $k -Name 'texwell.exe' -Value '--remote-debugging-port=9333' | Out-Null
+          npm run test:fenster -- "$env:LOCALAPPDATA\Texwell\texwell.exe" "$pwd\fenster.png"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: bild, path: fenster.png }

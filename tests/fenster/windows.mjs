@@ -1,4 +1,5 @@
 // Prüft die echte App unter Windows über die Fernsteuerung von WebView2.
+// Die Fernsteuerung schaltet .github/workflows/windows.yml über die Registry ein.
 // Aufruf: node tests/fenster/windows.mjs <Pfad zu texwell.exe>
 // Überschreibt die Einstellungen von Texwell, also nur auf Testrechnern ausführen.
 import assert from 'node:assert/strict'
@@ -39,7 +40,7 @@ const schritt = async (name, tun) => { const info = await tun(); bericht.push(`|
 let app, browser, seite
 async function starten() {
   const t = Date.now()
-  app = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333', ANTHROPIC_API_KEY: 'geheim' } })
+  app = spawn(exe, [], { env: { ...process.env, ANTHROPIC_API_KEY: 'geheim' } })
   await bis(async () => (browser = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(() => null)), 'WebView2', 60000)
   await bis(() => (seite = browser.contexts()[0]?.pages()[0]), 'Fenster', 20000)
   seite.setDefaultTimeout(8000)

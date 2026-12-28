@@ -46,6 +46,10 @@ jobs:
         run: |
           $setup = (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe)[0]
           Start-Process $setup -ArgumentList '/S' -Wait
+          # Fernsteuerung für den Test. Die Umgebungsvariable dafür ignoriert WebView2 auf diesen Rechnern.
+          $k = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $k -Force | Out-Null
+          New-ItemProperty $k -Name 'texwell.exe' -Value '--remote-debugging-port=9333' | Out-Null
           npm run test:fenster -- "$env:LOCALAPPDATA\Texwell\texwell.exe" "$pwd\fenster.png"
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
