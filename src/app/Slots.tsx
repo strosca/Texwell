@@ -38,6 +38,8 @@ function Reiter({ api, params }: IDockviewPanelHeaderProps<{ pfad?: string }>) {
   )
 }
 
+// Fest außerhalb der Komponente: Ein neues Objekt bei jedem Zeichnen setzt in Dockview die Breiten zurück, auch mitten im Ziehen.
+const koepfe = { reiter: Reiter }
 const thema: DockviewTheme = { name: 'texwell', className: 'dv-texwell', gap: 8, dndPanelOverlay: 'group' }
 
 export function Slots() {
@@ -46,7 +48,7 @@ export function Slots() {
     <div className="anordnung">
       <DockviewReact
         components={inhalte}
-        tabComponents={{ reiter: Reiter }}
+        tabComponents={koepfe}
         theme={thema}
         defaultRenderer="always"
         disableFloatingGroups

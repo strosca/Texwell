@@ -63,6 +63,7 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Rust-Befehle bekommen das Projekt immer mit. So landet ein verspätetes Speichern nie im falschen Ordner. Pfade in der Oberfläche sind relativ zum Projekt, mit `/`.
 - Ein `Dokument` lebt außerhalb von React, damit beim Verschieben von Reitern weder Text noch Undo verloren gehen.
 - Windows unterscheidet keine Groß- und Kleinschreibung: nie zwei Dateien wie `anordnung.ts` und `Anordnung.tsx`.
+- Was `Slots.tsx` an Dockview gibt, muss außerhalb der Komponente stehen. Ein neues Objekt bei jedem Zeichnen setzt die Slot-Breiten zurück.
 - `dragDropEnabled: false` in tauri.conf.json muss bleiben, sonst lassen sich unter Windows keine Reiter ziehen.
 - Ein neuer Rust-Befehl braucht drei Stellen: `main.rs`, `gemeinsam/rust.ts` und `tests/fenster/attrappe.js`.
 - Claude läuft nur über das unveränderte Claude Code mit dem Abo des Nutzers. Keine API, kein Agent SDK, keine Zugangsdaten lesen.

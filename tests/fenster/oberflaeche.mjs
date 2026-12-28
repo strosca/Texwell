@@ -102,6 +102,9 @@ try {
     await seite.mouse.move(b.x + b.width + 4, b.y + 300)
     await seite.mouse.down()
     await seite.mouse.move(b.x + b.width + 84, b.y + 300, { steps: 5 })
+    // Lädt den Dateibaum neu. Das darf die Breite nicht mitten im Ziehen zurücksetzen.
+    await seite.evaluate(() => { dispatchEvent(new Event('focus')) })
+    await seite.waitForTimeout(150)
     await seite.mouse.up()
     assert(Math.abs((await kasten(slot('Dateien'))).width - b.width - 80) < 6)
   })
