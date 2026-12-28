@@ -1,0 +1,31 @@
+name: Risikotests
+on:
+  push:
+    paths: ['versuche/tex/**', 'versuche/ltex/**', '.github/workflows/risikotests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tex:
+    name: TeX-Pakete und Pfade
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./versuche/tex/pakete-und-pfade.ps1
+  ltex:
+    name: Grammatik bei 100 Seiten
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 19.0.0 -R ltex-plus/ltex-ls-plus -p '*windows-x64.zip' -D "$env:RUNNER_TEMP"
+          $zip = Get-Item "$env:RUNNER_TEMP\ltex-ls-plus-*windows-x64.zip"
+          "Download: $([math]::Round($zip.Length / 1MB)) MB" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          Expand-Archive $zip "$env:RUNNER_TEMP\ltex"
+          node versuche/ltex/hundert-seiten.mjs (Get-ChildItem "$env:RUNNER_TEMP\ltex" -Recurse -Filter 'ltex-ls-plus.bat')[0].FullName
