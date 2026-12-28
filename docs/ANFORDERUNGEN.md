@@ -1,0 +1,66 @@
+# Anforderungen
+
+Ziel ist der Ablauf eines Online-LaTeX-Editors, aber lokal, schnell und mit eigenem Design: Ordner öffnen, Dateien, Code und PDF nebeneinander, Claude Code direkt in der App. Gedacht für Abschlussarbeiten, Paper und Uni-Abgaben mit Mathe.
+
+## Feste Entscheidungen
+
+| Bereich | Entscheidung |
+|---|---|
+| App-Rahmen | Tauri 2, Windows 10/11 |
+| Oberfläche | React + TypeScript |
+| Editor | CodeMirror 6 |
+| PDF-Ansicht | PDF.js |
+| LaTeX | schlankes TeX Live, von der App verwaltet |
+| Fehlende Pakete | automatisch per texlive-pkgassist (tlmgr) |
+| Kompilieren | latexmk mit pdfLaTeX, XeLaTeX, LuaLaTeX, BibTeX und Biber |
+| Grammatik | LTeX+ (LanguageTool), nur lokal |
+| Claude | Claude Code CLI mit Abo, keine API |
+
+## Layout und Design
+
+- Alles sind Reiter, die sich frei zusammenlegen, teilen (nebeneinander und untereinander) und in der Größe ändern lassen. Bereiche sind einklappbar, die Anordnung wird pro Projekt gemerkt.
+- Startanordnung: Dateien mit Gliederung, Editor, PDF, Claude.
+- Oben eine schmale Leiste: Projekt, Kompilieren, Auto-Kompilieren, Status, Historie, Git.
+- Fehler als einklappbare Liste, nie als Popup.
+- Richtung „Inseln“, hell und dunkel, alles in einer Theme-Datei. Name, Logo, Farben und Icons sind eigenständig, nichts von Overleaf übernehmen.
+
+## Meilensteine
+
+1. **Grundgerüst:** Fenster, Slots, Ordner öffnen, Dateibaum, Editor, Autosave
+2. **Kompilieren:** TeX-Einrichtung, automatische Pakete, PDF, Fehlerliste, SyncTeX. Dazu Autovervollständigung und Suche im Projekt.
+3. **Sicherheit:** Historie mit Vergleich und Wiederherstellen
+4. **Sprache:** Rechtschreibung und Grammatik DE/EN
+5. **Claude-Panel:** Terminal im Chat-Look, Snapshots, Diff
+6. **Literatur und GitHub:** Zotero, `\cite`-Suche, Git-Knöpfe
+7. **Feinschliff:** Vorlagen, ZIP-Import, Einstellungen, Installer
+
+Fertig ist ein Meilenstein, wenn die App startet, die Tests laufen und der Nutzer die Testliste selbst geprüft hat.
+
+## Funktionen in Version 1
+
+**Workspace.** Ein Projekt ist ein normaler Ordner. Dateien anlegen, umbenennen, verschieben, in den Papierkorb löschen. Zuletzt geöffnete Projekte. ZIP-Import (Overleaf-Export). Hauptdatei automatisch erkennen, manuell änderbar. Änderungen von außen erkennen, bei Konflikten nachfragen.
+
+**Editor.** Autosave und Strg+S. Syntaxfarben, Vervollständigung für Befehle, Umgebungen, Dateinamen, `\ref` und `\cite`. Suchen und Ersetzen in Datei und Projekt, klickbare Gliederung. Bild per Drag & Drop oder Strg+V speichern und `figure` einfügen.
+
+**Kompilieren und PDF.** Auto-Kompilieren pro Projekt abschaltbar, ein neuer Lauf bricht den alten ab, der Editor blockiert nie. Bei Fehlern bleibt das letzte gute PDF sichtbar, Scrollposition und Zoom bleiben. SyncTeX in beide Richtungen. Fehler auf Deutsch mit Sprung zur Zeile, volles Log einsehbar. Pakete laden mit sichtbarem Fortschritt, ohne Internet kommt eine klare Meldung. Hilfsdateien in einem Unterordner. `shell-escape` ist aus und nur pro Projekt mit Warnung aktivierbar.
+
+**Rechtschreibung und Grammatik (sehr wichtig).** Deutsch und Englisch, pro Projekt und per `babel`. Befehle, Mathe und Zitate sind keine Fehler. Unterstreichen, Vorschläge per Klick, Liste aller Funde, eigenes Wörterbuch, Regeln abschaltbar. Vollständig lokal.
+
+**Historie.** Automatische Snapshots, unabhängig von Git und außerhalb des Projektordners. Zeitleiste, Vergleich, Wiederherstellen einzelner Dateien oder des Projekts. Benannte Stände werden nie ausgedünnt.
+
+**Zotero.** `\cite{` sucht lokal nach Autor, Titel und Jahr. Gewählte Quellen landen ohne Duplikate in der `.bib`, die auch ohne laufendes Zotero funktioniert.
+
+**GitHub.** Status, Commit, Push, Pull per Knopf, Anmeldung über den Git Credential Manager, `.gitignore` für LaTeX. Kein automatischer Push. Konflikte zeigen, nie ungefragt auflösen.
+
+**Claude-Panel.** Echtes, interaktives Claude Code im eingebetteten Terminal, gestaltet wie ein Chatfenster. Die Ausgabe wird nicht umgeschrieben oder ausgelesen. Anmeldung nur in Claude Code selbst. `ANTHROPIC_API_KEY` und `ANTHROPIC_AUTH_TOKEN` werden entfernt. Snapshot vor der Sitzung und vor erkannten Änderungen, danach Diff und Zurücksetzen. „Auswahl an Claude“ und „Fehler an Claude“ fügen nur ein, abgeschickt wird vom Nutzer. Ohne Claude Code funktioniert alles andere.
+
+**Vorlagen.** Abschlussarbeit (Kapiteldateien, Biber), Paper, Uni-Abgabe mit Mathe, leeres Projekt. Selbst erstellt, auf Deutsch.
+
+**Nicht in Version 1:** visueller Editor, Beamer-Vorlagen, Echtzeit-Zusammenarbeit, Cloud-Sync, Mac/Linux, Plugins. Nicht ungefragt vorschlagen, aber auch nicht verbauen.
+
+## Qualität
+
+- Fenster nach höchstens 2 Sekunden bedienbar, Tippen ohne spürbare Verzögerung, auch bei 100 Seiten.
+- Kein Datenverlust: atomar schreiben, nach einem Absturz den letzten Stand anbieten.
+- Umlaute und Leerzeichen in Pfaden sowie OneDrive-Ordner funktionieren und werden getestet.
+- Nach der Einrichtung läuft alles offline, außer Paket-Downloads, GitHub und Claude.

@@ -40,8 +40,8 @@ function standard(a: DockviewApi) {
   // Jedes Einfügen verschiebt die Nachbarn, deshalb die Breiten zum Schluss festlegen.
   const breite = (id: Bereich, width: number) => a.getPanel(id)!.group.api.setSize({ width })
   breite('dateien', Math.min(230, breit * 0.18))
+  breite('pdf', breit * 0.25)
   breite('claude', breit * 0.27)
-  breite('pdf', breit * 0.27)
 }
 
 const sichtbarkeitLesen = () => {

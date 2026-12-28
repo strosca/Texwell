@@ -2,7 +2,6 @@
 name = "texwell"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.90"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
