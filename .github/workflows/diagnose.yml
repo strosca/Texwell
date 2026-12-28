@@ -16,13 +16,15 @@ jobs:
           google-chrome --version
           python3 - <<'P'
           s=open('tests/fenster/oberflaeche.mjs').read()
-          a="    assert(Math.abs((await kasten(slot('Dateien'))).width - b.width - 80) < 6)\n"
-          assert a in s
           m="    const b = await kasten(slot('Dateien'))\n    await seite.mouse.move(b.x + b.width + 4, b.y + 300)\n"
           assert m in s
-          s=s.replace(m,m+"    console.log('VORHER', JSON.stringify(b), await seite.evaluate(([x,y])=>{const e=document.elementFromPoint(x,y);return e.className+' | '+JSON.stringify([...document.querySelectorAll('.dv-sash')].map(s=>s.getBoundingClientRect()).map(r=>[r.x,r.y,r.width,r.height]))},[b.x+b.width+4,b.y+300]))\n")
-          s=s.replace(a,"    for (const w of [0,50,300,1000]) { await seite.waitForTimeout(w); console.log('BREITE', w, JSON.stringify(await kasten(slot('Dateien')))) }\n"+a)
+          s=s.replace(m,m.split('\n')[0]+"""
+              await seite.evaluate(() => { window.log=[]; const t0=performance.now(); for (const n of ['pointerdown','pointermove','pointerup','pointercancel','mousedown','mouseup','dragstart','dragend','drop','contextmenu']) addEventListener(n, e => log.push([Math.round(performance.now()-t0), n, e.clientX, String(e.target.className||e.target.nodeName).slice(0,40), document.querySelector('.dv-groupview').getBoundingClientRect().width, e.isTrusted].join(' ')), true); new MutationObserver(l => l.forEach(x => x.removedNodes.forEach(k => log.push('WEG '+k.className)))).observe(document.body,{childList:true,subtree:true}) })
+          """+m.split('\n')[1]+'\n')
+          a="    assert(Math.abs((await kasten(slot('Dateien'))).width - b.width - 80) < 6)\n"
+          assert a in s
+          s=s.replace(a,"    console.log('BREITE', (await kasten(slot('Dateien'))).width, '\\n'+(await seite.evaluate(() => window.log.map(z => 'LOG '+z).join('\\n'))))\n"+a)
           open('tests/fenster/oberflaeche.mjs','w').write(s)
           P
-          for i in 1 2 3 4 5 6 7 8; do echo "--- $i"; node tests/fenster/oberflaeche.mjs 2>&1 | grep -E 'VORHER|BREITE|assert\(|bestanden'; done
+          for i in $(seq 14); do echo "--- $i"; node tests/fenster/oberflaeche.mjs > aus.txt 2>&1 && { [ $i = 1 ] && grep -E 'LOG|BREITE' aus.txt; echo gut; } || grep -E 'LOG|BREITE|bestanden' aus.txt; done
         env: { BROWSER_PFAD: /usr/bin/google-chrome }
