@@ -32,7 +32,8 @@ function Dialog({ frage }: { frage: Frage }) {
     feld.current?.focus()
     feld.current?.setSelectionRange(0, punkt > 0 ? punkt : wert.length)
   }, [])
-  const schliessen = () => useFrage.setState({ frage: null })
+  // Nur die eigene Frage schließen: Während `tun` noch lief, kann schon die nächste gestellt sein.
+  const schliessen = () => useFrage.setState((s) => (s.frage === frage ? { frage: null } : s))
   const los = async () => {
     setLaeuft(true)
     try {

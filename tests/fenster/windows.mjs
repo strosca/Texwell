@@ -102,6 +102,7 @@ try {
     await seite.locator('dialog input').fill('Schluss & Ausblick.tex')
     await seite.keyboard.press('Enter')
     await bis(() => existsSync(imProjekt('Kapitel ü', 'Schluss & Ausblick.tex')), 'Umbenennen')
+    await seite.locator('dialog').waitFor({ state: 'detached' })
     await zeile('neu von außen.tex').focus()
     await seite.keyboard.press('Delete')
     await seite.locator('dialog').getByText('In den Papierkorb', { exact: true }).click()
