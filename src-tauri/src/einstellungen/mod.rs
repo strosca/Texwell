@@ -1,0 +1,106 @@
+//! Einstellungen der App: zuletzt geöffnete Projekte, Anordnung pro Projekt, Hell oder Dunkel.
+
+use crate::dateien::{Ergebnis, atomar, fehler};
+use serde::{Deserialize, Serialize};
+use std::{collections::BTreeMap, fs, path::Path, sync::Mutex};
+use tauri::{AppHandle, Manager, State};
+
+const HOECHSTENS: usize = 12;
+
+#[derive(Default)]
+pub struct Sperre(Mutex<()>);
+
+#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Einstellungen {
+    /// Volle Pfade, das neueste Projekt zuerst.
+    zuletzt: Vec<String>,
+    thema: Option<String>,
+    layouts: BTreeMap<String, serde_json::Value>,
+}
+
+impl Einstellungen {
+    fn laden(datei: &Path) -> Self {
+        let Ok(bytes) = fs::read(datei) else { return Self::default() };
+        serde_json::from_slice(&bytes).unwrap_or_else(|_| {
+            // Beschädigte Datei aufheben statt überschreiben.
+            let _ = fs::rename(datei, datei.with_extension("defekt.json"));
+            Self::default()
+        })
+    }
+
+    fn merken(&mut self, pfad: &str) {
+        self.zuletzt.retain(|p| p != pfad);
+        self.zuletzt.insert(0, pfad.into());
+        self.zuletzt.truncate(HOECHSTENS);
+    }
+}
+
+fn aendern(app: &AppHandle, sperre: &State<Sperre>, tun: impl FnOnce(&mut Einstellungen)) -> Ergebnis<Einstellungen> {
+    let _wache = sperre.0.lock().unwrap();
+    let ordner = app.path().app_config_dir().map_err(|e| fehler("Kein Einstellungsordner", e))?;
+    let datei = ordner.join("einstellungen.json");
+    let mut e = Einstellungen::laden(&datei);
+    let vorher = serde_json::to_vec_pretty(&e).unwrap_or_default();
+    tun(&mut e);
+    let nachher = serde_json::to_vec_pretty(&e).map_err(|e| fehler("Einstellungen", e))?;
+    if vorher != nachher {
+        fs::create_dir_all(&ordner)
+            .and_then(|_| atomar(&datei, &nachher))
+            .map_err(|e| fehler("Die Einstellungen ließen sich nicht speichern", e))?;
+    }
+    Ok(e)
+}
+
+#[tauri::command(async)]
+pub fn einstellungen_lesen(app: AppHandle, sperre: State<Sperre>) -> Ergebnis<Einstellungen> {
+    aendern(&app, &sperre, |_| {})
+}
+
+#[tauri::command(async)]
+pub fn projekt_merken(app: AppHandle, sperre: State<Sperre>, pfad: String) -> Ergebnis<Einstellungen> {
+    aendern(&app, &sperre, |e| e.merken(&pfad))
+}
+
+#[tauri::command(async)]
+pub fn projekt_vergessen(app: AppHandle, sperre: State<Sperre>, pfad: String) -> Ergebnis<Einstellungen> {
+    aendern(&app, &sperre, |e| e.zuletzt.retain(|p| *p != pfad))
+}
+
+#[tauri::command(async)]
+pub fn layout_merken(app: AppHandle, sperre: State<Sperre>, pfad: String, layout: serde_json::Value) -> Ergebnis<()> {
+    aendern(&app, &sperre, |e| {
+        e.layouts.insert(pfad, layout);
+    })
+    .map(drop)
+}
+
+#[tauri::command(async)]
+pub fn thema_merken(app: AppHandle, sperre: State<Sperre>, thema: Option<String>) -> Ergebnis<()> {
+    aendern(&app, &sperre, |e| e.thema = thema).map(drop)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn zuletzt_ohne_doppelte_und_begrenzt() {
+        let mut e = Einstellungen::default();
+        for i in 0..20 {
+            e.merken(&format!("C:\\P{i}"));
+        }
+        e.merken("C:\\P15");
+        assert_eq!(e.zuletzt.len(), HOECHSTENS);
+        assert_eq!(e.zuletzt[..2], ["C:\\P15", "C:\\P19"]);
+    }
+
+    #[test]
+    fn beschaedigte_datei_wird_aufgehoben() {
+        let t = tempfile::tempdir().unwrap();
+        let datei = t.path().join("einstellungen.json");
+        fs::write(&datei, "{kaputt").unwrap();
+        assert!(Einstellungen::laden(&datei).zuletzt.is_empty());
+        assert_eq!(fs::read_to_string(t.path().join("einstellungen.defekt.json")).unwrap(), "{kaputt");
+    }
+}

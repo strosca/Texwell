@@ -1,0 +1,57 @@
+name: Windows
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths-ignore: ['**.md', 'versuche/**', '.github/workflows/risikotests.yml']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  oberflaeche:
+    name: Oberfläche
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: node tests/fenster/oberflaeche.mjs
+        env: { BROWSER_PFAD: /usr/bin/google-chrome }
+  windows:
+    name: Bauen und testen
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - name: Rust-Tests
+        # Release-Profil, damit Tests und Installer dieselben Bausteine nutzen
+        run: npm run build && cargo test --release --manifest-path src-tauri/Cargo.toml
+        shell: bash
+      - run: npm run tauri build
+      - name: Installieren und die echte App prüfen
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe)[0]
+          Start-Process $setup -ArgumentList '/S' -Wait
+          npm run test:fenster -- "$env:LOCALAPPDATA\Texwell\texwell.exe" "$pwd\fenster.png"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Texwell-Installer
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            fenster.png

@@ -1,0 +1,126 @@
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body { background: var(--grund); color: var(--tinte); font: var(--text) / 1.45 var(--schrift); overflow: hidden; user-select: none; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: -2px; }
+svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.app { height: 100%; display: flex; flex-direction: column; }
+.fuellung { flex: 1; }
+
+.knopf { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: var(--hoehe-knopf); height: var(--hoehe-knopf); padding: 0 10px; border-radius: var(--rund-klein); white-space: nowrap; }
+.knopf:hover:not(:disabled) { background: var(--gewaehlt); }
+.knopf:disabled { opacity: 0.5; cursor: default; }
+.knopf[aria-pressed='true'] { color: var(--akzent); font-weight: 600; }
+.knopf[aria-pressed='false'] { color: var(--leise); }
+.knopf.haupt { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; padding: 0 16px; border-radius: calc(var(--hoehe-knopf) / 2); }
+.knopf.haupt:hover:not(:disabled) { background: var(--akzent); filter: brightness(1.12); }
+.knopf.zweit { background: var(--gewaehlt); padding: 0 14px; border-radius: calc(var(--hoehe-knopf) / 2); }
+
+.kopf { flex: none; height: var(--hoehe-kopf); display: flex; align-items: center; gap: 4px; padding: 0 12px 0 16px; }
+.kopf h1 { margin: 0; font-size: var(--text-gross); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kopf .projekt { gap: 8px; padding: 0 8px; min-width: 0; }
+.kopf .stand { color: var(--leise); padding-left: 8px; white-space: nowrap; }
+.kopf .stand.schlecht { color: var(--fehler); font-weight: 600; }
+
+.meldung { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 12px var(--luft); padding: 8px 8px 8px 16px; background: var(--hinweis); border-radius: var(--rund); }
+
+/* Slots und Reiter */
+.anordnung { flex: 1; min-height: 0; padding: 0 12px 12px; }
+.dv-texwell {
+  --dv-group-view-background-color: var(--flaeche);
+  --dv-tabs-and-actions-container-background-color: var(--flaeche);
+  --dv-tabs-and-actions-container-height: var(--hoehe-reiter);
+  --dv-tabs-and-actions-container-font-size: var(--text);
+  --dv-tab-font-size: var(--text);
+  --dv-activegroup-visiblepanel-tab-background-color: transparent;
+  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-inactivegroup-visiblepanel-tab-background-color: transparent;
+  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-activegroup-visiblepanel-tab-color: var(--tinte);
+  --dv-activegroup-hiddenpanel-tab-color: var(--leise);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--tinte);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--leise);
+  --dv-tab-divider-color: transparent;
+  --dv-separator-border: transparent;
+  --dv-paneview-active-outline-color: transparent;
+  --dv-sash-color: transparent;
+  --dv-active-sash-color: var(--akzent);
+  --dv-drag-over-background-color: color-mix(in srgb, var(--akzent) 22%, transparent);
+  --dv-drag-over-border-color: var(--akzent);
+  --dv-icon-hover-background-color: var(--gewaehlt);
+  --dv-tabs-container-scrollbar-color: var(--linie);
+  --dv-scrollbar-background-color: var(--linie);
+  background: transparent;
+  height: 100%;
+}
+.dv-texwell .dv-dockview { background: transparent; }
+.dv-texwell .dv-groupview { border-radius: var(--rund); overflow: hidden; }
+.dv-texwell .dv-tabs-and-actions-container { padding: 0 6px; }
+.dv-texwell .dv-tabs-container { align-items: center; }
+.dv-texwell .dv-tab { padding: 0; margin: 0; display: flex; align-items: center; outline: none; }
+.reiter { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 9px; font-weight: 600; cursor: grab; white-space: nowrap; }
+.dv-tab:hover .reiter, .reiter.datei { background: transparent; }
+.dv-active-tab .reiter.datei { background: var(--gewaehlt); }
+.dv-inactive-tab .reiter { font-weight: 400; }
+.dv-inactive-tab:hover .reiter { background: var(--zeile-aktiv); }
+.reiter .zu { display: grid; place-items: center; width: 18px; height: 18px; margin-right: -6px; padding: 0; border-radius: 5px; color: var(--leise); }
+.reiter .zu:hover { background: var(--linie); color: var(--tinte); }
+.reiter .punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--akzent-zwei); }
+.reiter .punkt.schlecht { background: var(--fehler); border-radius: 0; }
+
+.leer { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; color: var(--leise); text-wrap: balance; }
+.leer p { margin: 0; max-width: 38ch; }
+.leer.pdf { background: var(--flaeche-pdf); }
+
+/* Dateibaum und Gliederung */
+.baum { height: 100%; display: flex; flex-direction: column; }
+.baum .leiste { flex: none; display: flex; padding: 0 8px; }
+.baum .liste { flex: 1; overflow: auto; padding: 2px 8px 24px; }
+.zeile { display: flex; align-items: center; gap: 7px; width: 100%; height: var(--hoehe-zeile); padding-right: 8px; border-radius: var(--rund-klein); text-align: left; white-space: nowrap; }
+.zeile > span { overflow: hidden; text-overflow: ellipsis; }
+.zeile .symbol { color: var(--leise); }
+.zeile.ordner > .symbol:nth-of-type(2) { color: var(--akzent); }
+.zeile:hover { background: var(--zeile-aktiv); }
+.zeile.aktiv { background: var(--gewaehlt); font-weight: 600; }
+.zeile.ziel, .liste.ziel { background: color-mix(in srgb, var(--akzent) 22%, transparent); }
+.zu-klappe { transform: rotate(-90deg); }
+
+.menue { position: fixed; z-index: 50; min-width: 180px; padding: 6px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--rund); box-shadow: var(--schatten); }
+.menue button { display: flex; width: 100%; height: 30px; align-items: center; justify-content: space-between; gap: 16px; padding: 0 10px; border-radius: var(--rund-klein); }
+.menue button:hover, .menue button:focus { background: var(--gewaehlt); }
+.menue small { color: var(--leise); font-size: var(--text-klein); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+dialog { width: min(440px, 90vw); padding: 22px; border: 0; border-radius: var(--rund); background: var(--flaeche); color: var(--tinte); box-shadow: var(--schatten); }
+dialog::backdrop { background: #0006; }
+dialog h2 { margin: 0 0 8px; font-size: var(--text-gross); }
+dialog p { margin: 0 0 14px; color: var(--leise); }
+dialog input { width: 100%; height: 36px; padding: 0 12px; background: var(--grund); border: 1px solid var(--linie); border-radius: var(--rund-klein); user-select: text; }
+dialog .falsch { min-height: 20px; margin: 6px 0 0; color: var(--fehler); }
+dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* Editor */
+.editor { height: 100%; display: flex; flex-direction: column; }
+.editor .balken { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; background: var(--hinweis); }
+.editor .balken span { flex: 1 1 220px; }
+.editor .balken .knopf { background: var(--flaeche); }
+.editor .halter { flex: 1; min-height: 0; }
+.cm-editor { height: 100%; user-select: text; }
+
+/* Claude */
+.claude { height: 100%; display: flex; flex-direction: column; background: var(--flaeche-chat); }
+.claude .leiste { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 16px; color: var(--leise); font-size: var(--text-klein); }
+.claude .terminal { flex: 1; min-height: 0; padding: 4px 4px 10px 16px; overflow: hidden; }
+
+.start { flex: 1; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; }
+.start h1 { margin: 0; font-size: 30px; }
+.start .zuletzt { width: min(520px, 86vw); max-height: 46vh; overflow: auto; background: var(--flaeche); border-radius: var(--rund); padding: 8px; }
+.start .eintrag { display: flex; align-items: center; }
+.start .eintrag > button:first-child { flex: 1; min-width: 0; display: block; padding: 8px 12px; border-radius: var(--rund-klein); text-align: left; }
+.start .eintrag > button:first-child:hover { background: var(--zeile-aktiv); }
+.start b, .start small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.start small { color: var(--leise); font-size: var(--text-klein); }
+
+/* Reiterinhalte liegen bei Dockview in einer eigenen Ebene über den Slots. */
+.dv-render-overlay { border-radius: 0 0 var(--rund) var(--rund); overflow: hidden; }

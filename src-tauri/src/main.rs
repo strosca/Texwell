@@ -1,0 +1,47 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod claude;
+mod dateien;
+mod einstellungen;
+
+use tauri::Manager;
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(fenster) = app.get_webview_window("main") {
+                let _ = fenster.unminimize();
+                let _ = fenster.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_dialog::init())
+        .manage(dateien::befehle::Offen::default())
+        .manage(einstellungen::Sperre::default())
+        .manage(claude::Sitzung::default())
+        .invoke_handler(tauri::generate_handler![
+            dateien::befehle::projekt_oeffnen,
+            dateien::befehle::projekt_schliessen,
+            dateien::befehle::baum_lesen,
+            dateien::befehle::datei_lesen,
+            dateien::befehle::datei_stand,
+            dateien::befehle::datei_schreiben,
+            dateien::befehle::datei_anlegen,
+            dateien::befehle::ordner_anlegen,
+            dateien::befehle::umbenennen,
+            dateien::befehle::in_papierkorb,
+            dateien::befehle::entwurf_sichern,
+            dateien::befehle::entwurf_lesen,
+            dateien::befehle::entwurf_loeschen,
+            einstellungen::einstellungen_lesen,
+            einstellungen::projekt_merken,
+            einstellungen::projekt_vergessen,
+            einstellungen::layout_merken,
+            einstellungen::thema_merken,
+            claude::claude_starten,
+            claude::claude_eingabe,
+            claude::claude_groesse,
+            claude::claude_beenden,
+        ])
+        .run(tauri::generate_context!())
+        .expect("Texwell konnte nicht starten");
+}

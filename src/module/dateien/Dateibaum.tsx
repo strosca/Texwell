@@ -1,0 +1,167 @@
+import { useEffect, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { dateiOeffnen, dateienUmbenannt, reiterSchliessen } from '../../app/anordnung'
+import { fragen } from '../../gemeinsam/Frage'
+import { melden } from '../../gemeinsam/meldung'
+import { rust, type Eintrag } from '../../gemeinsam/rust'
+import { Symbol } from '../../gemeinsam/Symbol'
+import { allesSichern, useDokumente } from '../editor/dokumente'
+import { baumLaden, useProjekt } from '../projekt/projekt'
+
+const ZUG = 'application/x-texwell-pfad'
+const ordnerVon = (pfad: string) => pfad.slice(0, Math.max(0, pfad.lastIndexOf('/')))
+const verbinden = (ordner: string, name: string) => (ordner ? `${ordner}/${name}` : name)
+const projektPfad = () => useProjekt.getState().projekt!.pfad
+
+function neu(art: 'datei' | 'ordner', ordner: string) {
+  fragen({
+    titel: art === 'datei' ? 'Neue Datei' : 'Neuer Ordner',
+    text: ordner ? `Im Ordner „${ordner}“` : undefined,
+    eingabe: art === 'datei' ? 'kapitel.tex' : '',
+    ja: 'Anlegen',
+    tun: async (name) => {
+      const pfad = verbinden(ordner, name)
+      if (art === 'datei') await rust.dateiAnlegen(projektPfad(), pfad)
+      else await rust.ordnerAnlegen(projektPfad(), pfad)
+      await baumLaden()
+      if (art === 'datei') dateiOeffnen(pfad)
+    },
+  })
+}
+
+async function verschieben(von: string, nach: string) {
+  if (von === nach) return
+  await allesSichern()
+  await rust.umbenennen(projektPfad(), von, nach)
+  dateienUmbenannt(von, nach)
+  await baumLaden()
+}
+
+const umbenennen = (e: Eintrag) =>
+  fragen({
+    titel: 'Umbenennen',
+    eingabe: e.name,
+    ja: 'Umbenennen',
+    tun: async (name) => {
+      if (name.includes('/')) throw 'Der Name darf keinen Schrägstrich enthalten.'
+      await verschieben(e.pfad, verbinden(ordnerVon(e.pfad), name))
+    },
+  })
+
+const loeschen = (e: Eintrag) =>
+  fragen({
+    titel: `„${e.name}“ löschen?`,
+    text: `${e.kinder ? 'Der Ordner mit allen Dateien' : 'Die Datei'} landet im Papierkorb von Windows.`,
+    ja: 'In den Papierkorb',
+    tun: async () => {
+      await allesSichern()
+      await rust.papierkorb(projektPfad(), e.pfad)
+      reiterSchliessen(e.pfad)
+      await baumLaden()
+    },
+  })
+
+type Menue = { x: number; y: number; eintrag: Eintrag | null }
+
+export function Dateibaum() {
+  const baum = useProjekt((s) => s.baum)
+  const aktiv = useDokumente((s) => s.aktiv)
+  const [zu, setZu] = useState<ReadonlySet<string>>(new Set())
+  const [ziel, setZiel] = useState<string | null>(null)
+  const [menue, setMenue] = useState<Menue | null>(null)
+
+  useEffect(() => {
+    if (!menue) return
+    const weg = () => setMenue(null)
+    const taste = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && weg()
+    addEventListener('click', weg)
+    addEventListener('blur', weg)
+    addEventListener('keydown', taste)
+    return () => {
+      removeEventListener('click', weg)
+      removeEventListener('blur', weg)
+      removeEventListener('keydown', taste)
+    }
+  }, [menue])
+
+  const klappen = (pfad: string) => setZu((s) => { const n = new Set(s); if (!n.delete(pfad)) n.add(pfad); return n })
+  const ablegen = (ordner: string) => ({
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes(ZUG)) return
+      e.preventDefault()
+      e.stopPropagation()
+      setZiel(ordner)
+    },
+    onDragLeave: () => setZiel(null),
+    onDrop: (e: DragEvent) => {
+      const von = e.dataTransfer.getData(ZUG)
+      setZiel(null)
+      if (!von) return
+      e.preventDefault()
+      e.stopPropagation()
+      verschieben(von, verbinden(ordner, von.split('/').pop()!)).catch(melden)
+    },
+  })
+  const kontext = (eintrag: Eintrag | null) => (e: MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setMenue({ x: Math.min(e.clientX, innerWidth - 200), y: Math.min(e.clientY, innerHeight - 160), eintrag })
+  }
+  const taste = (e: KeyboardEvent<HTMLButtonElement>, eintrag: Eintrag) => {
+    const zeilen = [...e.currentTarget.closest('.liste')!.querySelectorAll<HTMLButtonElement>('.zeile')]
+    const nr = zeilen.indexOf(e.currentTarget)
+    if (e.key === 'F2') umbenennen(eintrag)
+    else if (e.key === 'Delete') loeschen(eintrag)
+    else if (e.key === 'ArrowDown') zeilen[nr + 1]?.focus()
+    else if (e.key === 'ArrowUp') zeilen[nr - 1]?.focus()
+    else if (eintrag.kinder && (e.key === 'ArrowLeft') !== zu.has(eintrag.pfad) && /Arrow(Left|Right)/.test(e.key)) klappen(eintrag.pfad)
+    else return
+    e.preventDefault()
+  }
+
+  const zeilen = (liste: Eintrag[], tiefe: number) =>
+    liste.map((e) => {
+      const offen = e.kinder && !zu.has(e.pfad)
+      return (
+        <div key={e.pfad}>
+          <button
+            className={`zeile ${e.kinder ? 'ordner' : ''} ${e.pfad === aktiv ? 'aktiv' : ''} ${ziel === e.pfad ? 'ziel' : ''}`}
+            style={{ paddingLeft: (e.kinder ? 4 : 23) + tiefe * 14 }}
+            aria-expanded={e.kinder ? !!offen : undefined}
+            title={e.pfad}
+            draggable
+            onDragStart={(ev) => { ev.dataTransfer.setData(ZUG, e.pfad); ev.dataTransfer.effectAllowed = 'move' }}
+            onClick={() => (e.kinder ? klappen(e.pfad) : dateiOeffnen(e.pfad))}
+            onContextMenu={kontext(e)}
+            onKeyDown={(ev) => taste(ev, e)}
+            {...ablegen(e.kinder ? e.pfad : ordnerVon(e.pfad))}
+          >
+            {e.kinder && <Symbol name="klappe" groesse={12} className={offen ? '' : 'zu-klappe'} />}
+            <Symbol name={e.kinder ? 'ordner' : /\.(png|jpe?g|pdf|svg|eps|gif|webp)$/i.test(e.name) ? 'bild' : 'datei'} />
+            <span>{e.name}</span>
+          </button>
+          {offen && zeilen(e.kinder!, tiefe + 1)}
+        </div>
+      )
+    })
+
+  const ordnerImMenue = menue?.eintrag ? (menue.eintrag.kinder ? menue.eintrag.pfad : ordnerVon(menue.eintrag.pfad)) : ''
+  return (
+    <nav className="baum" aria-label="Dateien">
+      <div className="leiste">
+        <button className="knopf" title="Neue Datei" aria-label="Neue Datei" onClick={() => neu('datei', ordnerVon(aktiv))}><Symbol name="neu" /></button>
+        <button className="knopf" title="Neuer Ordner" aria-label="Neuer Ordner" onClick={() => neu('ordner', '')}><Symbol name="neuerOrdner" /></button>
+      </div>
+      <div className={`liste ${ziel === '' ? 'ziel' : ''}`} onContextMenu={kontext(null)} {...ablegen('')}>
+        {baum.length ? zeilen(baum, 0) : <div className="leer"><p>Der Ordner ist leer. Lege mit dem Plus die erste Datei an.</p></div>}
+      </div>
+      {menue && (
+        <div className="menue" role="menu" style={{ left: menue.x, top: menue.y }}>
+          <button role="menuitem" autoFocus onClick={() => neu('datei', ordnerImMenue)}>Neue Datei</button>
+          <button role="menuitem" onClick={() => neu('ordner', ordnerImMenue)}>Neuer Ordner</button>
+          {menue.eintrag && <button role="menuitem" onClick={() => umbenennen(menue.eintrag!)}>Umbenennen <small>F2</small></button>}
+          {menue.eintrag && <button role="menuitem" onClick={() => loeschen(menue.eintrag!)}>Löschen <small>Entf</small></button>}
+        </div>
+      )}
+    </nav>
+  )
+}

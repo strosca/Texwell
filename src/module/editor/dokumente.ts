@@ -1,0 +1,238 @@
+// Geöffnete Dateien: laden, automatisch speichern, Änderungen von außen abgleichen.
+// Ein Dokument lebt unabhängig von React, damit beim Verschieben von Reitern nichts verloren geht.
+import { Transaction, type ChangeSpec } from '@codemirror/state'
+import { EditorView } from '@codemirror/view'
+import { create } from 'zustand'
+import { rust, type Format } from '../../gemeinsam/rust'
+import { editorZustand } from './codemirror'
+
+export const PAUSE_BIS_SPEICHERN = 1000
+const PAUSE_NACH_FEHLER = 5000
+
+export type Zustand = 'sauber' | 'offen' | 'konflikt' | 'geloescht' | 'fehler'
+type Schnappschuss = { zustand: Zustand; fehler: string; entwurf: boolean; }
+
+/** Was die Oberfläche über jedes offene Dokument wissen muss, nach Pfad. */
+export const useDokumente = create<{ offen: Record<string, Schnappschuss>; aktiv: string; gespeichertUm: Date | null }>(() => ({
+  offen: {},
+  aktiv: '',
+  gespeichertUm: null,
+}))
+
+const alle = new Map<string, Dokument>()
+export const dokument = (pfad: string) => alle.get(pfad)
+export const dokumente = () => [...alle.values()]
+
+/** Kleinste Änderung zwischen zwei Texten, damit Cursor und Scrollposition bleiben. */
+export function unterschied(alt: string, neu: string): ChangeSpec | null {
+  if (alt === neu) return null
+  let von = 0
+  const kurz = Math.min(alt.length, neu.length)
+  while (von < kurz && alt[von] === neu[von]) von++
+  let hinten = 0
+  while (hinten < kurz - von && alt[alt.length - 1 - hinten] === neu[neu.length - 1 - hinten]) hinten++
+  return { from: von, to: alt.length - hinten, insert: neu.slice(von, neu.length - hinten) }
+}
+
+export class Dokument {
+  readonly view: EditorView
+  private version = 0
+  private gesichert = 0
+  private zustand: Zustand = 'sauber'
+  private fehler = ''
+  private entwurf: string | null = null
+  private uhr: ReturnType<typeof setTimeout> | undefined
+  private laeuft: Promise<void> | null = null
+  private zu = false
+
+  private constructor(readonly projekt: string, public pfad: string, text: string, private stand: string, private format: Format) {
+    this.view = new EditorView({
+      state: editorZustand(text, pfad, {
+        geaendert: () => this.geaendert(),
+        speichern: () => void this.sichern(),
+      }),
+    })
+  }
+
+  static async oeffnen(projekt: string, pfad: string): Promise<Dokument> {
+    const da = alle.get(pfad)
+    if (da) return da
+    const [t, entwurf] = await Promise.all([rust.lesen(projekt, pfad), rust.entwurfLesen(projekt, pfad)])
+    const zwischenzeitlich = alle.get(pfad)
+    if (zwischenzeitlich) return zwischenzeitlich
+    const d = new Dokument(projekt, pfad, t.text, t.stand, t.format)
+    if (entwurf !== null && entwurf !== t.text) d.entwurf = entwurf
+    else if (entwurf !== null) void rust.entwurfLoeschen(projekt, pfad)
+    alle.set(pfad, d)
+    d.zeigen()
+    return d
+  }
+
+  get text() {
+    return this.view.state.doc.toString()
+  }
+
+  private zeigen(zustand = this.zustand, fehler = '') {
+    this.zustand = zustand
+    this.fehler = fehler
+    if (this.zu) return
+    useDokumente.setState((s) => ({
+      offen: { ...s.offen, [this.pfad]: { zustand, fehler: this.fehler, entwurf: this.entwurf !== null } },
+    }))
+  }
+
+  private geaendert() {
+    this.version++
+    const haengt = this.zustand === 'konflikt' || this.zustand === 'geloescht'
+    this.zeigen(haengt ? this.zustand : 'offen')
+    this.bald(PAUSE_BIS_SPEICHERN)
+  }
+
+  private bald(pause: number) {
+    clearTimeout(this.uhr)
+    this.uhr = setTimeout(() => void this.sichern(), pause)
+  }
+
+  /** Speichert alles bis zum Zeitpunkt des Aufrufs. Läuft nie zweimal gleichzeitig. */
+  sichern(): Promise<void> {
+    clearTimeout(this.uhr)
+    return (this.laeuft ??= this.schreiben().finally(() => {
+      this.laeuft = null
+    }))
+  }
+
+  private async schreiben() {
+    while (this.version !== this.gesichert) {
+      const version = this.version
+      const text = this.text
+      if (this.zustand === 'konflikt' || this.zustand === 'geloescht') return this.entwurfSichern(text)
+      try {
+        const g = await rust.schreiben(this.projekt, this.pfad, text, this.format, this.stand)
+        if (g.art === 'konflikt') {
+          this.zeigen(g.geloescht ? 'geloescht' : 'konflikt')
+          return this.entwurfSichern(text)
+        }
+        this.fertig(g.stand, version)
+      } catch (e) {
+        this.zeigen('fehler', String(e))
+        await this.entwurfSichern(text)
+        if (!this.zu) this.bald(PAUSE_NACH_FEHLER)
+        return
+      }
+    }
+  }
+
+  private fertig(stand: string, version: number) {
+    this.stand = stand
+    this.gesichert = version
+    this.zeigen(version === this.version ? 'sauber' : 'offen')
+    useDokumente.setState({ gespeichertUm: new Date() })
+    if (this.entwurf === null) void rust.entwurfLoeschen(this.projekt, this.pfad)
+  }
+
+  private async entwurfSichern(text: string) {
+    // Einen älteren, noch nicht beantworteten Entwurf nicht ersetzen.
+    if (this.entwurf === null) await rust.entwurfSichern(this.projekt, this.pfad, text).catch(() => {})
+  }
+
+  /** Vergleicht mit der Datei auf der Platte. Nur ohne eigene Änderungen wird still neu geladen. */
+  async abgleichen(): Promise<void> {
+    await this.laeuft
+    const vorher = this.stand
+    let platte = await rust.stand(this.projekt, this.pfad)
+    if (platte === null) {
+      // Manche Programme löschen beim Speichern kurz und legen neu an.
+      await new Promise((ok) => setTimeout(ok, 300))
+      platte = await rust.stand(this.projekt, this.pfad)
+    }
+    if (this.zu) return
+    if (this.laeuft || this.stand !== vorher) return this.abgleichen()
+    if (platte === this.stand) {
+      if (this.zustand === 'geloescht' || this.zustand === 'konflikt') {
+        this.zeigen('offen')
+        await this.sichern()
+        if (this.version === this.gesichert) this.zeigen('sauber')
+      }
+    } else if (platte === null) this.zeigen('geloescht')
+    else if (this.version === this.gesichert) await this.neuLaden()
+    else this.zeigen('konflikt')
+  }
+
+  /** Übernimmt die Fassung von der Platte. Strg+Z holt die eigene zurück. */
+  async neuLaden() {
+    const version = this.version
+    const t = await rust.lesen(this.projekt, this.pfad)
+    if (this.version !== version) return this.zeigen('konflikt')
+    const changes = unterschied(this.text, t.text)
+    if (changes) this.view.dispatch({ changes, annotations: Transaction.remote.of(true) })
+    this.stand = t.stand
+    this.format = t.format
+    this.gesichert = this.version
+    this.zeigen('sauber')
+    if (this.entwurf === null) await rust.entwurfLoeschen(this.projekt, this.pfad)
+  }
+
+  async meineBehalten() {
+    await this.laeuft
+    const version = this.version
+    try {
+      const g = await rust.schreiben(this.projekt, this.pfad, this.text, this.format, null)
+      if (g.art === 'ok') this.fertig(g.stand, version)
+      if (this.version !== this.gesichert) this.bald(PAUSE_BIS_SPEICHERN)
+    } catch (e) {
+      this.zeigen(this.zustand, String(e))
+    }
+  }
+
+  /** Legt die eigene Fassung als zweite Datei daneben und lädt die von der Platte. */
+  async beideBehalten(): Promise<string> {
+    await this.laeuft
+    const [, stamm, endung] = /^(.*?)(\.[^./]*)?$/s.exec(this.pfad)!
+    for (let nr = 1; ; nr++) {
+      const pfad = `${stamm} (meine Fassung${nr > 1 ? ` ${nr}` : ''})${endung ?? ''}`
+      if ((await rust.stand(this.projekt, pfad)) !== null) continue
+      await rust.schreiben(this.projekt, pfad, this.text, this.format, null)
+      await this.neuLaden()
+      return pfad
+    }
+  }
+
+  entwurfUebernehmen() {
+    const changes = this.entwurf === null ? null : unterschied(this.text, this.entwurf)
+    this.entwurf = null
+    this.zeigen()
+    if (changes) this.view.dispatch({ changes })
+  }
+
+  entwurfVerwerfen() {
+    this.entwurf = null
+    this.zeigen()
+    void rust.entwurfLoeschen(this.projekt, this.pfad)
+  }
+
+  umbenannt(pfad: string) {
+    this.vergessen()
+    this.pfad = pfad
+    alle.set(pfad, this)
+    this.zeigen()
+  }
+
+  private vergessen() {
+    if (alle.get(this.pfad) === this) alle.delete(this.pfad)
+    useDokumente.setState((s) => {
+      const { [this.pfad]: _, ...offen } = s.offen
+      return { offen }
+    })
+  }
+
+  async schliessen(sichern = true) {
+    if (sichern) await this.sichern()
+    clearTimeout(this.uhr)
+    this.zu = true
+    this.vergessen()
+    this.view.destroy()
+  }
+}
+
+export const allesSichern = () => Promise.all(dokumente().map((d) => d.sichern()))
+export const allesAbgleichen = () => Promise.all(dokumente().map((d) => d.abgleichen().catch(() => {})))

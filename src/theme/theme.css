@@ -1,0 +1,69 @@
+/* Zentrale Theme-Datei. Farben, Abstände, Rundungen und Schriften der ganzen App
+   werden nur hier festgelegt. Komponenten benutzen ausschließlich diese Variablen. */
+
+:root {
+  --schrift: 'Figtree Variable', 'Segoe UI', sans-serif;
+  --schrift-code: 'JetBrains Mono', Consolas, monospace;
+  --text: 13.5px;
+  --text-klein: 12.5px;
+  --text-gross: 17px;
+  --text-code: 13px;
+  --zeile-code: 1.65;
+
+  --luft: 8px; /* Abstand zwischen den Slots */
+  --innen: 14px;
+  --rund: 14px; /* Slots und Dialoge */
+  --rund-klein: 8px; /* Reiter, Knöpfe, Zeilen */
+  --hoehe-knopf: 32px;
+  --hoehe-reiter: 42px;
+  --hoehe-zeile: 28px;
+  --hoehe-kopf: 54px;
+
+  color-scheme: light;
+  --grund: #dfe8e2; /* Hintergrund hinter den Slots */
+  --flaeche: #fafcfa; /* Slots */
+  --flaeche-pdf: #cbd8d0;
+  --flaeche-chat: #eef4f0;
+  --tinte: #1a2a24;
+  --leise: #52665d;
+  --linie: #c0cec6;
+  --akzent: #17624a;
+  --auf-akzent: #ffffff;
+  --akzent-zwei: #d99a1c;
+  --gewaehlt: #d5e5db;
+  --zeile-aktiv: #e6f0ea;
+  --auswahl: #b9d8c8;
+  --fehler: #b02a37;
+  --hinweis: #f0e2b6;
+  --schatten: 0 12px 36px #1a2a2440;
+
+  --code-befehl: #17624a;
+  --code-argument: #8a3b12;
+  --code-mathe: #3f4fa3;
+  --code-kommentar: #52665d;
+}
+
+:root[data-thema='dunkel'] {
+  color-scheme: dark;
+  --grund: #101a17;
+  --flaeche: #1a2723;
+  --flaeche-pdf: #0a1210;
+  --flaeche-chat: #1e2e29;
+  --tinte: #e1ebe5;
+  --leise: #9bb0a6;
+  --linie: #33453e;
+  --akzent: #7fd0ad;
+  --auf-akzent: #0b231a;
+  --akzent-zwei: #e6b34d;
+  --gewaehlt: #2b423a;
+  --zeile-aktiv: #22332d;
+  --auswahl: #35594c;
+  --fehler: #ff939b;
+  --hinweis: #40371d;
+  --schatten: 0 12px 36px #00000080;
+
+  --code-befehl: #7fd0ad;
+  --code-argument: #f0ab83;
+  --code-mathe: #a9b6fa;
+  --code-kommentar: #9bb0a6;
+}
