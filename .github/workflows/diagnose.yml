@@ -20,7 +20,6 @@ jobs:
           New-Item $k -Force | Out-Null
           New-ItemProperty $k -Name 'texwell.exe' -Value '--remote-debugging-port=9333' | Out-Null
           npm run test:fenster -- "$env:LOCALAPPDATA\Texwell\texwell.exe" "$pwd\fenster.png"
-          exit $LASTEXITCODE
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: bild, path: fenster.png }
+          $e=$LASTEXITCODE
+          "BILD-ANFANG"; $b=[Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\fenster.png")); for($i=0;$i -lt $b.Length;$i+=4000){$b.Substring($i,[Math]::Min(4000,$b.Length-$i))}; "BILD-ENDE"
+          exit $e

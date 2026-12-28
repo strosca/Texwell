@@ -44,7 +44,7 @@ async function starten() {
   await bis(async () => (browser = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(() => null)), 'WebView2', 60000)
   await bis(() => (seite = browser.contexts()[0]?.pages()[0]), 'Fenster', 20000)
   seite.setDefaultTimeout(8000)
-  await seite.locator('.cm-content').first().waitFor({ timeout: 30000 })
+  await seite.locator('.cm-content:visible').first().waitFor({ timeout: 30000 })
   return Date.now() - t
 }
 async function schliessen() {
