@@ -15,7 +15,7 @@ export const useProjekt = create<Zustand>(() => ({
 }))
 const { getState: jetzt, setState: setzen } = useProjekt
 
-const VORGABE: Projekteinstellungen = { haupt: null, engine: null, auto: true, shellEscape: false }
+const VORGABE: Projekteinstellungen = { haupt: null, engine: null, auto: true, shellEscape: false, merken: true }
 export const projekteinstellungen = (): Projekteinstellungen => ({ ...VORGABE, ...jetzt().einstellungen.projekte[jetzt().projekt?.pfad ?? ''] })
 
 export function themaWaehlen(thema: string | null) {

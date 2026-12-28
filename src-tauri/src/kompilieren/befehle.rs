@@ -1,7 +1,7 @@
 //! Befehle für die Oberfläche.
 
 use super::{Art, Auftrag, Orte, Resultat, Werkstatt, synctex, texlive, uebersetzen};
-use crate::dateien::{Ergebnis, befehle::Offen, fehler};
+use crate::dateien::{Ergebnis, atomar, befehle::Offen, fehler};
 use std::{fs, sync::Mutex};
 use tauri::{AppHandle, Emitter, State, ipc::Response};
 
@@ -32,6 +32,8 @@ pub fn kompilieren(app: AppHandle, offen: State<Offen>, werkstatt: State<Werksta
     let abbruch = werkstatt.anmelden();
     let r = uebersetzen(&tex, &ordner, &auftrag, &werkstatt, &abbruch, &|text| {
         let _ = app.emit(STAND, text);
+    }, &|| {
+        let _ = app.emit("pdf-zwischenstand", &projekt);
     })?;
     debug_assert!(r.art != Art::Abgebrochen || r.log.is_empty());
     Ok(r)
@@ -51,6 +53,13 @@ pub fn pdf_lesen(offen: State<Offen>, projekt: String, haupt: String) -> Ergebni
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Response::new(Vec::new())),
         Err(e) => Err(fehler("Das PDF ist nicht lesbar", e)),
     }
+}
+
+/// Speichert das fertige PDF dort, wo der Nutzer es haben will.
+#[tauri::command(async)]
+pub fn pdf_exportieren(offen: State<Offen>, projekt: String, haupt: String, ziel: String) -> Ergebnis<()> {
+    let bytes = fs::read(Orte::neu(&offen.projekt(&projekt)?, &haupt)?.anzeige("pdf")).map_err(|e| fehler("Das PDF ist nicht lesbar", e))?;
+    atomar(std::path::Path::new(&ziel), &bytes).map_err(|e| fehler("Das PDF ließ sich nicht speichern. Ist es in einem anderen Programm offen?", e))
 }
 
 /// Zeigt auf Wunsch das PDF eines Laufs mit Fehlern.

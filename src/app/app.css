@@ -1,4 +1,4 @@
-* { box-sizing: border-box; }
+* { box-sizing: border-box; scrollbar-color: color-mix(in srgb, var(--leise) 45%, transparent) transparent; }
 html, body, #app { height: 100%; margin: 0; }
 body { background: var(--grund); color: var(--tinte); font: var(--text) / 1.45 var(--schrift); overflow: hidden; user-select: none; }
 button, input { font: inherit; color: inherit; }
@@ -112,7 +112,8 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 /* Claude */
 .claude { height: 100%; display: flex; flex-direction: column; background: var(--flaeche-chat); }
 .claude .leiste { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 16px; color: var(--leise); font-size: var(--text-klein); }
-.claude .terminal { flex: 1; min-height: 0; padding: 4px 4px 10px 16px; overflow: hidden; }
+.claude .terminal { flex: 1; min-height: 0; padding: 8px 4px 8px 12px; overflow: hidden; background: var(--terminal-grund); }
+.claude .terminal .xterm-viewport, .claude .terminal .xterm-scrollable-element { background-color: var(--terminal-grund) !important; }
 
 .start { flex: 1; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; }
 .start h1 { margin: 0; font-size: 30px; }
@@ -162,6 +163,31 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .problem small { grid-column: 2; color: var(--leise); font-size: var(--text-klein); }
 .probleme .knoepfe { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 8px 0; }
 .probleme .protokoll { margin: 10px 8px 0; padding: 10px; background: var(--grund); border-radius: var(--rund-klein); font: 12px / 1.5 var(--schrift-code); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+
+/* Vorschau von Bildern, PDFs und Tabellen */
+.vorschau { height: 100%; display: flex; flex-direction: column; }
+.vorschau .leiste { flex: none; display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 8px 4px 14px; color: var(--leise); font-size: var(--text-klein); white-space: nowrap; overflow: hidden; }
+.vorschau .leiste .knopf { height: 28px; min-width: 28px; padding: 0 7px; }
+.vorschau .leiste .zahl { min-width: 42px; text-align: center; }
+.vorschau .umschalter { display: flex; margin: 0 8px 0 -8px; }
+.vorschau .umschalter .knopf[aria-pressed='true'] { background: var(--gewaehlt); }
+.vorschau .flaeche { flex: 1; min-height: 0; position: relative; display: flex; padding: 16px; overflow: auto; background: var(--flaeche-pdf); }
+.vorschau .flaeche.text { display: block; padding: 0; overflow: hidden; background: none; }
+.vorschau .flaeche.pdf { padding: 0; }
+.vorschau .flaeche .halter { position: absolute; inset: 0; }
+.vorschau .editor .halter { position: static; }
+.vorschau .flaeche img { flex: none; margin: auto; background: var(--blatt); }
+.vorschau .flaeche > .schlecht { margin: auto; max-width: 44ch; text-align: center; color: var(--fehler); z-index: 1; }
+.vorschau .flaeche.tabelle { padding: 0; background: var(--flaeche); }
+.vorschau table { align-self: flex-start; border-collapse: collapse; font: var(--text-klein) / 1.5 var(--schrift-code); user-select: text; }
+.vorschau th, .vorschau td { padding: 3px 12px; border-bottom: 1px solid var(--linie); text-align: left; white-space: pre; }
+.vorschau thead th { position: sticky; top: 0; background: var(--gewaehlt); }
+.vorschau tbody th, .vorschau thead th:first-child { color: var(--leise); font-weight: 400; text-align: right; user-select: none; }
+.pfad-karte { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px; font-family: var(--schrift); }
+.pfad-karte img, .pfad-karte canvas { max-width: 280px; max-height: 220px; margin: 0 auto; background: var(--blatt); border-radius: 4px; }
+.pfad-karte img[src] { min-width: 60px; }
+.pfad-karte .knopf { max-width: 340px; height: 26px; overflow: hidden; text-overflow: ellipsis; }
+.pfad-karte span { padding: 2px 6px; color: var(--leise); }
 
 /* Suche */
 .suche { height: 100%; display: flex; flex-direction: column; }

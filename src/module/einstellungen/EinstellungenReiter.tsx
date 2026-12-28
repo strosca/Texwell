@@ -80,6 +80,10 @@ export function EinstellungenReiter() {
           <input type="checkbox" checked={e.auto} onChange={() => setzen({ auto: !e.auto })} />
         </label>
         <label>
+          <span>Diagramme merken<small>Zeichnet TikZ- und pgfplots-Diagramme nur neu, wenn sich etwas daran ändert. „Neu aufbauen“ in der Fehlerliste zeichnet alle neu.</small></span>
+          <input type="checkbox" checked={e.merken} onChange={() => setzen({ merken: !e.merken })} />
+        </label>
+        <label>
           <span>Programme starten erlauben<small>„shell-escape“. Nur für Pakete wie minted nötig.</small></span>
           <input type="checkbox" checked={e.shellEscape} onChange={shell} />
         </label>

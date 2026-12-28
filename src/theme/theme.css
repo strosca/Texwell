@@ -20,6 +20,29 @@
   --hoehe-reiter: 42px;
   --hoehe-zeile: 28px;
   --hoehe-kopf: 54px;
+
+  --blatt: #ffffff; /* unter Bildern, wie Papier */
+  /* Das Terminal sieht in jedem Theme aus wie das von Windows. */
+  --schrift-terminal: 'Cascadia Mono', Consolas, monospace;
+  --terminal-grund: #0c0c0c;
+  --terminal-tinte: #cccccc;
+  --terminal-auswahl: #ffffff40;
+  --terminal-black: #0c0c0c;
+  --terminal-red: #c50f1f;
+  --terminal-green: #13a10e;
+  --terminal-yellow: #c19c00;
+  --terminal-blue: #0037da;
+  --terminal-magenta: #881798;
+  --terminal-cyan: #3a96dd;
+  --terminal-white: #cccccc;
+  --terminal-brightBlack: #767676;
+  --terminal-brightRed: #e74856;
+  --terminal-brightGreen: #16c60c;
+  --terminal-brightYellow: #f9f1a5;
+  --terminal-brightBlue: #3b78ff;
+  --terminal-brightMagenta: #b4009e;
+  --terminal-brightCyan: #61d6d6;
+  --terminal-brightWhite: #f2f2f2;
 }
 
 :root,
@@ -43,6 +66,7 @@
   --code-befehl: #17624a;
   --code-argument: #8a3b12;
   --code-mathe: #3f4fa3;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #5d6a64;
   --schatten: 0 12px 36px #00000030;
 }
@@ -67,6 +91,7 @@
   --code-befehl: #7fd0ad;
   --code-argument: #f0ab83;
   --code-mathe: #a9b6fa;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #98a39e;
   --schatten: 0 12px 36px #00000080;
 }
@@ -91,6 +116,7 @@
   --code-befehl: #0f5fb8;
   --code-argument: #9a3b12;
   --code-mathe: #6a3fa0;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #6a6a6a;
   --schatten: 0 12px 36px #00000030;
 }
@@ -115,6 +141,7 @@
   --code-befehl: #7ab8f5;
   --code-argument: #e8a87c;
   --code-mathe: #c4a7f0;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #9a9a9a;
   --schatten: 0 12px 36px #00000080;
 }
@@ -139,6 +166,7 @@
   --code-befehl: #8250df;
   --code-argument: #0a3069;
   --code-mathe: #0550ae;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #59636e;
   --schatten: 0 12px 36px #00000030;
 }
@@ -163,6 +191,7 @@
   --code-befehl: #d2a8ff;
   --code-argument: #a5d6ff;
   --code-mathe: #79c0ff;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #9198a1;
   --schatten: 0 12px 36px #00000080;
 }
@@ -187,6 +216,7 @@
   --code-befehl: #1f6fa8;
   --code-argument: #b5471a;
   --code-mathe: #6c71c4;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #6b7b7c;
   --schatten: 0 12px 36px #00000030;
 }
@@ -211,6 +241,7 @@
   --code-befehl: #4aa3df;
   --code-argument: #e08050;
   --code-mathe: #9a9ee8;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #7a8f95;
   --schatten: 0 12px 36px #00000080;
 }
@@ -235,6 +266,7 @@
   --code-befehl: #81a1c1;
   --code-argument: #a3be8c;
   --code-mathe: #c9a5c2;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #94a1b8;
   --schatten: 0 12px 36px #00000080;
 }
@@ -259,6 +291,7 @@
   --code-befehl: #ff79c6;
   --code-argument: #f1fa8c;
   --code-mathe: #bd93f9;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #8a97c4;
   --schatten: 0 12px 36px #00000080;
 }
@@ -283,6 +316,7 @@
   --code-befehl: #8ec07c;
   --code-argument: #fabd2f;
   --code-mathe: #d3869b;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #a89984;
   --schatten: 0 12px 36px #00000080;
 }
@@ -307,6 +341,7 @@
   --code-befehl: #c678dd;
   --code-argument: #98c379;
   --code-mathe: #61afef;
+  --code-pfad: var(--code-mathe);
   --code-kommentar: #8b93a1;
   --schatten: 0 12px 36px #00000080;
 }

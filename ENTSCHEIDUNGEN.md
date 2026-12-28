@@ -2,6 +2,16 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Nachträge zu Meilenstein 2 (29.12.2026)
+
+- **Texwell merkt sich gezeichnete Diagramme.** Gemessen an einem Projekt des Nutzers mit 69 Seiten und 45 Diagrammen: Ein Durchgang dauerte 51 s, davon 46 s für TikZ und pgfplots. Jetzt dauert ein geändertes Wort 8 s, der allererste Lauf 90 s. Die Seiten sehen gleich aus, nur Schraffuren können minimal versetzt sein. Das PDF wurde in diesem Projekt größer (7,2 statt 5,2 MB).
+- **Eigene Lösung statt `memoize` oder `external`.** `memoize` merkt sich auch Teile von `tcolorbox` und meldete im Projekt des Nutzers Fehler. `external` übersetzt für jedes Diagramm das ganze Dokument und braucht `shell-escape`. Texwell nimmt alle neuen Diagramme in einem Lauf auf.
+- **Im Zweifel wird gezeichnet.** Diagramme mit Verweisen, Nummern, `remember picture`, in Schleifen oder Argumenten merkt sich Texwell nicht. Änderungen an Vorspann, Definitionen oder Datendateien zeichnen alles neu. Mit `shell-escape` und in Beamer ist es aus, pro Projekt lässt es sich abschalten.
+- **Das PDF erscheint nach dem ersten Durchgang**, Verweise zieht LaTeX danach nach. Bei XeLaTeX geht das nicht, dort entsteht das PDF erst am Ende.
+- **Das erste Zeichnen läuft zu Ende**, auch wenn ein neuer Lauf wartet. Sonst käme es beim Tippen nie zum Schluss. „Abbrechen“ beendet es trotzdem.
+- **Das Terminal hat feste Farben**, die des Windows-Terminals, in jedem Theme. Wunsch des Nutzers, ersetzt den „Chat-Look“.
+- **SVG wird als Bild eingebunden**, nicht als Teil der Oberfläche. So laufen darin keine Skripte.
+
 ## Meilenstein 2 (28.12.2026)
 
 - **Vorhandenes TeX Live wird mitbenutzt**, vom Nutzer so gewählt. Texwell richtet nur dann ein eigenes unter `C:\ProgramData\Texwell\texlive` ein, wenn keines da ist. Weicht von „von der App verwaltet“ ab, spart 400 MB. Fehlende Pakete, das Hilfspaket `texlive-pkgassist` und eine nötige Erneuerung von `tlmgr` kommen dann in das TeX Live des Nutzers.

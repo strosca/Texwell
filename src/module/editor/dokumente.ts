@@ -20,7 +20,7 @@ export const useDokumente = create<{ offen: Record<string, Schnappschuss>; aktiv
 }))
 
 /** Tastenkürzel des Editors, die andere Module ausführen. Belegt in App.tsx. */
-export const tasten = { kompilieren: () => {}, imPdf: () => {} }
+export const tasten = { kompilieren: () => {}, imPdf: (_leise?: boolean) => {} }
 
 const alle = new Map<string, Dokument>()
 export const dokument = (pfad: string) => alle.get(pfad)
@@ -50,11 +50,11 @@ export class Dokument {
 
   private constructor(readonly projekt: string, public pfad: string, text: string, private stand: string, private format: Format) {
     this.view = new EditorView({
-      state: editorZustand(text, pfad, {
+      state: editorZustand(text, () => this.pfad, {
         geaendert: () => this.geaendert(),
         speichern: () => void this.sichern(),
         kompilieren: () => tasten.kompilieren(),
-        imPdf: () => tasten.imPdf(),
+        imPdf: (leise) => tasten.imPdf(leise),
       }),
     })
   }

@@ -9,10 +9,10 @@ export type Projekt = { pfad: string; name: string; beobachtet: boolean }
 export type Projekttext = { pfad: string; text: string }
 export type Engine = 'pdflatex' | 'xelatex' | 'lualatex'
 /** `haupt` und `engine` leer: automatisch erkennen. */
-export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean }
+export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean; merken: boolean }
 /** `thema` ist ein Name aus theme/themen.ts, leer heißt: wie Windows. */
 export type Einstellungen = { zuletzt: string[]; thema: string | null; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
-export type Auftrag = { haupt: string; engine: Engine; shellEscape: boolean; neu: boolean }
+export type Auftrag = { haupt: string; engine: Engine; shellEscape: boolean; neu: boolean; merken: boolean }
 export type Resultat = { art: 'gut' | 'fehler' | 'abgebrochen'; log: string; literatur: string; hinweis: string | null; pdfTrotzdem: boolean; dauerMs: number }
 /** Kasten in Punkten ab der oberen linken Ecke der Seite. */
 export type Stelle = { seite: number; x: number; y: number; breite: number; hoehe: number }
@@ -22,6 +22,7 @@ export const rust = {
   projektSchliessen: () => invoke<void>('projekt_schliessen'),
   baum: (projekt: string) => invoke<Eintrag[]>('baum_lesen', { projekt }),
   lesen: (projekt: string, pfad: string) => invoke<Text>('datei_lesen', { projekt, pfad }),
+  dateiRoh: async (projekt: string, pfad: string) => new Uint8Array(await invoke<ArrayBuffer>('datei_roh', { projekt, pfad })),
   stand: (projekt: string, pfad: string) => invoke<string | null>('datei_stand', { projekt, pfad }),
   schreiben: (projekt: string, pfad: string, text: string, format: Format, erwartet: string | null) =>
     invoke<Gespeichert>('datei_schreiben', { projekt, pfad, text, format, erwartet }),
@@ -46,6 +47,7 @@ export const rust = {
   /** Leer, wenn es noch kein PDF gibt. */
   pdf: async (projekt: string, haupt: string) => new Uint8Array(await invoke<ArrayBuffer>('pdf_lesen', { projekt, haupt })),
   pdfUebernehmen: (projekt: string, haupt: string) => invoke<void>('pdf_uebernehmen', { projekt, haupt }),
+  pdfExportieren: (projekt: string, haupt: string, ziel: string) => invoke<void>('pdf_exportieren', { projekt, haupt, ziel }),
   zumPdf: (projekt: string, haupt: string, pfad: string, zeile: number) => invoke<Stelle | null>('zum_pdf', { projekt, haupt, pfad, zeile }),
   zumText: (projekt: string, haupt: string, seite: number, x: number, y: number) =>
     invoke<{ pfad: string; zeile: number } | null>('zum_text', { projekt, haupt, seite, x, y }),

@@ -12,7 +12,7 @@ Sprich Deutsch, kurz und ohne unnötigen Fachjargon. Auch Oberfläche, Bezeichne
 
 **Zu Beginn jeder Sitzung docs/WEITER.md lesen.** Dort steht, was als Nächstes dran ist. Die Datei aktuell halten.
 
-Meilenstein 1 (Grundgerüst) und 2 (Kompilieren) sind gebaut und warten auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
+Meilenstein 1 (Grundgerüst) und 2 (Kompilieren) samt Nachträgen sind gebaut und warten auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
 Als Nächstes kommt Meilenstein 3 (Historie). Diesen Abschnitt nach jedem Meilenstein anpassen.
 
 ## Befehle
@@ -40,17 +40,20 @@ src/                      Oberfläche (React, TypeScript)
     Slots.tsx             Dockview mit den Inhalten der Reiter
   gemeinsam/rust.ts       einzige Verbindung zum Rust-Teil
   module/dateien/         Dateibaum
-  module/editor/          CodeMirror, Gliederung, dokumente.ts (Autosave, Konflikte)
+  module/editor/          CodeMirror, Gliederung, dokumente.ts (Autosave, Konflikte),
+                          pfade.ts (Dateipfade im Text: Farbe, Vorschau, Strg+Klick)
   module/projekt/         Projekt öffnen, index.ts (Hauptdatei, Labels, Quellen), texte.ts
   module/kompilieren/     wann kompiliert wird, log.ts (Fehler auf Deutsch), Fehlerliste
   module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern
   module/suche/           Suche im Projekt
+  module/vorschau/        Inhalt eines Datei-Reiters: Editor, Bild, PDF oder Tabelle
   module/einstellungen/   Reiter mit Themes und Projekteinstellungen
   module/claude/          Versuch: Claude Code im Terminal
 src-tauri/src/            Windows-Teil (Rust)
   dateien/                lesen, atomar schreiben, Papierkorb, beobachten, Entwürfe
   einstellungen/          zuletzt geöffnet, Anordnung pro Projekt, Hell/Dunkel
-  kompilieren/            latexmk, TeX Live finden und einrichten, Pakete, SyncTeX
+  kompilieren/            latexmk, TeX Live finden und einrichten, Pakete, SyncTeX,
+                          diagramme.rs und .tex (gezeichnete TikZ-Diagramme wiederverwenden)
   claude/                 Terminal über ConPTY
 tests/fenster/            Bedientests, attrappe.js ersetzt Rust im Browser
 versuche/                 Risikotests für TeX Live und LTeX+
@@ -76,5 +79,6 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - `dragDropEnabled: false` in tauri.conf.json muss bleiben, sonst lassen sich unter Windows keine Reiter ziehen.
 - Ein neuer Rust-Befehl braucht drei Stellen: `main.rs`, `gemeinsam/rust.ts` und `tests/fenster/attrappe.js`.
 - Automatische Läufe speichern nicht selbst. Sonst löst jedes Tippen über den Fingerabdruck den nächsten Lauf aus.
+- Gemerkte Diagramme dürfen nie falsch sein. Im Zweifel in `diagramme.rs` als unsicher einstufen, dann wird jedes Mal gezeichnet. `diagramme.tex` muss mit pdfLaTeX, XeLaTeX und LuaLaTeX laufen.
 - Eine Paketinstallation nie abbrechen, sonst ist TeX Live beschädigt.
 - Claude läuft nur über das unveränderte Claude Code mit dem Abo des Nutzers. Keine API, kein Agent SDK, keine Zugangsdaten lesen.

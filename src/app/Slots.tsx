@@ -4,11 +4,11 @@ import { Symbol } from '../gemeinsam/Symbol'
 import { ClaudeReiter } from '../module/claude/ClaudeReiter'
 import { Dateibaum } from '../module/dateien/Dateibaum'
 import { useDokumente } from '../module/editor/dokumente'
-import { EditorReiter } from '../module/editor/EditorReiter'
 import { GliederungReiter } from '../module/editor/GliederungReiter'
 import { EinstellungenReiter } from '../module/einstellungen/EinstellungenReiter'
 import { PdfReiter } from '../module/pdf/PdfReiter'
 import { SuchReiter } from '../module/suche/SuchReiter'
+import { DateiReiter } from '../module/vorschau/DateiReiter'
 import { anordnungBereit, anordnungWeg, reiterSchliessen, werkzeugSchliessen, type Werkzeug } from './anordnung'
 
 const inhalte: Record<string, React.FunctionComponent<IDockviewPanelProps<any>>> = {
@@ -16,7 +16,7 @@ const inhalte: Record<string, React.FunctionComponent<IDockviewPanelProps<any>>>
   gliederung: GliederungReiter,
   pdf: PdfReiter,
   claude: ClaudeReiter,
-  datei: EditorReiter,
+  datei: DateiReiter,
   suche: SuchReiter,
   einstellungen: EinstellungenReiter,
   leer: () => <div className="leer"><p>Wähle links eine Datei aus.</p></div>,

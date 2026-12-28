@@ -69,6 +69,7 @@ mod job {
 #[derive(Default)]
 struct Innen {
     ab: bool,
+    schonen: bool,
     job: Option<job::Job>,
 }
 
@@ -85,6 +86,20 @@ impl Abbruch {
         }
     }
 
+    /// Ein neuer Lauf übernimmt. Was gerade geschont wird, darf noch zu Ende laufen.
+    pub fn ueberholen(&self) {
+        let mut i = self.0.lock().unwrap();
+        i.ab = true;
+        if !i.schonen && let Some(job) = &i.job {
+            job.beenden();
+        }
+    }
+
+    /// Das erste Zeichnen vieler Diagramme dauert lange und nützt auch dem nächsten Lauf.
+    pub fn schonen(&self, an: bool) {
+        self.0.lock().unwrap().schonen = an;
+    }
+
     pub fn ist_ab(&self) -> bool {
         self.0.lock().unwrap().ab
     }
@@ -93,7 +108,7 @@ impl Abbruch {
     fn zuordnen(&self, kind: &Child) -> io::Result<()> {
         let job = job::Job::neu(kind, true)?;
         let mut i = self.0.lock().unwrap();
-        if i.ab {
+        if i.ab && !i.schonen {
             job.beenden();
         }
         i.job = Some(job);

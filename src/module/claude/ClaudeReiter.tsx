@@ -8,12 +8,14 @@ import { rust } from '../../gemeinsam/rust'
 import { useProjekt } from '../projekt/projekt'
 
 const farbe = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+const ANSI = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white']
+/** Die Farben des Windows-Terminals. So sieht Claude Code hier aus wie sonst auch. */
 const farben = () => ({
-  background: farbe('--flaeche-chat'),
-  foreground: farbe('--tinte'),
-  cursor: farbe('--akzent'),
-  cursorAccent: farbe('--auf-akzent'),
-  selectionBackground: farbe('--auswahl'),
+  background: farbe('--terminal-grund'),
+  foreground: farbe('--terminal-tinte'),
+  cursor: farbe('--terminal-tinte'),
+  selectionBackground: farbe('--terminal-auswahl'),
+  ...Object.fromEntries(ANSI.flatMap((n) => [n, `bright${n[0].toUpperCase()}${n.slice(1)}`]).map((n) => [n, farbe(`--terminal-${n}`)])),
 })
 
 export function ClaudeReiter() {
@@ -24,7 +26,7 @@ export function ClaudeReiter() {
 
   useEffect(() => {
     if (!laeuft || !projekt) return
-    const term = new Terminal({ fontFamily: farbe('--schrift-code'), fontSize: 13, lineHeight: 1.3, theme: farben(), cursorBlink: true })
+    const term = new Terminal({ fontFamily: farbe('--schrift-terminal'), fontSize: 13, theme: farben(), cursorBlink: true })
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.open(halter.current!)
@@ -43,8 +45,6 @@ export function ClaudeReiter() {
       uhr = setTimeout(() => halter.current?.clientWidth && halter.current.clientHeight && fit.fit(), 80)
     })
     groesse.observe(halter.current!)
-    const thema = new MutationObserver(() => { term.options.theme = farben() })
-    thema.observe(document.documentElement, { attributes: true })
     const beendet = () => !weg && setLaeuft(false)
     rust
       .claudeStarten(projekt.pfad, term.cols, term.rows, (b) => (b.length ? term.write(b) : beendet()))
@@ -57,7 +57,6 @@ export function ClaudeReiter() {
       weg = true
       clearTimeout(uhr)
       groesse.disconnect()
-      thema.disconnect()
       void rust.claudeBeenden()
       term.dispose()
     }

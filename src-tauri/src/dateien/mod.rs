@@ -19,6 +19,7 @@ pub type Ergebnis<T> = Result<T, String>;
 
 const VERBORGEN: [&str; 4] = [".git", ".texwell", "node_modules", "desktop.ini"];
 const MAX_TEXT: u64 = 10 * 1024 * 1024;
+const MAX_ROH: u64 = 200 * 1024 * 1024;
 
 #[derive(Serialize)]
 pub struct Eintrag {
@@ -172,6 +173,14 @@ pub fn lesen(datei: &Path) -> Ergebnis<Text> {
     let alle = text.matches('\n').count();
     let format = Format { crlf: alle > 0 && text.matches("\r\n").count() * 2 > alle, bom };
     Ok(Text { text: text.replace("\r\n", "\n").replace('\r', "\n"), stand, format })
+}
+
+pub fn roh(datei: &Path) -> Ergebnis<Vec<u8>> {
+    let nicht = |e| fehler("Die Datei ist nicht lesbar", e);
+    if fs::metadata(datei).map_err(nicht)?.len() > MAX_ROH {
+        return Err("Die Datei ist zu groß für die Vorschau.".into());
+    }
+    fs::read(datei).map_err(nicht)
 }
 
 pub fn stand(datei: &Path) -> Option<String> {

@@ -10,6 +10,7 @@ const FORMEN = {
   lupe: 'M7 2.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM10.3 10.3L14 14',
   stopp: 'M4 4h8v8H4z',
   ziel: 'M8 3.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM8 1v4M8 11v4M1 8h4M11 8h4',
+  laden: 'M8 2v8M4.5 7L8 10.5 11.5 7M3 13.5h10',
   minus: 'M3 8h10',
   breite: 'M2 3v10M14 3v10M4.5 8h7M6.5 6l-2 2 2 2M9.5 6l2 2-2 2',
   slots: 'M2 3h12v10H2zM6 3v10M6 8h8',

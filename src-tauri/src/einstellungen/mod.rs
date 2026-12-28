@@ -29,11 +29,13 @@ pub struct Projekteinstellungen {
     engine: Option<String>,
     auto: bool,
     shell_escape: bool,
+    /// Fertige Diagramme wiederverwenden.
+    merken: bool,
 }
 
 impl Default for Projekteinstellungen {
     fn default() -> Self {
-        Self { haupt: None, engine: None, auto: true, shell_escape: false }
+        Self { haupt: None, engine: None, auto: true, shell_escape: false, merken: true }
     }
 }
 
@@ -126,7 +128,7 @@ mod tests {
         let alt = r#"{"zuletzt":["C:\\P"],"thema":"dunkel","layouts":{},"projekte":{"C:\\P":{"haupt":"a.tex"}}}"#;
         let e: Einstellungen = serde_json::from_str(alt).unwrap();
         let p = &e.projekte["C:\\P"];
-        assert!(p.auto && !p.shell_escape && p.haupt.as_deref() == Some("a.tex"));
+        assert!(p.auto && p.merken && !p.shell_escape && p.haupt.as_deref() == Some("a.tex"));
         let ohne: Einstellungen = serde_json::from_str(r#"{"zuletzt":[]}"#).unwrap();
         assert!(ohne.projekte.is_empty());
     }

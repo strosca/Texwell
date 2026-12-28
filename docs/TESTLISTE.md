@@ -1,3 +1,13 @@
+# Testliste Nachträge zu Meilenstein 2
+
+- [ ] Dein großes Projekt öffnen und kompilieren. Der erste Lauf zeichnet alle Diagramme und dauert noch etwa anderthalb Minuten. Danach ein Wort ändern: Ist das PDF nach etwa 8 Sekunden da?
+- [ ] Ein Diagramm ändern: Stimmt es im PDF? Sehen die anderen aus wie vorher?
+- [ ] Doppelklick auf ein Wort im Text: Das PDF zeigt die Stelle. Dasselbe mit dem Zielkreuz-Knopf über dem PDF.
+- [ ] Pfeil-Knopf über dem PDF: speichern und die Datei öffnen.
+- [ ] Bild, SVG, PDF und CSV im Dateibaum anklicken. Bei SVG und CSV zwischen „Vorschau“ und „Text“ wechseln.
+- [ ] Auf einen Pfad wie `kapitel/01_einleitung` oder ein Bild zeigen: Eine kleine Karte erscheint. Strg+Klick öffnet die Datei.
+- [ ] Claude starten: Sieht es aus wie in deinem normalen Terminal?
+
 # Testliste Meilenstein 2
 
 Am besten mit der Kopie eines echten Projekts. Texwell legt darin einen Ordner `.texwell` für PDF und Hilfsdateien an.

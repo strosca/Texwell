@@ -30,7 +30,7 @@ Ziel ist der Ablauf eines Online-LaTeX-Editors, aber lokal, schnell und mit eige
 2. **Kompilieren:** TeX-Einrichtung, automatische Pakete, PDF, Fehlerliste, SyncTeX. Dazu Autovervollständigung und Suche im Projekt.
 3. **Sicherheit:** Historie mit Vergleich und Wiederherstellen
 4. **Sprache:** Rechtschreibung und Grammatik DE/EN
-5. **Claude-Panel:** Terminal im Chat-Look, Snapshots, Diff
+5. **Claude-Panel:** Terminal, Snapshots, Diff
 6. **Literatur und GitHub:** Zotero, `\cite`-Suche, Git-Knöpfe
 7. **Feinschliff:** Vorlagen, ZIP-Import, Einstellungen, Installer
 
@@ -40,19 +40,19 @@ Fertig ist ein Meilenstein, wenn die App startet, die Tests laufen und der Nutze
 
 **Workspace.** Ein Projekt ist ein normaler Ordner. Dateien anlegen, umbenennen, verschieben, in den Papierkorb löschen. Zuletzt geöffnete Projekte. ZIP-Import (Overleaf-Export). Hauptdatei automatisch erkennen, manuell änderbar. Änderungen von außen erkennen, bei Konflikten nachfragen.
 
-**Editor.** Autosave und Strg+S. Syntaxfarben, Vervollständigung für Befehle, Umgebungen, Dateinamen, `\ref` und `\cite`. Suchen und Ersetzen in Datei und Projekt, klickbare Gliederung. Bild per Drag & Drop oder Strg+V speichern und `figure` einfügen.
+**Editor.** Autosave und Strg+S. Syntaxfarben, Vervollständigung für Befehle, Umgebungen, Dateinamen, `\ref` und `\cite`. Suchen und Ersetzen in Datei und Projekt, klickbare Gliederung. Bilder, SVG, PDF und CSV als Vorschau. Dateipfade im Text sind farbig, zeigen eine Vorschau und öffnen die Datei. Bild per Drag & Drop oder Strg+V speichern und `figure` einfügen.
 
-**Kompilieren und PDF.** Auto-Kompilieren pro Projekt abschaltbar, ein neuer Lauf bricht den alten ab, der Editor blockiert nie. Bei Fehlern bleibt das letzte gute PDF sichtbar, Scrollposition und Zoom bleiben. SyncTeX in beide Richtungen. Fehler auf Deutsch mit Sprung zur Zeile, volles Log einsehbar. Pakete laden mit sichtbarem Fortschritt, ohne Internet kommt eine klare Meldung. Hilfsdateien in einem Unterordner. `shell-escape` ist aus und nur pro Projekt mit Warnung aktivierbar.
+**Kompilieren und PDF.** Auto-Kompilieren pro Projekt abschaltbar, ein neuer Lauf bricht den alten ab, der Editor blockiert nie. Gezeichnete Diagramme werden wiederverwendet, solange sich nichts daran ändert. Das fertige PDF lässt sich herunterladen. Bei Fehlern bleibt das letzte gute PDF sichtbar, Scrollposition und Zoom bleiben. SyncTeX in beide Richtungen. Fehler auf Deutsch mit Sprung zur Zeile, volles Log einsehbar. Pakete laden mit sichtbarem Fortschritt, ohne Internet kommt eine klare Meldung. Hilfsdateien in einem Unterordner. `shell-escape` ist aus und nur pro Projekt mit Warnung aktivierbar.
 
 **Rechtschreibung und Grammatik (sehr wichtig).** Deutsch und Englisch, pro Projekt und per `babel`. Befehle, Mathe und Zitate sind keine Fehler. Unterstreichen, Vorschläge per Klick, Liste aller Funde, eigenes Wörterbuch, Regeln abschaltbar. Vollständig lokal.
 
-**Historie.** Automatische Snapshots, unabhängig von Git und außerhalb des Projektordners. Zeitleiste, Vergleich, Wiederherstellen einzelner Dateien oder des Projekts. Benannte Stände werden nie ausgedünnt.
+**Historie.** Alle 5 Minuten ein Snapshot, wenn sich etwas geändert hat, 48 Stunden lang aufgehoben, unabhängig von Git und außerhalb des Projektordners. Zeitleiste, Vergleich, Wiederherstellen einzelner Dateien oder des Projekts. Benannte Stände werden nie ausgedünnt.
 
 **Zotero.** `\cite{` sucht lokal nach Autor, Titel und Jahr. Gewählte Quellen landen ohne Duplikate in der `.bib`, die auch ohne laufendes Zotero funktioniert.
 
 **GitHub.** Status, Commit, Push, Pull per Knopf, Anmeldung über den Git Credential Manager, `.gitignore` für LaTeX. Kein automatischer Push. Konflikte zeigen, nie ungefragt auflösen.
 
-**Claude-Panel.** Echtes, interaktives Claude Code im eingebetteten Terminal, gestaltet wie ein Chatfenster. Die Ausgabe wird nicht umgeschrieben oder ausgelesen. Anmeldung nur in Claude Code selbst. `ANTHROPIC_API_KEY` und `ANTHROPIC_AUTH_TOKEN` werden entfernt. Snapshot vor der Sitzung und vor erkannten Änderungen, danach Diff und Zurücksetzen. „Auswahl an Claude“ und „Fehler an Claude“ fügen nur ein, abgeschickt wird vom Nutzer. Ohne Claude Code funktioniert alles andere.
+**Claude-Panel.** Echtes, interaktives Claude Code im eingebetteten Terminal, das aussieht wie das Terminal von Windows, unabhängig vom Theme. Die Ausgabe wird nicht umgeschrieben oder ausgelesen. Anmeldung nur in Claude Code selbst. `ANTHROPIC_API_KEY` und `ANTHROPIC_AUTH_TOKEN` werden entfernt. Snapshot vor der Sitzung und vor erkannten Änderungen, danach Diff und Zurücksetzen. „Auswahl an Claude“ und „Fehler an Claude“ fügen nur ein, abgeschickt wird vom Nutzer. Ohne Claude Code funktioniert alles andere.
 
 **Vorlagen.** Abschlussarbeit (Kapiteldateien, Biber), Paper, Uni-Abgabe mit Mathe, leeres Projekt. Selbst erstellt, auf Deutsch.
 

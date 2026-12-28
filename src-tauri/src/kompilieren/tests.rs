@@ -28,11 +28,11 @@ fn tex() -> Option<Tex> {
 }
 
 fn auftrag(haupt: &str) -> Auftrag {
-    Auftrag { haupt: haupt.into(), engine: Engine::Pdflatex, shell_escape: false, neu: false }
+    Auftrag { haupt: haupt.into(), engine: Engine::Pdflatex, shell_escape: false, neu: false, merken: true }
 }
 
 fn lauf(tex: &Tex, p: &Path, a: &Auftrag, w: &Werkstatt) -> Resultat {
-    uebersetzen(tex, p, a, w, &w.anmelden(), &|_| {}).unwrap()
+    uebersetzen(tex, p, a, w, &w.anmelden(), &|_| {}, &|| {}).unwrap()
 }
 
 #[test]
@@ -121,6 +121,68 @@ fn projekt_darf_ohne_erlaubnis_nichts_ausfuehren() {
     assert!(t.p.join("rc.txt").exists() && t.p.join("tex.txt").exists());
 }
 
+/// Ob ein Diagramm neu gezeichnet wurde, verrät eine Zeile im Log.
+#[test]
+fn diagramme_werden_einmal_gezeichnet() {
+    let Some(tex) = tex() else { return };
+    std::thread::scope(|s| {
+        for engine in [Engine::Pdflatex, Engine::Xelatex, Engine::Lualatex] {
+            let tex = &tex;
+            s.spawn(move || diagramme_mit(tex, engine));
+        }
+    });
+}
+
+fn diagramme_mit(tex: &Tex, engine: Engine) {
+    let nur = |farbe: &str| format!("\\begin{{tikzpicture}}\n\\zeichnen{{{farbe}}}\n\\end{{tikzpicture}}%\n");
+    let bild = |farbe: &str| format!("\\begin{{figure}}[h]\n{}\\caption{{Größe}}\n\\end{{figure}}\n", nur(farbe));
+    let kopf = "\\documentclass{article}\n\\usepackage{tikz}\n\\newcommand{\\zeichnen}[1]{\\wlog{GEZEICHNET #1}\\fill[#1] (0,0) rectangle (2,1);\\node {\\tikzpicture\\draw (0,0)--(1,0);\\endtikzpicture};\\node at (1,-1) {Text};}\n\\begin{document}\n";
+    let haupt = |mehr: &str| format!("{kopf}{mehr}\\input{{Kapitel ü/eins}}\n\\include{{Kapitel ü/zwei}}\n{}\\end{{document}}\n", bild("green"));
+    let eins = format!("{}\\begin{{itemize}}\\item\n{}\\end{{itemize}}\n", bild("red"), nur("blue"));
+    let t = projekt(&[("Größe 1.tex", &haupt("")), ("Kapitel ü/eins.tex", &eins), ("Kapitel ü/zwei.tex", &format!("\n{}", bild("black")))]);
+    let (w, a) = (Werkstatt::default(), Auftrag { engine, ..auftrag("Größe 1.tex") });
+    let gezeichnet = |a: &Auftrag| {
+        let r = lauf(tex, &t.p, a, &w);
+        assert_eq!(r.art, Art::Gut, "{engine:?} {:?}\n{}", r.hinweis, r.log);
+        let mut n: Vec<_> = r.log.lines().filter_map(|z| z.strip_prefix("GEZEICHNET ")).map(str::to_owned).collect();
+        n.sort();
+        n
+    };
+    let nichts: Vec<String> = vec![];
+    assert_eq!(gezeichnet(&a), nichts, "{engine:?}: vier neue nimmt Texwell sofort auf");
+    fs::write(t.p.join("Größe 1.tex"), haupt("Mehr Text.\n\n")).unwrap();
+    assert_eq!(gezeichnet(&a), nichts, "{engine:?}: Text geändert");
+    fs::write(t.p.join("Kapitel ü/eins.tex"), eins.replace("red", "orange")).unwrap();
+    assert_eq!(gezeichnet(&a), ["orange"], "{engine:?}: nur das geänderte");
+    fs::write(t.p.join("Größe 1.tex"), haupt("Noch mehr.\n\n")).unwrap();
+    assert_eq!(gezeichnet(&a), nichts, "{engine:?}: das geänderte ist jetzt gemerkt");
+    fs::write(t.p.join("Größe 1.tex"), haupt("\\small\n")).unwrap();
+    // Abbildungen setzen die Schriftgröße zurück, das Diagramm in der Liste nicht.
+    assert_eq!(gezeichnet(&a), ["blue"], "{engine:?}: andere Schriftgröße passt nicht zum gemerkten");
+    assert_eq!(gezeichnet(&Auftrag { merken: false, neu: true, ..a.clone() }).len(), 4, "{engine:?}: abgeschaltet");
+}
+
+/// Misst an der Kopie eines echten Projekts. Aufruf: `TEXWELL_KOPIE=<Ordner> TEXWELL_HAUPT=main.tex
+/// TEXWELL_KAPITEL=kapitel/1.tex cargo test --release dauer -- --ignored --nocapture`. Verändert die Kopie!
+#[test]
+#[ignore]
+fn dauer_mit_vielen_diagrammen() {
+    let lies = |n: &str| std::env::var(n).unwrap_or_else(|_| panic!("{n} fehlt"));
+    let (p, haupt, kapitel) = (PathBuf::from(lies("TEXWELL_KOPIE")), lies("TEXWELL_HAUPT"), lies("TEXWELL_KAPITEL"));
+    let Some(tex) = tex() else { return };
+    let w = Werkstatt::default();
+    let datei = p.join(kapitel);
+    let text = fs::read_to_string(&datei).unwrap();
+    let zuerst = text.find("\n\n").unwrap();
+    for (name, neu) in [("erster Lauf", text.clone()), ("ein Wort geändert", format!("{} Wort{}", &text[..zuerst], &text[zuerst..])), ("Diagramm geändert", text.replacen("\\end{tikzpicture}", "\\draw (0,0) circle (1pt);\n\\end{tikzpicture}", 1)), ("danach wieder Text", format!("{} Wort{}", &text[..zuerst], &text[zuerst..]).replacen("\\end{tikzpicture}", "\\draw (0,0) circle (1pt);\n\\end{tikzpicture}", 1))] {
+        fs::write(&datei, neu).unwrap();
+        let uhr = Instant::now();
+        let zuerst_da = Mutex::new(None);
+        let r = uebersetzen(&tex, &p, &auftrag(&haupt), &w, &w.anmelden(), &|m| println!("  {:?} {m}", uhr.elapsed()), &|| { zuerst_da.lock().unwrap().get_or_insert(uhr.elapsed()); }).unwrap();
+        println!("{name}: {:?} nach {:?}, erstes PDF nach {:?}", r.art, uhr.elapsed(), zuerst_da.lock().unwrap());
+    }
+}
+
 /// Lädt rund 400 MB. Aufruf: `TEXWELL_ZIEL=<leerer Ordner> cargo test --release einrichten -- --ignored`
 #[test]
 #[ignore]
@@ -156,7 +218,7 @@ fn einrichten_und_paket_nachladen() {
     let t = projekt(&[("main.tex", "\\documentclass{article}\n\\usepackage{blindtext}\n\\begin{document}x\\end{document}\n")]);
     let meldungen = Mutex::new(Vec::new());
     let w = Werkstatt::default();
-    let r = uebersetzen(&tex, &t.p, &auftrag("main.tex"), &w, &w.anmelden(), &|m| meldungen.lock().unwrap().push(m)).unwrap();
+    let r = uebersetzen(&tex, &t.p, &auftrag("main.tex"), &w, &w.anmelden(), &|m| meldungen.lock().unwrap().push(m), &|| {}).unwrap();
     assert_eq!(r.art, Art::Gut, "{:?} {:?}", r.hinweis, meldungen);
     println!("{:?}", meldungen.lock().unwrap());
     let t = projekt(&[("main.tex", "\\documentclass{article}\n\\usepackage{gibtesbestimmtnicht}\n\\begin{document}x\\end{document}\n")]);

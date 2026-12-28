@@ -24,7 +24,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
 `
   const f = (window.dateien = JSON.parse(sessionStorage.dateien ?? 'null') ?? {
     'kapitel/01-einleitung.tex': '\\section{Einleitung}\nText\n', 'kapitel/02-stand.tex': '\\section{Stand}\n', 'kapitel/03-theorie.tex': theorie,
-    'bilder/profil.pdf': '\0', 'literatur.bib': '@book{carslaw1959,\n  author = {Carslaw, H. S.},\n  title = {Conduction of Heat in Solids},\n  year = 1959\n}\n', 'main.tex': '\\documentclass{article}\n\\begin{document}\n\\input{kapitel/03-theorie}\n\\end{document}\n',
+    'bilder/profil.pdf': '\0', 'literatur.bib': '@book{carslaw1959,\n  author = {Carslaw, H. S.},\n  title = {Conduction of Heat in Solids},\n  year = 1959\n}\n', 'bilder/skizze.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" width="200" height="100"><circle cx="50" cy="50" r="40" fill="teal"/><text x="110" y="55">Größe</text></svg>', 'daten/messung.csv': 't;Größe\n1,5;"a;b"\n2;c\n', 'main.tex': '\\documentclass{article}\n\\begin{document}\n\\input{kapitel/03-theorie}\n\\end{document}\n',
   })
   const einst = JSON.parse(sessionStorage.einst ?? 'null') ?? { zuletzt: [P], thema: 'hell', layouts: {}, projekte: {} }
   const merken = () => { sessionStorage.dateien = JSON.stringify(f); sessionStorage.einst = JSON.stringify(einst) }
@@ -79,6 +79,8 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     layout_merken: ({ pfad, layout }) => { einst.layouts[pfad] = layout },
     projekt_oeffnen: ({ pfad }) => ({ pfad, name: 'Masterarbeit', beobachtet: true }), projekt_schliessen: () => null, baum_lesen: () => baum(),
     datei_lesen: ({ pfad }) => { if (!(pfad in f)) throw 'Die Datei ist nicht lesbar'; if (f[pfad] === '\0') throw 'Das ist keine Textdatei.'; return { text: f[pfad], stand: stand(pfad), format } },
+    datei_roh: ({ pfad }) => { if (!(pfad in f)) throw 'Die Datei ist nicht lesbar'; return pfad.endsWith('.pdf') ? pdf('Bild', 1) : new TextEncoder().encode(f[pfad]) },
+    pdf_exportieren: ({ ziel }) => { window.exportiert = ziel }, 'plugin:dialog|save': ({ options }) => { window.gefragtNach = options.defaultPath; return 'D:\\Abgabe.pdf' }, 'plugin:path|resolve_directory': () => 'C:\\Downloads',
     datei_stand: ({ pfad }) => stand(pfad),
     datei_schreiben: ({ pfad, text, erwartet }) => { if (erwartet !== null && stand(pfad) !== erwartet) return { art: 'konflikt', geloescht: !(pfad in f) }; f[pfad] = text; return { art: 'ok', stand: stand(pfad) } },
     datei_anlegen: ({ pfad }) => { if (pfad in f) throw 'Diesen Namen gibt es schon.'; f[pfad] = '' },
@@ -87,6 +89,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     entwurf_sichern: ({ pfad, text }) => { entwuerfe[pfad] = text }, entwurf_lesen: ({ pfad }) => entwuerfe[pfad] ?? null, entwurf_loeschen: ({ pfad }) => { delete entwuerfe[pfad] },
     'plugin:event|listen': ({ event, handler }) => { (hoerer[event] ??= []).push(handler); return handler },
   }
+  window.zwischenstand = (text) => { bild = pdf(text); melden('pdf-zwischenstand', P) }
   let nr = 0
   window.vonAussen = (pfad, text) => { if (text === null) delete f[pfad]; else f[pfad] = text; merken(); hoerer['projekt-geaendert'].forEach((h) => rueckrufe[h]({ event: 'projekt-geaendert', payload: P })) }
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} }

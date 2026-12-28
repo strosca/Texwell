@@ -1,7 +1,9 @@
+import { downloadDir } from '@tauri-apps/api/path'
+import { save } from '@tauri-apps/plugin-dialog'
 import 'pdfjs-dist/web/pdf_viewer.css'
 import { useEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
-import { bereichZeigen } from '../../app/anordnung'
+import { bereichZeigen, useSichtbar } from '../../app/anordnung'
 import { melden } from '../../gemeinsam/meldung'
 import { rust } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
@@ -16,17 +18,29 @@ let ansicht: Ansicht | null = null
 const useStand = create(() => ({ seite: 0, seiten: 0, prozent: 100 }))
 const projektPfad = () => useProjekt.getState().projekt!.pfad
 
-/** Zeigt die Zeile mit dem Cursor im PDF. */
-export async function cursorImPdf() {
+/** Zeigt die Zeile mit dem Cursor im PDF. `leise` nach einem Doppelklick: ohne Meldung, und nur wenn das PDF zu sehen ist. */
+export async function cursorImPdf(leise = false) {
   const { aktiv } = useDokumente.getState()
   const { haupt } = useKompilieren.getState()
   const view = dokument(aktiv)?.view
-  if (!view || !haupt || !useStand.getState().seiten) return
+  if (leise && !useSichtbar.getState().pdf) return
+  if (!view || !haupt || !useStand.getState().seiten) return leise ? undefined : melden('Dafür braucht es eine geöffnete LaTeX-Datei und ein fertiges PDF.')
   const zeile = view.state.doc.lineAt(view.state.selection.main.head).number
   const stelle = await rust.zumPdf(projektPfad(), haupt, aktiv, zeile)
-  if (!stelle) return melden('Zu dieser Zeile gibt es keine Stelle im PDF. Kompiliere noch mal, falls sie neu ist.')
+  if (!stelle) return leise ? undefined : melden('Zu dieser Zeile gibt es keine Stelle im PDF. Kompiliere noch mal, falls sie neu ist.')
   bereichZeigen('pdf')
   ansicht?.markieren(stelle)
+}
+
+async function herunterladen() {
+  const { haupt } = useKompilieren.getState()
+  if (!haupt) return
+  const name = haupt.split('/').pop()!.replace(/\.[^.]+$/, '') + '.pdf'
+  const ordner = await downloadDir().catch(() => '')
+  const ziel = await save({ title: 'PDF speichern', defaultPath: ordner ? `${ordner}\\${name}` : name, filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+  if (!ziel) return
+  await rust.pdfExportieren(projektPfad(), haupt, ziel)
+  melden(`Gespeichert: ${ziel}`)
 }
 
 async function klickImPdf(seite: number, x: number, y: number) {
@@ -52,7 +66,7 @@ function Leer() {
 
 export function PdfReiter() {
   const halter = useRef<HTMLDivElement>(null)
-  const { pdfNr, haupt } = useKompilieren()
+  const { pdfNr, haupt, laeuft } = useKompilieren()
   const { seite, seiten, prozent } = useStand()
   const [eingabe, setEingabe] = useState<string | null>(null)
 
@@ -83,7 +97,8 @@ export function PdfReiter() {
           <input aria-label="Seite" value={eingabe ?? seite} onChange={(e) => setEingabe(e.target.value)} onBlur={blaettern} onKeyDown={(e) => e.key === 'Enter' && blaettern()} />
           <span>von {seiten}</span>
           <span className="fuellung" />
-          <button className="knopf" title="Zeile mit dem Cursor im PDF zeigen (Alt+Eingabe). Ein Doppelklick im PDF springt zurück in den Text." aria-label="Cursor im PDF zeigen" onClick={() => void cursorImPdf().catch(melden)}><Symbol name="ziel" /></button>
+          <button className="knopf" title="Zeile mit dem Cursor im PDF zeigen (Alt+Eingabe oder Doppelklick im Text). Ein Doppelklick im PDF springt zurück." aria-label="Cursor im PDF zeigen" onClick={() => void cursorImPdf().catch(melden)}><Symbol name="ziel" /></button>
+          <button className="knopf" disabled={laeuft} title={laeuft ? 'Das PDF entsteht gerade neu' : 'PDF herunterladen'} aria-label="PDF herunterladen" onClick={() => void herunterladen().catch(melden)}><Symbol name="laden" /></button>
           <button className="knopf" title="Kleiner (Strg und Mausrad)" aria-label="Kleiner" onClick={() => ansicht?.zoomen(1 / 1.15)}><Symbol name="minus" groesse={13} /></button>
           <span className="zahl">{prozent} %</span>
           <button className="knopf" title="Größer (Strg und Mausrad)" aria-label="Größer" onClick={() => ansicht?.zoomen(1.15)}><Symbol name="neu" groesse={13} /></button>

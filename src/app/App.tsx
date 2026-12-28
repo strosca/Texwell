@@ -18,7 +18,7 @@ const abgleichen = () => {
   void projektGeaendert()
 }
 tasten.kompilieren = () => void kompilieren()
-tasten.imPdf = () => void cursorImPdf().catch(melden)
+tasten.imPdf = (leise) => void cursorImPdf(leise).catch(melden)
 
 const taste = (e: KeyboardEvent) => {
   if (!e.ctrlKey || !useProjekt.getState().projekt) return

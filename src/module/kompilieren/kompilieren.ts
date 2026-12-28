@@ -61,7 +61,7 @@ export async function kompilieren({ neu = false, vonHand = true } = {}) {
     letzterStand = stand
     if (!haupt) return setzen({ laeuft: false, haupt, fehler: 'Texwell findet keine Datei mit \\documentclass und \\begin{document}.' })
     setzen({ haupt, engine })
-    const r = await rust.kompilieren(projekt, { haupt, engine, shellEscape: projekteinstellungen().shellEscape, neu })
+    const r = await rust.kompilieren(projekt, { haupt, engine, shellEscape: projekteinstellungen().shellEscape, neu, merken: projekteinstellungen().merken })
     if (!gilt()) return
     if (r.art === 'abgebrochen') return setzen({ laeuft: false })
     const probleme = auswerten(r.log, r.literatur, projekt, haupt)
@@ -139,6 +139,8 @@ export function kompilierenStarten() {
   if (begonnen) return
   begonnen = true
   void listen<string>('kompilieren-stand', (e) => setzen({ schritt: e.payload }))
+  // Der erste Durchgang ist zu sehen, während LaTeX noch Verweise nachzieht.
+  void listen<string>('pdf-zwischenstand', (e) => e.payload === projektPfad() && jetzt().laeuft && setzen((s) => ({ pdfNr: s.pdfNr + 1 })))
   useProjekt.subscribe((s, vorher) => {
     if (s.projekt === vorher.projekt) return
     if (vorher.projekt) void rust.kompilierenAbbrechen()

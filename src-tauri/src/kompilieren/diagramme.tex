@@ -1,0 +1,81 @@
+% Von Texwell. Setzt gemerkte Diagramme ein und nimmt neue auf, siehe diagramme.rs.
+\edef\twatcode{\the\catcode`\@}\catcode`\@=11
+\newbox\tw@box
+\newcount\tw@seiten
+\newcount\tw@tiefe
+\newwrite\tw@aus
+\def\tw@umgebung{tikzpicture}
+\def\tw@datei{\ifx\CurrentFilePath\@empty\else\detokenize\expandafter{\CurrentFilePath}/\fi\detokenize\expandafter{\CurrentFile}}
+% Wovon ein Diagramm abhängt, ohne dass es im Text steht. Passt das nicht mehr, wird neu gezeichnet.
+\def\tw@umstand{\the\linewidth,\the\textwidth,\the\columnwidth,\the\textheight,\f@encoding/\f@family/\f@series/\f@shape/\f@size,\f@baselineskip,\ifdefined\languagename\languagename\fi,\current@color}
+\def\twfertig#1#2{\expandafter\gdef\csname tw@f@\detokenize{#1}:#2\endcsname}
+\def\twneu#1#2{\expandafter\gdef\csname tw@n@\detokenize{#1}:#2\endcsname}
+% Nach \include nennt LaTeX weiter das Kapitel als aktuelle Datei.
+\AddToHook{cmd/include/before}{\global\let\tw@pfad\CurrentFilePath\global\let\tw@name\CurrentFile}
+\AddToHook{cmd/include/after}{\global\let\CurrentFilePath\tw@pfad\global\let\CurrentFile\tw@name}
+\AddToHook{begindocument/end}{\ifcsname tikzpicture\endcsname\tw@an\fi}
+\def\tw@an{%
+  \let\tw@alt\tikzpicture
+  \let\tw@altende\endtikzpicture
+  \ifdefined\pdfsuppresswarningpagegroup\pdfsuppresswarningpagegroup=1 \fi
+  \let\tikzpicture\tw@start
+}
+\def\tw@start{%
+  \let\tw@tun\tw@alt
+  \ifx\@currenvir\tw@umgebung
+    \edef\tw@ort{\tw@datei:\the\inputlineno}%
+    \ifcsname tw@f@\tw@ort\endcsname
+      \edef\tw@jetzt{\tw@umstand}%
+      \expandafter\expandafter\expandafter\tw@lesen\csname tw@f@\tw@ort\endcsname
+      \ifx\tw@jetzt\tw@damals\let\tw@tun\tw@nutzen\else\wlog{TWALT \tw@schluessel}\fi
+    \else\ifcsname tw@n@\tw@ort\endcsname
+      \let\tw@tun\tw@aufnehmen
+    \fi\fi
+  \fi
+  \tw@tun}
+% {Schlüssel}{Datei}{Seite}{Breite}{Höhe}{Tiefe}{Umstand}
+\def\tw@lesen#1#2#3#4#5#6#7{\def\tw@schluessel{#1}\def\tw@archiv{#2}\def\tw@seite{#3}\def\tw@wd{#4}\def\tw@ht{#5}\def\tw@dp{#6}\edef\tw@damals{\detokenize{#7}}\edef\tw@jetzt{\detokenize\expandafter{\tw@jetzt}}}
+\def\tw@nutzen{%
+  \let\endtikzpicture\@empty
+  \begingroup\let\do\@makeother\dospecials\catcode`\^^M=12 \catcode`\^^L=12 \catcode`\^^I=12 \tw@weg}
+\begingroup
+\catcode`\|=0 \catcode`\[=1 \catcode`\]=2 \catcode`\{=12 \catcode`\}=12 \catcode`\\=12
+|long|gdef|tw@weg#1\end{tikzpicture}[|endgroup|tw@einsetzen|end[tikzpicture]]%
+|endgroup
+\def\tw@bild{%
+  \ifdefined\pdfximage
+    \pdfximage page \tw@seite\space mediabox {\tw@archiv}\pdfrefximage\pdflastximage
+  \else\ifdefined\saveimageresource
+    \saveimageresource page \tw@seite\space mediabox {\tw@archiv}\useimageresource\lastsavedimageresourceindex
+  \else
+    \XeTeXpdffile "\tw@archiv" page \tw@seite\space media\relax
+  \fi\fi}
+\def\tw@einsetzen{%
+  \setbox\tw@box\hbox{\kern-1in\lower\dimexpr\tw@dp+1in\relax\hbox{\tw@bild}}%
+  \wd\tw@box=\tw@wd\relax\ht\tw@box=\tw@ht\relax\dp\tw@box=\tw@dp\relax
+  \leavevmode\box\tw@box}
+\def\tw@aufnehmen{%
+  \edef\tw@schluessel{\csname tw@n@\tw@ort\endcsname}%
+  \edef\tw@jetzt{\tw@umstand}%
+  \tw@tiefe=0
+  \let\tikzpicture\tw@innen
+  \let\endtikzpicture\tw@ende
+  \setbox\tw@box\hbox\bgroup\tw@alt}
+% pgfplots ruft tikzpicture innen noch einmal auf. Aufgenommen wird nur das äußere.
+\def\tw@innen{\advance\tw@tiefe1 \tw@alt}
+\def\tw@ende{\ifnum\tw@tiefe>0 \tw@altende\advance\tw@tiefe-1 \else\tw@fertig\fi}
+\def\tw@fertig{%
+  \tw@altende\egroup
+  \global\advance\tw@seiten 1
+  \immediate\write\tw@aus{\tw@schluessel|\the\numexpr\ReadonlyShipoutCounter+\tw@seiten\relax|\the\wd\tw@box|\the\ht\tw@box|\the\dp\tw@box|\detokenize\expandafter{\tw@jetzt}}%
+  \begingroup
+    \hoffset=0pt \voffset=0pt
+    \ifdefined\pdfpagewidth
+      \pdfpagewidth=\dimexpr\wd\tw@box+2in\relax\pdfpageheight=\dimexpr\ht\tw@box+\dp\tw@box+2in\relax
+    \else
+      \pagewidth=\dimexpr\wd\tw@box+2in\relax\pageheight=\dimexpr\ht\tw@box+\dp\tw@box+2in\relax
+    \fi
+    \csname tex_shipout:D\endcsname\hbox{\copy\tw@box}%
+  \endgroup
+  \leavevmode\box\tw@box}
+\catcode`\@=\twatcode\relax

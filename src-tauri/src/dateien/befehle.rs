@@ -98,6 +98,12 @@ pub fn datei_lesen(offen: State<Offen>, projekt: String, pfad: String) -> Ergebn
     lesen(&aufloesen(&offen.projekt(&projekt)?, &pfad)?)
 }
 
+/// Bilder und PDFs für die Vorschau, unverändert.
+#[tauri::command(async)]
+pub fn datei_roh(offen: State<Offen>, projekt: String, pfad: String) -> Ergebnis<tauri::ipc::Response> {
+    roh(&aufloesen(&offen.projekt(&projekt)?, &pfad)?).map(tauri::ipc::Response::new)
+}
+
 #[tauri::command(async)]
 pub fn datei_stand(offen: State<Offen>, projekt: String, pfad: String) -> Ergebnis<Option<String>> {
     Ok(stand(&aufloesen(&offen.projekt(&projekt)?, &pfad)?))

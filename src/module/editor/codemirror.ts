@@ -4,8 +4,9 @@ import { bracketMatching, HighlightStyle, StreamLanguage, syntaxHighlighting } f
 import { stex } from '@codemirror/legacy-modes/mode/stex'
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
 import { EditorState, Transaction } from '@codemirror/state'
-import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
+import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, tooltips } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
+import { pfade } from './pfade'
 import { vorschlaege } from './vorschlaege'
 
 const farben = HighlightStyle.define([
@@ -40,6 +41,8 @@ const aussehen = EditorView.theme({
   '.cm-completionDetail': { color: 'var(--leise)', fontStyle: 'normal' },
   '.cm-completionMatchedText': { textDecoration: 'none', color: 'var(--akzent)', fontWeight: '600' },
   '.cm-completionInfo': { padding: '6px 10px', maxWidth: '320px' },
+  '.cm-pfad, .cm-pfad *': { color: 'var(--code-pfad)' },
+  '.cm-pfad': { backgroundColor: 'color-mix(in srgb, var(--code-pfad) 13%, transparent)', borderRadius: '4px', boxShadow: '0 0 0 1px color-mix(in srgb, var(--code-pfad) 13%, transparent)' },
   '.cm-textfield': { backgroundColor: 'var(--grund)', border: '1px solid var(--linie)', borderRadius: '6px' },
   '.cm-button': { backgroundImage: 'none', backgroundColor: 'var(--gewaehlt)', border: 'none', borderRadius: '6px' },
 })
@@ -53,13 +56,22 @@ const deutsch = EditorState.phrases.of({
 
 const latex = StreamLanguage.define(stex)
 
-export function editorZustand(text: string, pfad: string, melden: { geaendert: () => void; speichern: () => void; kompilieren: () => void; imPdf: () => void }) {
+/** Doppelklick im Text zeigt die Stelle im PDF, wie der Doppelklick im PDF die Zeile im Text. */
+const imPdfZeigen = (zeigen: (leise: boolean) => void) => EditorView.domEventHandlers({
+  // Erst nach dem Klick hat der Editor den Cursor versetzt.
+  dblclick: (e) => { if (!e.ctrlKey) setTimeout(() => zeigen(true)); return false },
+})
+
+export function editorZustand(text: string, datei: () => string, melden: { geaendert: () => void; speichern: () => void; kompilieren: () => void; imPdf: (leise?: boolean) => void }) {
+  const pfad = datei()
   return EditorState.create({
     doc: text,
     extensions: [
       lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), history(), drawSelection(),
       bracketMatching(), highlightSelectionMatches(), search({ top: true }), EditorView.lineWrapping,
-      /\.(tex|sty|cls|ltx|def|tikz)$/i.test(pfad) ? [latex, autocompletion({ override: [vorschlaege], icons: false })] : [],
+      /\.(tex|sty|cls|ltx|def|tikz)$/i.test(pfad) ? [latex, autocompletion({ override: [vorschlaege], icons: false }), pfade(datei), imPdfZeigen(melden.imPdf)] : [],
+      // Am Fenster statt im Slot, sonst schneidet dessen Rand die Vorschau ab.
+      tooltips({ parent: document.body }),
       syntaxHighlighting(farben), aussehen, deutsch,
       EditorView.contentAttributes.of({ 'aria-label': pfad }),
       keymap.of([

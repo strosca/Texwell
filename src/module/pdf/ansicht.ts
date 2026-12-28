@@ -3,14 +3,16 @@
 import type { PDFDocumentLoadingTask } from 'pdfjs-dist'
 import type { Stelle } from '../../gemeinsam/rust'
 
-const laden = () => (bibliothek ??= (async () => {
+export const pdfBibliothek = () => (bibliothek ??= (async () => {
   const pdfjs = await import('pdfjs-dist')
   pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
   // Der Betrachter erwartet PDF.js als globale Bibliothek, also erst danach laden.
   const betrachter = await import('pdfjs-dist/web/pdf_viewer.mjs')
-  return { pdfjs, betrachter }
+  const ort = new URL('/pdfjs/', location.href).href
+  const beilagen = { cMapUrl: `${ort}cmaps/`, standardFontDataUrl: `${ort}standard_fonts/`, wasmUrl: `${ort}wasm/`, iccUrl: `${ort}iccs/` }
+  return { pdfjs, betrachter, beilagen }
 })())
-let bibliothek: Promise<{ pdfjs: typeof import('pdfjs-dist'); betrachter: typeof import('pdfjs-dist/web/pdf_viewer.mjs') }> | undefined
+let bibliothek: Promise<{ pdfjs: typeof import('pdfjs-dist'); betrachter: typeof import('pdfjs-dist/web/pdf_viewer.mjs'); beilagen: Record<'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl' | 'iccUrl', string> }> | undefined
 
 type Betrachter = InstanceType<typeof import('pdfjs-dist/web/pdf_viewer.mjs')['PDFViewer']>
 type Blatt = { huelle: HTMLDivElement; viewer: Betrachter; aufgabe: PDFDocumentLoadingTask; ende: AbortController }
@@ -42,12 +44,9 @@ export class Ansicht {
     this.wartend = this.halter.clientWidth ? null : daten
     if (this.wartend) return
     if (!daten.length) return this.leeren()
-    const { pdfjs, betrachter } = await laden()
+    const { pdfjs, betrachter, beilagen } = await pdfBibliothek()
     if (nr !== this.nr || this.weg) return
-    const beilagen = new URL('/pdfjs/', location.href).href
-    const aufgabe = pdfjs.getDocument({
-      data: daten, cMapUrl: `${beilagen}cmaps/`, standardFontDataUrl: `${beilagen}standard_fonts/`, wasmUrl: `${beilagen}wasm/`, iccUrl: `${beilagen}iccs/`,
-    })
+    const aufgabe = pdfjs.getDocument({ data: daten, ...beilagen })
     const ende = new AbortController()
     const huelle = document.createElement('div')
     huelle.className = 'pdf-huelle'

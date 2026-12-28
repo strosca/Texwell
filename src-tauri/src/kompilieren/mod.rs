@@ -3,6 +3,7 @@
 //! Kopie in `.texwell/anzeige`. So bleibt das letzte gute PDF, auch wenn TeX seines verdirbt.
 
 pub mod befehle;
+mod diagramme;
 mod prozess;
 mod synctex;
 #[cfg(test)]
@@ -10,6 +11,7 @@ mod tests;
 mod texlive;
 
 use crate::dateien::{Eintrag, Ergebnis, atomar, aufloesen, baum, fehler};
+use diagramme::{Gedaechtnis, Vorbereitet};
 use prozess::{Abbruch, ausfuehren};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -43,6 +45,8 @@ pub struct Auftrag {
     pub shell_escape: bool,
     /// Alles neu aufbauen statt nur Geändertes.
     pub neu: bool,
+    /// Fertige Diagramme wiederverwenden.
+    pub merken: bool,
 }
 
 #[derive(Serialize, Debug, PartialEq, Clone, Copy)]
@@ -83,7 +87,7 @@ impl Werkstatt {
     pub fn anmelden(&self) -> Abbruch {
         let neu = Abbruch::default();
         if let Some(alt) = self.aktuell.lock().unwrap().replace(neu.clone()) {
-            alt.abbrechen();
+            alt.ueberholen();
         }
         neu
     }
@@ -142,6 +146,14 @@ impl Orte {
     }
 }
 
+impl Orte {
+    /// Zeigt das PDF des vorigen Durchgangs, falls es vollständig ist.
+    fn zwischenstand(&self) -> bool {
+        let ganz = |b: Vec<u8>| b.starts_with(b"%PDF") && b[b.len().saturating_sub(32)..].windows(5).any(|w| w == b"%%EOF");
+        fs::read(self.hilfs("pdf")).is_ok_and(ganz) && self.uebernehmen().is_ok()
+    }
+}
+
 fn text(datei: &Path) -> String {
     fs::read(datei).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default()
 }
@@ -167,7 +179,13 @@ pub fn fehlende_datei(log: &str) -> Option<String> {
     })
 }
 
-pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Werkstatt, abbruch: &Abbruch, melden: &dyn Fn(String)) -> Ergebnis<Resultat> {
+/// Das Log soll lange Zeilen nicht umbrechen, sonst lassen sich Pfade nicht lesen.
+fn umgebung(befehl: &mut std::process::Command, orte: &Orte) {
+    befehl.current_dir(&orte.ordner).env("max_print_line", "10000").env("error_line", "254").env("half_error_line", "238");
+}
+
+/// `zwischenstand` wird gerufen, sobald ein PDF zu sehen ist, das nur noch Verweise nachzieht.
+pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Werkstatt, abbruch: &Abbruch, melden: &dyn Fn(String), zwischenstand: &dyn Fn()) -> Ergebnis<Resultat> {
     let uhr = Instant::now();
     let orte = Orte::neu(projekt, &auftrag.haupt)?;
     if !orte.ordner.join(&orte.name).is_file() {
@@ -196,13 +214,33 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
 
     let mut neu = auftrag.neu;
     let mut geheilt = auftrag.neu;
+    let gedaechtnis = Gedaechtnis {
+        tex,
+        orte: &orte,
+        programm: match auftrag.engine {
+            Engine::Pdflatex => "pdflatex.exe",
+            Engine::Xelatex => "xelatex.exe",
+            Engine::Lualatex => "lualatex.exe",
+        },
+    };
+    // Mit einer latexmkrc oder shell-escape kann das Projekt alles verändern, auch den Aufruf selbst.
+    let merken = auftrag.merken && !auftrag.shell_escape;
     if auftrag.neu {
         werkstatt.vergeblich.lock().unwrap().clear();
+        gedaechtnis.vergessen();
     }
     for _ in 0..RUNDEN {
         melden("Kompiliert".into());
+        // Bleibt der Eintrag stehen, wurde der Lauf abgebrochen.
+        let halb = !werkstatt.unterbrochen.lock().unwrap().insert(schluessel.clone());
+        // Das Merken ist nur Beiwerk: Klappt es nicht, wird normal kompiliert.
+        let vorbereitet = if merken { gedaechtnis.vorbereiten(abbruch, HOECHSTENS, melden).unwrap_or(Vorbereitet::Ohne) } else { Vorbereitet::Ohne };
+        if abbruch.ist_ab() {
+            return Ok(abgebrochen());
+        }
+        melden("Kompiliert".into());
         let mut befehl = tex.befehl("latexmk.exe");
-        befehl.current_dir(&orte.ordner).env("max_print_line", "10000").env("error_line", "254").env("half_error_line", "238");
+        umgebung(&mut befehl, &orte);
         // -norc: Eine latexmkrc ist ein Programm. Sie läuft nur, wenn der Nutzer das erlaubt hat.
         befehl.arg("-norc");
         if auftrag.shell_escape {
@@ -222,11 +260,28 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         if neu {
             befehl.arg("-gg");
         }
+        let mit_liste = matches!(vorbereitet, Vorbereitet::Mit(_));
+        if let Vorbereitet::Mit(vorweg) = &vorbereitet {
+            // Sonst heißt das PDF wie die Liste, weil TeX sie zuerst liest.
+            befehl.arg("-usepretex").arg(format!("-pretex={vorweg}")).arg(format!("-jobname={}", orte.stamm));
+        }
         befehl.arg(if orte.name.starts_with('-') { format!("./{}", orte.name) } else { orte.name.clone() });
 
-        // Bleibt der Eintrag stehen, wurde der Lauf abgebrochen.
-        let halb = !werkstatt.unterbrochen.lock().unwrap().insert(schluessel.clone());
-        let ende = ausfuehren(&mut befehl, Some(abbruch), HOECHSTENS, |_| {}).map_err(|e| fehler("latexmk ließ sich nicht starten", e))?;
+        let mut laeufe = 0;
+        let weiter = |zeile: &str| {
+            // latexmk beginnt den nächsten Durchgang, also ist der vorige ohne Fehler durch.
+            if zeile.starts_with("Run number ") {
+                laeufe += 1;
+                if laeufe > 1 && auftrag.engine != Engine::Xelatex && orte.zwischenstand() {
+                    zwischenstand();
+                }
+            }
+        };
+        let ende = if let Vorbereitet::Gescheitert(ende) = vorbereitet {
+            ende
+        } else {
+            ausfuehren(&mut befehl, Some(abbruch), HOECHSTENS, weiter).map_err(|e| fehler("latexmk ließ sich nicht starten", e))?
+        };
         if abbruch.ist_ab() {
             return Ok(abgebrochen());
         }
@@ -234,6 +289,9 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
             return Ok(resultat(Art::Fehler, Some("Nach 15 Minuten hat Texwell das Kompilieren beendet. Vermutlich hängt ein Befehl in einer Schleife.".into())));
         }
         werkstatt.unterbrochen.lock().unwrap().remove(&schluessel);
+        if mit_liste {
+            gedaechtnis.nachbereiten(&text(&orte.hilfs("log")));
+        }
         if ende.ok {
             if orte.hilfs("pdf").is_file() {
                 orte.uebernehmen()?;
