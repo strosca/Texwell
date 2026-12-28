@@ -13,18 +13,17 @@ jobs:
         run: |
           gh run download 52353147833 -R $env:GITHUB_REPOSITORY -n Texwell-Installer -D x
           Start-Process (Get-ChildItem x -Recurse -Filter *-setup.exe)[0] -ArgumentList '/S' -Wait
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9333'
-          foreach ($art in 'direkt','explorer') {
-            "=== $art"
-            $exe="$env:LOCALAPPDATA\Texwell\texwell.exe"
-            if ($art -eq 'direkt') { $p=Start-Process $exe -PassThru } else { [Environment]::SetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS','--remote-debugging-port=9333','User'); runas /trustlevel:0x20000 $exe; }
-            Start-Sleep 12
-            if ($p) { "beendet: $($p.HasExited) $($p.ExitCode) Fenster: $($p.MainWindowTitle)" }
-            Get-CimInstance Win32_Process | ? Name -match 'texwell|msedgewebview2' | % { "$($_.ProcessId) $($_.Name) $($_.CommandLine)".Substring(0,[Math]::Min(900,"$($_.ProcessId) $($_.Name) $($_.CommandLine)".Length)) }
-            try { (Invoke-WebRequest http://127.0.0.1:9333/json/version -TimeoutSec 5).Content } catch { "CDP: $_" }
-            Get-NetTCPConnection -State Listen | ? LocalPort -eq 9333 | ft -auto
-            Get-Process texwell -ea 0 | Stop-Process -Force; Start-Sleep 2; $p=$null
+          $exe="$env:LOCALAPPDATA\Texwell\texwell.exe"
+          foreach ($wurzel in 'HKCU:','HKLM:') {
+            "=== $wurzel"
+            $k="$wurzel\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item $k -Force | Out-Null
+            New-ItemProperty $k -Name 'texwell.exe' -Value '--remote-debugging-port=9333' -Force | Out-Null
+            $p=Start-Process $exe -PassThru
+            Start-Sleep 10
+            Get-CimInstance Win32_Process | ? { $_.CommandLine -match 'mojo-named' } | % CommandLine
+            try { (Invoke-WebRequest http://127.0.0.1:9333/json/list -TimeoutSec 5).Content } catch { "CDP: $_" }
+            Stop-Process $p -Force; Start-Sleep 2
+            Remove-Item $k -Recurse
           }
-          Get-ChildItem "$env:LOCALAPPDATA\de.texwell.app" -Recurse -Depth 2 -ea 0 | select -First 20 FullName
-          Get-WinEvent -FilterHashtable @{LogName='Application';Level=2} -MaxEvents 5 -ea 0 | fl TimeCreated,Message
           exit 0
