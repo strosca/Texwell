@@ -27,8 +27,10 @@ tlpdbopt_install_srcfiles 0
 if ($LASTEXITCODE) { throw "install-tl: $LASTEXITCODE" }
 
 $env:PATH = "$tl\bin\windows;$env:PATH"
-& tlmgr.bat install latexmk biber xetex fontspec texlive-pkgassist
+& tlmgr.bat install latexmk biber xetex fontspec babel-german hyphen-german babel-english texlive-pkgassist
 if ($LASTEXITCODE) { throw "tlmgr: $LASTEXITCODE" }
+# TeX Live legt keinen Starter tlpa.cmd an, deshalb direkt über texlua.
+$pkgassist = (Get-ChildItem $tl -Recurse -Filter 'texlive-pkgassist.lua')[0].FullName
 $groesse = [math]::Round((Get-ChildItem $tl -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
 $bericht = @("TeX Live: $groesse MB, eingerichtet in $([math]::Round($uhr.Elapsed.TotalMinutes, 1)) min", '', '| Engine | Pakete nachgeladen | PDF | Hilfsdateien im Unterordner | SyncTeX | Sekunden |', '|---|---|---|---|---|---|')
 
@@ -68,8 +70,7 @@ $schrift
   & latexmk.exe @lauf
   $nachgeladen = 'nein'
   if ($LASTEXITCODE) {
-    & tlpa.cmd --engine $engine --tree system --latexmk main.tex
-    if (-not (Get-Command tlpa.cmd -ErrorAction SilentlyContinue)) { & texlua.exe (kpsewhich --progname=texlua --format=texmfscripts texlive-pkgassist.lua) --engine $engine --tree system --latexmk main.tex }
+    & texlua.exe $pkgassist --engine $engine --tree system --latexmk main.tex
     $nachgeladen = if ($LASTEXITCODE) { "FEHLER $LASTEXITCODE" } else { 'ja' }
     & latexmk.exe @lauf -g
   }
