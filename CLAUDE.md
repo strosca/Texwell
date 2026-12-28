@@ -5,9 +5,12 @@ Sprich Deutsch, kurz und ohne unnötigen Fachjargon. Auch Oberfläche, Bezeichne
 
 - Was die App können soll und die Meilensteine: @docs/ANFORDERUNGEN.md
 - Was entschieden wurde und warum, dazu Ergebnisse der Risikotests: @ENTSCHEIDUNGEN.md
+- Wie es weitergeht: @docs/WEITER.md
 - Einrichtung auf dem PC: README.md
 
 ## Stand
+
+**Zu Beginn jeder Sitzung docs/WEITER.md lesen.** Dort steht, was als Nächstes dran ist. Die Datei aktuell halten.
 
 Meilenstein 1 (Grundgerüst) ist gebaut und wartet auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
 Als Nächstes kommt Meilenstein 2 (Kompilieren). Diesen Abschnitt nach jedem Meilenstein anpassen.

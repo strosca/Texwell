@@ -22,4 +22,4 @@ code .
 
 Im Terminal von VS Code startet `npm run tauri dev` die App. Der erste Start dauert einige Minuten, weil Rust alles übersetzt. Änderungen in `src/` erscheinen danach sofort.
 
-`claude` im selben Terminal startet Claude Code. Es liest `CLAUDE.md` von selbst und kennt damit Aufbau, Regeln und den nächsten Meilenstein.
+`claude` im selben Terminal startet Claude Code. Es liest `CLAUDE.md` von selbst und kennt damit Aufbau, Regeln und über [docs/WEITER.md](docs/WEITER.md) den nächsten Schritt. Zum Loslegen reicht: „Lies docs/WEITER.md und mach weiter.“
