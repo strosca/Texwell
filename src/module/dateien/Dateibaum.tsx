@@ -7,8 +7,9 @@ import { rust, type Eintrag } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { allesSichern, useDokumente } from '../editor/dokumente'
 import { projektEinstellen } from '../kompilieren/kompilieren'
-import { auchText, vorschauArt } from '../vorschau/art'
-import { ansichtUmbenannt, bearbeiten, neueZeichnung, zeichnungAnlegen } from '../zeichnen/zeichnen'
+import { ansichtUmbenannt } from '../vorschau/ansichten'
+import { auchText, schneidbar, vorschauArt } from '../vorschau/art'
+import { bearbeiten, neueZeichnung, zeichnungAnlegen } from '../zeichnen/zeichnen'
 import { Suchfeld, Suchtreffer, useSuche } from '../suche/Suche'
 import { baumLaden, projekteinstellungen, useProjekt } from '../projekt/projekt'
 
@@ -75,8 +76,8 @@ async function duplizieren(e: Eintrag) {
   await baumLaden()
   dateiOeffnen(verbinden(ordnerVon(e.pfad), name))
 }
-/** Fotos und Ähnliches kann Texwell nur zeigen. */
-const bearbeitbar = (e: Eintrag) => !e.kinder && (vorschauArt(e.name) !== 'bild' || auchText(e.name))
+/** GIF, WebP und Ähnliches kann Texwell nur zeigen. */
+const bearbeitbar = (e: Eintrag) => !e.kinder && (vorschauArt(e.name) !== 'bild' || auchText(e.name) || schneidbar(e.name))
 
 /** `kurz`: über die drei Punkte, nur was diesen Eintrag betrifft. */
 type Menue = { x: number; y: number; eintrag: Eintrag | null; kurz?: boolean }

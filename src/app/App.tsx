@@ -2,8 +2,8 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useEffect } from 'react'
 import { FrageDialog } from '../gemeinsam/Frage'
-import { melden, useMeldung } from '../gemeinsam/meldung'
-import { Symbol } from '../gemeinsam/Symbol'
+import { Hinweis } from '../gemeinsam/Hinweis'
+import { melden } from '../gemeinsam/meldung'
 import { allesAbgleichen, allesSichern, tasten } from '../module/editor/dokumente'
 import { kompilieren, kompilierenStarten, projektGeaendert } from '../module/kompilieren/kompilieren'
 import { cursorImPdf } from '../module/pdf/PdfReiter'
@@ -49,7 +49,6 @@ const keineDatei = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files
 
 export function App() {
   const { bereit, projekt } = useProjekt()
-  const meldung = useMeldung((s) => s.text)
   useEffect(() => {
     kompilierenStarten()
     claudeStarten()
@@ -81,16 +80,11 @@ export function App() {
   return (
     <div className="app">
       {projekt && <Kopfleiste />}
-      {meldung && (
-        <div className="meldung" role="status">
-          <span className="fuellung">{meldung}</span>
-          <button className="knopf" aria-label="Meldung schließen" onClick={() => useMeldung.setState({ text: '' })}><Symbol name="zu" groesse={12} /></button>
-        </div>
-      )}
       {projekt ? <Slots key={projekt.pfad} /> : bereit && <Startseite />}
       {projekt && <Probleme />}
       {projekt && <Statusleiste />}
       {projekt && <ClaudeEbene key={`claude ${projekt.pfad}`} />}
+      <Hinweis />
       <FrageDialog />
     </div>
   )

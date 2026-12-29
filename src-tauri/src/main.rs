@@ -6,6 +6,7 @@ mod einstellungen;
 mod kompilieren;
 mod vorlagen;
 mod zeichnen;
+mod zuschneiden;
 
 use tauri::Manager;
 
@@ -75,6 +76,8 @@ fn main() {
             vorlagen::projekt_anlegen,
             zeichnen::pdf_zerlegen,
             zeichnen::zeichnung_als_pdf,
+            zuschneiden::pdf_beschneiden,
+            zuschneiden::bild_schreiben,
         ])
         .run(tauri::generate_context!())
         .expect("Texwell konnte nicht starten");

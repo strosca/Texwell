@@ -28,6 +28,7 @@
   --ebene-dauer: 0.32s;
 
   --blatt: #ffffff; /* unter Bildern, wie Papier */
+  --abgedeckt: #00000073; /* was beim Zuschneiden wegfällt */
   --griff: #1a73e8; /* Rahmen und Griffe beim Zeichnen, liegen immer auf dem weißen Blatt */
   /* Das Terminal sieht in jedem Theme aus wie das von Windows. */
   --schrift-terminal: 'Cascadia Mono', Consolas, monospace;

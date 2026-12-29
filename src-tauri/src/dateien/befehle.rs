@@ -118,7 +118,7 @@ pub fn datei_schreiben(
     format: Format,
     erwartet: Option<String>,
 ) -> Ergebnis<Gespeichert> {
-    speichern(&aufloesen(&offen.projekt(&projekt)?, &pfad)?, &text, format, erwartet.as_deref())
+    speichern(&ausgabe_ort(&offen.projekt(&projekt)?, &pfad)?, &text, format, erwartet.as_deref())
 }
 
 #[tauri::command(async)]

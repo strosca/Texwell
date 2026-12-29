@@ -10,7 +10,7 @@ export function Dokumentbalken({ dok, pfad }: { dok: Dokument; pfad: string }) {
   const info = useDokumente((s) => s.offen[pfad])
   const versuchen = (tun: () => Promise<unknown>) => () => void tun().catch(melden)
   return (
-    <>
+    <div className="balkenstapel">
       {info?.zustand === 'konflikt' && (
         <div className="balken" role="alert">
           <span>Diese Datei wurde außerhalb von Texwell geändert, während du hier geschrieben hast. Welche Fassung gilt?</span>
@@ -34,7 +34,7 @@ export function Dokumentbalken({ dok, pfad }: { dok: Dokument; pfad: string }) {
           <button className="knopf" onClick={() => dok.entwurfVerwerfen()}>Verwerfen</button>
         </div>
       )}
-    </>
+    </div>
   )
 }
 

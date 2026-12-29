@@ -26,7 +26,7 @@ await pruefen(async () => {
     await seite.locator('dialog input').fill('Meine')
     await seite.keyboard.press('Enter')
     await seite.getByText('Vorlage „Meine“ gespeichert.').waitFor()
-    await seite.getByLabel('Meldung schließen').click()
+    await seite.locator('.meldung').click()
     await seite.getByLabel('Zur Startseite').click()
     await seite.getByLabel('Vorlage Meine löschen').click()
     await seite.locator('dialog').getByText('In den Papierkorb', { exact: true }).click()

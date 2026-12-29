@@ -8,12 +8,16 @@ import { Ansicht, KEIN_FUND } from '../pdf/ansicht'
 import { PdfSuche, suchtaste } from '../pdf/PdfSuche'
 import { useProjekt } from '../projekt/projekt'
 import { ZeichenReiter } from '../zeichnen/ZeichenReiter'
-import { pdfBearbeiten, useAnsicht, zeigenAls, type Ansichtsart } from '../zeichnen/zeichnen'
-import { auchText, bildAdresse, inhalt, vorschauArt } from './art'
+import { ZuschneidenReiter } from '../zuschneiden/ZuschneidenReiter'
+import { Klappmenue } from '../../gemeinsam/Klappmenue'
+import { seiteMerken, seitenstand, useAnsicht, useSeite, wechseln, type Ansichtsart } from './ansichten'
+import { exporte } from './export'
+import { auchText, bildAdresse, inhalt, schneidbar, vorschauArt } from './art'
 import { csvLesen } from './csv'
 import { Zoom } from './Zoom'
 
 const ZEILEN = 2000
+const Exportieren = ({ pfad }: { pfad: string }) => <Klappmenue className="knopf" title="Als PDF oder SVG an einen anderen Ort speichern" eintraege={exporte(pfad)}><Symbol name="laden" />Exportieren</Klappmenue>
 const projektPfad = () => useProjekt.getState().projekt!.pfad
 
 function Bild({ pfad, umschalter }: { pfad: string; umschalter: React.ReactNode }) {
@@ -54,6 +58,7 @@ function Bild({ pfad, umschalter }: { pfad: string; umschalter: React.ReactNode 
         {umschalter}
         {masse.b > 0 && <span>{masse.b} × {masse.h}</span>}
         <span className="fuellung" />
+        {/\.svg$/i.test(pfad) && <Exportieren pfad={pfad} />}
         <Zoom prozent={Math.round(gilt * 100)} zoomen={zoomen} breite={() => setZoom(null)} />
       </div>
       <div className="flaeche" ref={flaeche}>
@@ -69,7 +74,7 @@ function Bild({ pfad, umschalter }: { pfad: string; umschalter: React.ReactNode 
   )
 }
 
-function Pdf({ pfad }: { pfad: string }) {
+function Pdf({ pfad, umschalter }: { pfad: string; umschalter: React.ReactNode }) {
   const baum = useProjekt((s) => s.baum)
   const halter = useRef<HTMLDivElement>(null)
   const ansicht = useRef<Ansicht | null>(null)
@@ -77,11 +82,17 @@ function Pdf({ pfad }: { pfad: string }) {
   const [fehler, setFehler] = useState('')
   const [suche, setSuche] = useState(false)
   const [fund, setFund] = useState(KEIN_FUND)
-  const [wandelt, setWandelt] = useState(false)
-  const bearbeiten = () => { setWandelt(true); void pdfBearbeiten(pfad, stand.seite, stand.seiten).catch(melden).finally(() => setWandelt(false)) }
   const zuletzt = useRef<Uint8Array | null>(null)
   useEffect(() => {
-    ansicht.current = new Ansicht(halter.current!, { stand: setStand, doppelklick: () => {}, fund: setFund })
+    // Zurück aus einer anderen Ansicht geht es auf derselben Seite weiter.
+    let anfang = seitenstand(pfad).seite
+    const merken = (s: typeof stand) => {
+      setStand(s)
+      if (!s.seiten) return
+      if (anfang > 1) { const ziel = Math.min(anfang, s.seiten); anfang = 1; ansicht.current?.blaettern(ziel) }
+      else seiteMerken(pfad, { seiten: s.seiten, seite: s.seite })
+    }
+    ansicht.current = new Ansicht(halter.current!, { stand: merken, doppelklick: () => {}, fund: setFund })
     return () => { ansicht.current?.schliessen(); zuletzt.current = null }
   }, [])
   useEffect(() => {
@@ -99,9 +110,10 @@ function Pdf({ pfad }: { pfad: string }) {
   return (
     <div className="vorschau" onKeyDown={suchtaste(() => setSuche(true))}>
       <div className="leiste">
-        {stand.seiten > 0 && <button className="knopf bearbeiten" disabled={wandelt} title={stand.seiten > 1 ? 'Legt diese Seite als SVG daneben und öffnet sie zum Zeichnen. Das PDF bleibt, wie es ist.' : 'Zerlegt das PDF in Formen und öffnet es zum Zeichnen.'} onClick={bearbeiten}><Symbol name="stift" />{wandelt ? 'Wird zerlegt …' : stand.seiten > 1 ? `Seite ${stand.seite} bearbeiten` : 'Bearbeiten'}</button>}
+        {umschalter}
         {stand.seiten > 0 && <span>Seite {stand.seite} von {stand.seiten}</span>}
         <span className="fuellung" />
+        {stand.seiten > 0 && <Exportieren pfad={pfad} />}
         <button className="knopf" aria-expanded={suche} title="Im PDF suchen (Strg+F)" aria-label="Im PDF suchen" onClick={() => setSuche(!suche)}><Symbol name="lupe" /></button>
         <Zoom prozent={stand.prozent} zoomen={(f) => ansicht.current?.zoomen(f)} breite={() => ansicht.current?.breite()} />
       </div>
@@ -142,21 +154,23 @@ function Tabelle({ pfad, umschalter }: { pfad: string; umschalter: React.ReactNo
   )
 }
 
-const NAMEN: Record<Ansichtsart, string> = { vorschau: 'Vorschau', zeichnen: 'Zeichnen', text: 'Text' }
+const NAMEN: Record<Ansichtsart, string> = { vorschau: 'Vorschau', zuschneiden: 'Zuschneiden', zeichnen: 'Zeichnen', text: 'Text' }
 
 export function DateiReiter(props: IDockviewPanelProps<{ pfad: string }>) {
   const { pfad } = props.params
   const ansicht = useAnsicht((s) => s[pfad]) ?? 'vorschau'
   const art = vorschauArt(pfad)
-  const arten: Ansichtsart[] = art === 'pdf' ? ['vorschau', 'zeichnen'] : /\.svg$/i.test(pfad) ? ['vorschau', 'zeichnen', 'text'] : ['vorschau', 'text']
-  const umschalter = (auchText(pfad) || art === 'pdf') && (
+  const arten: Ansichtsart[] = art === 'pdf' ? ['vorschau', 'zuschneiden', 'zeichnen'] : schneidbar(pfad) ? ['vorschau', 'zuschneiden'] : /\.svg$/i.test(pfad) ? ['vorschau', 'zeichnen', 'text'] : ['vorschau', 'text']
+  const { seite } = useSeite(pfad)
+  const umschalter = (auchText(pfad) || schneidbar(pfad)) && (
     <span className="umschalter" role="group" aria-label="Ansicht">
-      {arten.map((a) => <button key={a} className="knopf" aria-pressed={ansicht === a} onClick={() => zeigenAls(pfad, a)}>{NAMEN[a]}</button>)}
+      {arten.map((a) => <button key={a} className="knopf" aria-pressed={ansicht === a} onClick={() => wechseln(pfad, a)}>{NAMEN[a]}</button>)}
     </span>
   )
   if (!art) return <EditorReiter {...props} />
-  if (ansicht === 'zeichnen' && arten.includes('zeichnen')) return <ZeichenReiter key={pfad} {...props} umschalter={umschalter} />
-  if (art === 'pdf') return <Pdf pfad={pfad} />
+  if (ansicht === 'zuschneiden' && schneidbar(pfad)) return <ZuschneidenReiter key={pfad} pfad={pfad} umschalter={umschalter} />
+  if (ansicht === 'zeichnen' && arten.includes('zeichnen')) return <ZeichenReiter key={art === 'pdf' ? `${pfad}#${seite}` : pfad} {...props} umschalter={umschalter} />
+  if (art === 'pdf') return <Pdf key={pfad} pfad={pfad} umschalter={umschalter} />
   if (ansicht !== 'text') return art === 'bild' ? <Bild pfad={pfad} umschalter={umschalter} /> : <Tabelle pfad={pfad} umschalter={umschalter} />
   return <div className="vorschau"><div className="leiste">{umschalter}</div><div className="flaeche text"><EditorReiter {...props} /></div></div>
 }

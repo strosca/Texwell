@@ -1,7 +1,7 @@
 // Die Zeichenfläche: zeigt ein SVG und ändert es mit Maus und Tastatur.
 // Das SVG liegt in einem eigenen Schattenbaum. So wirken Stile darin nicht auf Texwell und umgekehrt.
 import { abbilden, ausduennen, blaetter, istElement, istGruppe, kasten, kinder, kurve, massstab, matrix, matrixSetzen, schirm, vereinen, type Kasten, type Punkt } from './geometrie'
-import { PT, SVG, XLINK, druckfassung, einlesen, hexfarbe, runden, schreiben, seiteLesen, seiteSetzen, stricherkennen, strichmuster, type Gelesen, type Seite, type Strich } from './svg'
+import { PT, SVG, XLINK, einlesen, hexfarbe, runden, schreiben, seiteLesen, seiteSetzen, stricherkennen, strichmuster, type Gelesen, type Seite, type Strich } from './svg'
 
 export const WERKZEUGE = {
   auswahl: ['Auswählen', 'v'], rechteck: ['Rechteck', 'r'], ellipse: ['Ellipse', 'e'], linie: ['Linie', 'l'], pfeil: ['Pfeil', 'a'],
@@ -151,9 +151,6 @@ export class Zeichenflaeche {
     this.rueck.geaendert(this.text)
     this.anordnen()
   }
-
-  /** Für das PDF, mit eingebetteten Bildern. */
-  zumDrucken() { return druckfassung(this.svg) }
 
   // ---- Ansicht ----
 

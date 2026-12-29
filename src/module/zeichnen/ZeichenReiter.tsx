@@ -4,16 +4,18 @@ import type { IDockviewPanelProps } from 'dockview-react'
 import { useEffect, useRef, useState } from 'react'
 import { reiterSchliessen } from '../../app/anordnung'
 import { melden } from '../../gemeinsam/meldung'
-import { rust } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
-import { Dokument, useDokumente } from '../editor/dokumente'
+import { Dokument } from '../editor/dokumente'
 import { Dokumentbalken } from '../editor/EditorReiter'
 import { useProjekt } from '../projekt/projekt'
 import { Zoom } from '../vorschau/Zoom'
 import { WERKZEUGE, Zeichenflaeche, type Pfeil, type Stand, type Werkzeug } from './flaeche'
 import { runden, STRICHE, type Strich } from './svg'
-import { fragen } from '../../gemeinsam/Frage'
-import { alsPdf, pdfAblage, zeigenAls } from './zeichnen'
+import { useSeite, wechseln, zeigenAls } from '../vorschau/ansichten'
+import { exporte } from '../vorschau/export'
+import { Speichern } from '../vorschau/Speichern'
+import { bildDaten } from './bilder'
+import { pdfAblage } from './zeichnen'
 
 const SCHRIFTEN = { 'Arial, Helvetica, sans-serif': 'Arial', "'Times New Roman', Times, serif": 'Times', "'Cambria Math', Cambria, serif": 'Cambria', 'Consolas, monospace': 'Consolas' }
 const PFEILE: Record<Pfeil, string> = { keiner: 'Kein Pfeil', ende: 'Pfeil am Ende', anfang: 'Pfeil am Anfang', beide: 'Beide Enden' }
@@ -53,41 +55,28 @@ function Farbe({ name, wert, setzen }: { name: string; wert: string | null; setz
   )
 }
 
-const adresse = async (projekt: string, pfad: string, verweis: string) => {
-  const teile = pfad.split('/').slice(0, -1)
-  for (const t of decodeURI(verweis).split(/[\\/]/)) if (t === '..') teile.pop(); else if (t !== '.') teile.push(t)
-  const ziel = teile.join('/'), art = ziel.split('.').pop()!.toLowerCase()
-  const b = new Blob([(await rust.dateiRoh(projekt, ziel)) as BlobPart], { type: `image/${art === 'jpg' ? 'jpeg' : art === 'svg' ? 'svg+xml' : art}` })
-  return new Promise<string>((ok, nein) => { const l = new FileReader(); l.onload = () => ok(l.result as string); l.onerror = nein; l.readAsDataURL(b) })
-}
-
-/** PDFs, deren Umwandlung der Nutzer in dieser Sitzung zugestimmt hat. */
-const gefragt = new Set<string>()
-
 export function ZeichenReiter({ params, umschalter }: IDockviewPanelProps<{ pfad: string }> & { umschalter: React.ReactNode }) {
   const { pfad } = params
   const istPdf = /\.pdf$/i.test(pfad)
-  const offen = useDokumente((s) => s.offen[pfad]?.zustand ?? 'sauber') !== 'sauber'
-  const [speichert, setSpeichert] = useState(false)
+  const { seite, seiten } = useSeite(pfad)
   const halter = useRef<HTMLDivElement>(null)
   const flaeche = useRef<Zeichenflaeche | null>(null)
   const textfeld = useRef<HTMLInputElement>(null)
   const [dok, setDok] = useState<Dokument | null>(null)
   const [stand, setStand] = useState<Stand | null>(null)
   const [fehler, setFehler] = useState('')
-  const [druckt, setDruckt] = useState(false)
 
   useEffect(() => {
     const projekt = useProjekt.getState().projekt!.pfad
     let weg = false, abmelden = () => {}
-    Dokument.oeffnen(projekt, pfad, istPdf ? pdfAblage : undefined).then((d) => {
+    Dokument.oeffnen(projekt, pfad, istPdf ? pdfAblage(seite) : undefined).then((d) => {
       if (weg) return
       d.vonHand(true)
       const schritt = (tun: () => boolean) => () => { f.abschliessen(); tun() }
       const f = (flaeche.current = new Zeichenflaeche(halter.current!, {
         stand: setStand,
         geaendert: (text) => d.ersetzen(text),
-        bild: (verweis) => adresse(projekt, pfad, verweis),
+        bild: (verweis) => bildDaten(projekt, pfad, verweis),
         rueckgaengig: schritt(d.rueckgaengig),
         wiederholen: schritt(d.wiederholen),
         textBearbeiten: () => setTimeout(() => { textfeld.current?.focus(); textfeld.current?.select() }),
@@ -98,7 +87,7 @@ export function ZeichenReiter({ params, umschalter }: IDockviewPanelProps<{ pfad
       laden()
       f.werkzeugWaehlen('auswahl')
       d.beobachter.add(laden)
-      abmelden = () => { f.abschliessen(); d.beobachter.delete(laden); d.vonHand(false); f.schliessen(); flaeche.current = null }
+      abmelden = () => { f.abschliessen(); d.beobachter.delete(laden); d.vonHand(false); f.schliessen(); flaeche.current = null; if (istPdf && !d.ungespeichert) void d.schliessen(false) }
       setDok(d)
       halter.current!.focus({ preventScroll: true })
     }).catch((e) => {
@@ -112,21 +101,13 @@ export function ZeichenReiter({ params, umschalter }: IDockviewPanelProps<{ pfad
   }, [])
 
   const f = () => flaeche.current!
-  const sichern = () => {
-    if (!dok) return
-    flaeche.current?.abschliessen()
-    if (!dok.ungespeichert) return
-    const tun = async () => { setSpeichert(true); await dok.speichern().finally(() => setSpeichert(false)) }
-    if (!istPdf || gefragt.has(pfad)) return void tun().catch(melden)
-    fragen({
-      titel: `„${pfad.split('/').pop()}“ ändern?`,
-      text: 'Deine Fassung ersetzt das PDF. Schrift ist darin nur noch als Form enthalten, Links gehen verloren. Brauchst du das Original noch, lege vorher im Dateibaum mit „Duplizieren“ eine Kopie an.',
-      ja: 'Speichern',
-      tun: async () => { gefragt.add(pfad); await tun() },
-    })
+  const abschliessen = () => flaeche.current?.abschliessen()
+  const sichern = async () => {
+    abschliessen()
+    await dok?.speichern()
   }
   const taste = (e: React.KeyboardEvent) => {
-    if (e.type === 'keydown' && e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); return sichern() }
+    if (e.type === 'keydown' && e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); return void sichern().catch(melden) }
     if (!flaeche.current || fehler || (e.target as Element).matches('input:not([type=color]), select')) return
     // Leertaste und Eingabe bedienen auf einem Knopf den Knopf.
     if ((e.target as Element).matches('button') && [' ', 'Enter'].includes(e.key)) return
@@ -134,21 +115,26 @@ export function ZeichenReiter({ params, umschalter }: IDockviewPanelProps<{ pfad
     e.preventDefault()
     e.stopPropagation()
   }
-  const speichern = () => {
-    setDruckt(true)
-    f().abschliessen()
-    void alsPdf(pfad, () => f().zumDrucken()).catch(melden).finally(() => setDruckt(false))
-  }
   const s = stand?.stil, kann = stand?.kann
   const einer = !!stand?.anzahl
   return (
     <div className="vorschau zeichnen" onKeyDown={taste} onKeyUp={taste}>
       <div className="leiste">
         {umschalter}
+        {istPdf && seiten > 1 && (
+          <span className="blaettern">
+            <button className="knopf" aria-label="Vorige Seite" disabled={seite === 1} onClick={() => wechseln(pfad, 'zeichnen', seite - 1)}><Symbol name="klappe" groesse={12} /></button>
+            Seite {seite} von {seiten}
+            <button className="knopf" aria-label="Nächste Seite" disabled={seite === seiten} onClick={() => wechseln(pfad, 'zeichnen', seite + 1)}><Symbol name="klappe" groesse={12} /></button>
+          </span>
+        )}
         <span className="fuellung" />
-        <button className={`knopf speichern ${offen ? 'zweit' : ''}`} disabled={!offen || speichert} title="In die Datei speichern (Strg+S)" onClick={() => { sichern(); halter.current!.focus() }}>{speichert ? 'Speichert …' : 'Speichern'}</button>
-        {stand && !fehler && !istPdf && <button className="knopf" disabled={druckt} title="Speichert die Zeichnung als PDF daneben, zum Einbinden mit \includegraphics" onClick={speichern}><Symbol name="laden" />{druckt ? 'Speichert …' : 'Als PDF'}</button>}
         {stand && <Zoom prozent={stand.prozent} zoomen={(x) => f().zoomen(x)} breite={() => f().einpassen()} />}
+        <Speichern
+          dok={dok} vorher={abschliessen} speichern={() => sichern().finally(() => halter.current?.focus())}
+          titel={istPdf ? 'Überschreibt das PDF (Strg+S). Schrift auf dieser Seite wird dabei zu Formen, Links gehen verloren. Brauchst du das Original noch, nimm daneben „Als Kopie speichern“.' : undefined}
+          exporte={fehler ? [] : exporte(pfad, { text: () => { abschliessen(); return dok!.text } })}
+        />
       </div>
       <div className="arbeit">
         <div className="werkzeuge" role="toolbar" aria-label="Werkzeuge" hidden={!!fehler}>

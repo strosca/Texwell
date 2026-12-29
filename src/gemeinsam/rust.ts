@@ -18,6 +18,9 @@ export type Resultat = { art: 'gut' | 'fehler' | 'abgebrochen'; log: string; lit
 /** Kasten in Punkten ab der oberen linken Ecke der Seite. */
 export type Stelle = { seite: number; x: number; y: number; breite: number; hoehe: number }
 
+/** Links, oben, rechts, unten als Anteil der Seite. */
+export type Rahmen = [number, number, number, number]
+
 export const rust = {
   projektOeffnen: (pfad: string) => invoke<Projekt>('projekt_oeffnen', { pfad }),
   projektSchliessen: () => invoke<void>('projekt_schliessen'),
@@ -55,9 +58,20 @@ export const rust = {
   zumText: (projekt: string, haupt: string, seite: number, x: number, y: number) =>
     invoke<{ pfad: string; zeile: number } | null>('zum_text', { projekt, haupt, seite, x, y }),
   /** Eine PDF-Seite als SVG. */
-  pdfZerlegen: (projekt: string, pfad: string, seite: number) => invoke<string>('pdf_zerlegen', { projekt, pfad, seite }),
-  /** Größe in pt, `erwartet` wie bei `schreiben`. */
-  zeichnungAlsPdf: (projekt: string, pfad: string, svg: string, breite: number, hoehe: number, erwartet: string | null) => invoke<Gespeichert>('zeichnung_als_pdf', { projekt, pfad, svg, breite, hoehe, erwartet }),
+  pdfZerlegen: (projekt: string, pfad: string, seite: number, rahmen?: Rahmen) => invoke<string>('pdf_zerlegen', { projekt, pfad, seite, rahmen: rahmen ?? null }),
+  /**
+   * Größe in pt, `erwartet` wie bei `schreiben`. `pfad` darf auch ein Ort außerhalb des Projekts sein.
+   * Mit `ersatz` tritt die Zeichnung an die Stelle einer Seite, der Rest von `quelle` bleibt.
+   */
+  zeichnungAlsPdf: (projekt: string, pfad: string, svg: string, breite: number, hoehe: number, erwartet: string | null, ersatz?: { quelle: string; seite: number }) =>
+    invoke<Gespeichert>('zeichnung_als_pdf', { projekt, pfad, svg, breite, hoehe, quelle: ersatz?.quelle ?? '', seite: ersatz?.seite ?? null, erwartet }),
+  /** Lässt Seiten weg und schneidet andere zu. Seiten zählen ab 1. */
+  pdfBeschneiden: (projekt: string, quelle: string, pfad: string, weg: number[], rahmen: Record<string, Rahmen>, erwartet: string | null) =>
+    invoke<Gespeichert>('pdf_beschneiden', { projekt, quelle, pfad, weg, rahmen, erwartet }),
+  bildSchreiben: (projekt: string, pfad: string, inhalt: Uint8Array, erwartet: string | null) => {
+    const kopf = Object.entries({ projekt, pfad, erwartet }).filter(([, w]) => w !== null).map(([n, w]) => [n, encodeURIComponent(w!)])
+    return invoke<Gespeichert>('bild_schreiben', inhalt, { headers: Object.fromEntries(kopf) })
+  },
   themaMerken: (thema: string | null) => invoke<void>('thema_merken', { thema }),
   zoomMerken: (zoom: number) => invoke<void>('zoom_merken', { zoom }),
   arbeitsordner: () => invoke<string>('arbeitsordner_lesen'),

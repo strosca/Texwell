@@ -17,6 +17,7 @@ trash = "5"
 portable-pty = "0.9"
 # Nur zum Lesen von ZIP-Dateien.
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+lopdf = { version = "0.48.0", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 # Dieselben Versionen wie in Tauri, sonst passen die Typen nicht zusammen.

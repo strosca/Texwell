@@ -49,7 +49,9 @@ src/                      Oberfläche (React, TypeScript)
   module/suche/           Suche im Projekt, Feld über dem Dateibaum
   module/zeichnen/        Vektorgrafiken: flaeche.ts (Maus, Auswahl, Formen), geometrie.ts,
                           svg.ts (einlesen, säubern, Seitengröße), zeichnen.ts (Bearbeiten, PDF hin und zurück)
-  module/vorschau/        Inhalt eines Datei-Reiters: Editor, Bild, PDF oder Tabelle
+  module/vorschau/        Inhalt eines Datei-Reiters: Editor, Bild, PDF oder Tabelle; ansichten.ts (Ansicht und
+                          Seite je Datei), Speichern.tsx (Speichern, Kopie), export.ts (als PDF oder SVG)
+  module/zuschneiden/     Bilder und PDF-Seiten zuschneiden, Seiten weglassen; schnitt.ts, bild.ts (PNG, JPEG)
   module/einstellungen/   Reiter mit Themes und Projekteinstellungen
   module/vorlagen/        eigene Vorlagen speichern, importieren, löschen
   module/claude/          Ebene über der App: chat.ts (Sitzung, lebt außerhalb von React),
@@ -61,6 +63,7 @@ src-tauri/src/            Windows-Teil (Rust)
                           fortschritt.rs (Balken aus den Seitenzahlen von TeX),
                           diagramme.rs und .tex (gezeichnete TikZ-Diagramme wiederverwenden)
   zeichnen/               PDF-Seite zu SVG (pdftocairo), SVG zu PDF (unsichtbares WebView2-Fenster)
+  zuschneiden/            Seiten eines PDFs weglassen, zuschneiden, ersetzen (lopdf)
   vorlagen/               mitgelieferte und eigene Vorlagen, ZIP, neue Projekte
   claude/                 chat.rs (Claude Code mit JSON-Zeilen), mod.rs (Terminal über ConPTY)
 src-tauri/vorlagen/       Texte der mitgelieferten Vorlagen
@@ -88,6 +91,8 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - `dragDropEnabled: false` in tauri.conf.json muss bleiben, sonst lassen sich unter Windows keine Reiter ziehen.
 - Ein neuer Rust-Befehl braucht drei Stellen: `main.rs`, `gemeinsam/rust.ts` und `tests/fenster/attrappe.js`.
 - Die Zeichenfläche ändert nur über `Dokument.ersetzen`. In die Datei kommt das erst mit `speichern()` durch den Nutzer. Alles Automatische ruft `sichern()` auf, das legt dann nur einen Entwurf an.
+- Zu einer Datei gehört immer nur ein `Dokument`. Was es enthält, sagt `Ablage.kennung`: der Text, eine PDF-Seite als SVG oder ein Zuschnitt. Ansicht und Seite wechselt nur `wechseln()`, das fragt vorher nach Ungespeichertem.
+- Hinweise nur über `melden()`. Nichts einblenden, was die Oberfläche verschiebt.
 - Menüs und Ähnliches mit `position: fixed` gehören per `createPortal` in `document.body`. In einem Reiter werden sie versetzt und abgeschnitten.
 - Fremdes SVG kommt nur durch `einlesen` in die Oberfläche und nur in den Schattenbaum.
 - `pdftocairo` immer mit `-noshrink -nocenter` aufrufen, auch zum Nachmessen. Sonst verkleinert es den Inhalt unbemerkt.

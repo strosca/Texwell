@@ -2,13 +2,24 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Zuschneiden, Export und Hinweise (29.12.2026)
+
+Alles Wünsche des Nutzers.
+
+- **PDFs werden immer selbst geändert, auch bei mehreren Seiten.** Ersetzt das SVG daneben. Gezeichnet wird auf einer Seite, die anderen bleiben unberührt. Die Rückfrage vor dem Überschreiben ist weg, dafür gibt es neben „Speichern“ „Als Kopie speichern“.
+- **Zuschneiden als eigene Ansicht** für PDF, PNG und JPEG. Bei PDFs lassen sich dort auch Seiten weglassen. Text und Schriften bleiben dabei echt, anders als beim Zeichnen.
+- **`lopdf` 0.48** (MIT) für die Seiten. Es ändert das vorhandene PDF, statt es neu zu erzeugen. Weggelassene Seiten sind wirklich aus der Datei entfernt. Bei einem Rahmen ist der Rest der Seite dagegen nur verdeckt, wie in anderen Programmen auch.
+- **Geschützte PDFs lehnt Texwell ab**, statt den Schutz beim Speichern still zu entfernen.
+- **Bilder schneidet die Oberfläche selbst zu**, ohne Zusatzpaket. PNG bleibt verlustfrei, JPEG wird mit Qualität 95 neu gespeichert. Die Auflösung in dpi bleibt, weil LaTeX daraus die Größe bestimmt.
+- **Exportiert wird über den Dialog von Windows**, als PDF oder SVG. Bei mehreren Seiten die gerade gezeigte. Außerhalb des Projekts schreibt Texwell nur Dateien mit diesen beiden Endungen.
+- **Hinweise erscheinen unten rechts über allem** und verschwinden von selbst. Fragen zu einer Datei, etwa bei einem Konflikt, liegen unten im Reiter und bleiben, bis sie beantwortet sind.
+
 ## Dateimenü, Speichern von Hand und Größe (29.12.2026)
 
 Alles Wünsche des Nutzers.
 
 - **Bearbeiten, Duplizieren und Löschen über drei Punkte im Dateibaum.** Ersetzt „Zeichnen“ oben rechts. „Neue Zeichnung“ steht im Rechtsklick-Menü.
 - **Zeichnungen speichert nur der Nutzer**, Text weiterhin Texwell. Ungespeichertes zeigt ein Punkt im Reiter. Es liegt zusätzlich als Entwurf bereit, ein Absturz kostet also nichts. Kompiliert wird mit dem gespeicherten Stand.
-- **Ein PDF mit einer Seite wird direkt geändert.** Weil Schrift dabei zu Formen wird und Links verloren gehen, fragt Texwell beim ersten Speichern. Bei mehreren Seiten entsteht weiterhin ein SVG daneben, sonst gingen die übrigen verloren.
 - **Größe der App in 5-%-Schritten** über den Zoom von WebView2, von 50 bis 200 %.
 - **Die Leiste des PDFs liegt in der Zeile seines Reiters.** Das spart eine Zeile.
 - **Links in der Statusleiste** steht immer der Kompilierstand (drehender Kreis, grüner Haken, roter Punkt), daneben Datei und Überschrift am Cursor.

@@ -66,6 +66,17 @@ pub fn aufloesen(projekt: &Path, pfad: &str) -> Ergebnis<PathBuf> {
     Ok(projekt.join(relativ))
 }
 
+/// Wohin exportiert wird: im Projekt oder an einen Ort, den der Nutzer im Dialog gewählt hat.
+/// Dort nur Zeichnungen und PDFs, damit nie ein Programm entstehen kann.
+pub fn ausgabe_ort(projekt: &Path, pfad: &str) -> Ergebnis<PathBuf> {
+    let ziel = Path::new(pfad);
+    if !ziel.is_absolute() {
+        return aufloesen(projekt, pfad);
+    }
+    let erlaubt = ziel.extension().is_some_and(|e| ["pdf", "svg"].contains(&e.to_string_lossy().to_lowercase().as_str()));
+    if erlaubt { Ok(ziel.to_path_buf()) } else { Err("Exportieren geht nur als PDF oder SVG.".into()) }
+}
+
 /// Prüft neue Namen nach den Regeln von Windows, auch wenn die Tests woanders laufen.
 pub fn name_pruefen(pfad: &str) -> Ergebnis<()> {
     for name in pfad.split('/') {

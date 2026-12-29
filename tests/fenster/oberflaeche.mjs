@@ -90,7 +90,7 @@ await pruefen(async () => {
     await seite.getByLabel('PDF herunterladen').click()
     await seite.getByText('Gespeichert: D:').waitFor()
     assert.deepEqual(await seite.evaluate(() => [window.gefragtNach, window.exportiert]), ['C:\\Downloads\\main.pdf', 'D:\\Abgabe.pdf'])
-    await seite.getByLabel('Meldung schließen').click()
+    await seite.locator('.meldung').click()
   })
   await schritt('Zwischenstand erscheint, während LaTeX noch läuft', async () => {
     await seite.evaluate(() => { window.dauer = 60000 })

@@ -129,22 +129,23 @@ export function reiterSchliessen(pfad: string, verwerfen = false) {
   }
 }
 
-/** Schließen per Klick. Was der Nutzer selbst speichern muss, geht nicht ohne Frage verloren. */
-export function reiterSchliessenFragen(pfad: string) {
+/** Fragt, wenn der Nutzer hier noch etwas selbst speichern muss, und macht danach weiter. */
+export function vorherFragen(pfad: string, weiter: () => void) {
   const d = dokument(pfad)
-  if (!d?.ungespeichert || !useDokumente.getState().offen[pfad]?.manuell) return reiterSchliessen(pfad)
+  if (!d?.ungespeichert || !useDokumente.getState().offen[pfad]?.manuell) return weiter()
   fragen({
     titel: `Änderungen an „${pfad.split('/').pop()}“ speichern?`,
     text: 'Sonst bleibt die Datei, wie sie vorher war.',
     ja: 'Speichern',
     tun: async () => {
       await d.speichern()
-      if (d.ungespeichert) throw 'Die Datei ließ sich nicht speichern. Der Grund steht im Reiter.'
-      reiterSchliessen(pfad)
+      if (d.ungespeichert) throw 'Die Datei ließ sich nicht speichern.'
+      weiter()
     },
-    sonst: { text: 'Verwerfen', tun: async () => reiterSchliessen(pfad, true) },
+    sonst: { text: 'Verwerfen', tun: async () => { await d.verwerfen(); weiter() } },
   })
 }
+export const reiterSchliessenFragen = (pfad: string) => vorherFragen(pfad, () => reiterSchliessen(pfad))
 
 export function dateienUmbenannt(von: string, nach: string) {
   const neu = (pfad: string) => nach + pfad.slice(von.length)

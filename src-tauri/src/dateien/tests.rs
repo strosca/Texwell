@@ -151,3 +151,13 @@ fn dupliziert_ohne_etwas_zu_ersetzen() {
     assert!(duplizieren(&p.join("fehlt.svg")).is_err());
     assert!(!p.join("fehlt-kopie.svg").exists());
 }
+
+#[test]
+fn exportiert_ausserhalb_nur_pdf_und_svg() {
+    let (t, p) = projekt();
+    let ort = |n: &str| t.path().join(n).to_string_lossy().into_owned();
+    assert_eq!(ausgabe_ort(&p, &ort("Bild ü.PDF")).unwrap(), t.path().join("Bild ü.PDF"));
+    assert_eq!(ausgabe_ort(&p, "bilder/a.tex").unwrap(), p.join("bilder/a.tex"));
+    assert!(ausgabe_ort(&p, &ort("start.bat")).is_err());
+    assert!(ausgabe_ort(&p, "../a.pdf").is_err());
+}

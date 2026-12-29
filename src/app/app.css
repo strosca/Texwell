@@ -50,7 +50,13 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .kopf h1 { margin: 0; font-size: var(--text-gross); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kopf .projekt { gap: 8px; padding: 0 8px; min-width: 0; }
 
-.meldung { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 12px var(--luft); padding: 8px 8px 8px 16px; background: var(--hinweis); border-radius: var(--rund); }
+/* Hinweise liegen über allem und verschieben nichts. */
+.meldung { position: fixed; z-index: 60; right: 24px; bottom: calc(var(--hoehe-status) + 8px); max-width: min(460px, calc(100vw - 24px)); padding: 10px 16px; text-align: left; line-height: 1.45; overflow-wrap: anywhere; background: var(--flaeche); border: 1px solid var(--linie); border-left: 3px solid var(--akzent); border-radius: var(--rund-klein); box-shadow: var(--schatten); animation: hinweis 0.18s ease-out; }
+@keyframes hinweis { from { opacity: 0; transform: translateY(6px); } }
+.balkenstapel { position: absolute; z-index: 6; left: 14px; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.balkenstapel .balken { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 8px 8px 14px; background: var(--hinweis); border: 1px solid var(--linie); border-radius: var(--rund-klein); box-shadow: var(--schatten); }
+.balkenstapel .balken span { flex: 1 1 220px; }
+.balkenstapel .balken .knopf { background: var(--flaeche); }
 
 /* Slots und Reiter */
 .anordnung { flex: 1; min-height: 0; padding: 0 12px 12px; }
@@ -136,10 +142,7 @@ dialog .falsch { min-height: 20px; margin: 6px 0 0; color: var(--fehler); }
 dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 
 /* Editor */
-.editor { height: 100%; display: flex; flex-direction: column; }
-.editor .balken { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; background: var(--hinweis); }
-.editor .balken span { flex: 1 1 220px; }
-.editor .balken .knopf { background: var(--flaeche); }
+.editor { position: relative; height: 100%; display: flex; flex-direction: column; }
 .editor .halter { flex: 1; min-height: 0; }
 .cm-editor { height: 100%; user-select: text; }
 
@@ -313,7 +316,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .probleme .protokoll { margin: 10px 8px 0; padding: 10px; background: var(--grund); border-radius: var(--rund-klein); font: 12px / 1.5 var(--schrift-code); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 
 /* Vorschau von Bildern, PDFs und Tabellen */
-.vorschau { height: 100%; display: flex; flex-direction: column; }
+.vorschau { position: relative; height: 100%; display: flex; flex-direction: column; }
 .vorschau .leiste { flex: none; display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 8px 4px 14px; color: var(--leise); font-size: var(--text-klein); white-space: nowrap; overflow: hidden; }
 .vorschau .leiste .knopf { height: 28px; min-width: 28px; padding: 0 7px; }
 .vorschau .leiste .zahl { min-width: 42px; text-align: center; }
@@ -390,12 +393,11 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .pdf-suche .knopf { height: 32px; min-width: 32px; padding: 0; }
 
 /* Zeichnen */
-.leiste .bearbeiten { margin: 0 8px 0 -8px; color: var(--tinte); }
-.zeichnen .optionen { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 44px; max-height: 45%; overflow: auto; padding: 7px 12px 8px 14px; color: var(--leise); font-size: var(--text-klein); }
+.vorschau .optionen { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 44px; max-height: 45%; overflow: auto; padding: 7px 12px 8px 14px; color: var(--leise); font-size: var(--text-klein); }
 .zeichnen .optionen .gruppe { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-.zeichnen .optionen .knopf { height: 28px; min-width: 28px; padding: 0 8px; color: var(--tinte); }
+.vorschau .optionen .knopf { height: 28px; min-width: 28px; padding: 0 8px; color: var(--tinte); }
 .zeichnen .optionen .knopf[aria-pressed='false'] { color: var(--leise); text-decoration: line-through; }
-.zeichnen .optionen .knopf.zweit { border-radius: var(--rund-klein); }
+.vorschau .optionen .knopf.zweit { border-radius: var(--rund-klein); }
 .zeichnen .optionen select { height: 28px; padding: 0 4px; border: 1px solid var(--linie); border-radius: 6px; background: var(--grund); color: var(--tinte); font: inherit; }
 .zeichnen .zahlfeld { display: inline-flex; align-items: center; gap: 4px; }
 .zeichnen .zahlfeld input, .zeichnen .textinhalt { width: 52px; height: 28px; padding: 0 6px; border: 1px solid var(--linie); border-radius: 6px; background: var(--grund); color: var(--tinte); text-align: right; user-select: text; }
@@ -427,7 +429,36 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .zeichnen .arbeit > .schlecht { margin: auto; padding: 24px; max-width: 44ch; text-align: center; color: var(--fehler); }
 .zeichnen .arbeit > .schlecht ~ *, .zeichnen .arbeit:has(> .schlecht) .buehne { display: none; }
 .zeichnen .arbeit > .hinweis { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; padding: 5px 12px; border-radius: 14px; background: var(--hinweis); font-size: var(--text-klein); white-space: nowrap; pointer-events: none; }
-.zeichnen > .balken { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; background: var(--hinweis); }
-.zeichnen > .balken span { flex: 1 1 220px; }
-.leiste .speichern { height: 26px; border-radius: 13px; padding: 0 12px; }
-.leiste .speichern.zweit { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+.leiste .speichern-gruppe { display: inline-flex; margin-left: 6px; border-radius: 13px; background: var(--gewaehlt); }
+.leiste .speichern-gruppe .knopf { height: 26px; border-radius: 13px 0 0 13px; padding: 0 8px 0 13px; }
+.leiste .speichern-gruppe .mehr { min-width: 26px; padding: 0 9px 0 6px; border-radius: 0 13px 13px 0; border-left: 1px solid var(--flaeche); }
+.leiste .speichern-gruppe.offen { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+.leiste .speichern-gruppe.offen .knopf:hover:not(:disabled) { background: color-mix(in srgb, var(--auf-akzent) 14%, transparent); }
+.leiste .blaettern { display: inline-flex; align-items: center; gap: 2px; }
+.leiste .blaettern .knopf:first-child .symbol { transform: rotate(90deg); }
+.leiste .blaettern .knopf:last-child .symbol { transform: rotate(-90deg); }
+
+/* Zuschneiden */
+.zuschneiden { outline: none; }
+.zuschneiden .arbeit { flex: 1; min-height: 0; display: flex; background: var(--flaeche-pdf); }
+.zuschneiden .flaeche { min-width: 0; padding: 20px; }
+.schnittblatt { position: relative; flex: none; margin: auto; background: var(--blatt); box-shadow: 0 0 0 1px var(--linie), 0 4px 18px color-mix(in srgb, var(--tinte) 14%, transparent); cursor: crosshair; touch-action: none; }
+.schnittblatt img, .schnittblatt canvas { display: block; width: 100%; height: 100%; margin: 0; pointer-events: none; }
+.schnittblatt.fehlt { opacity: 0.3; cursor: default; }
+.schnittblatt .schatten { position: absolute; inset: 0; overflow: hidden; }
+.schnittblatt .rahmen { position: absolute; outline: 1.5px solid var(--griff); box-shadow: 0 0 0 100vmax var(--abgedeckt); cursor: move; }
+.schnittblatt .griff { position: absolute; width: 11px; height: 11px; margin: -5.5px; background: var(--blatt); border: 1.5px solid var(--griff); border-radius: 2px; }
+.griff[data-griff='nw'], .griff[data-griff='so'] { cursor: nwse-resize; } .griff[data-griff='no'], .griff[data-griff='sw'] { cursor: nesw-resize; }
+.griff[data-griff='n'], .griff[data-griff='s'] { cursor: ns-resize; } .griff[data-griff='o'], .griff[data-griff='w'] { cursor: ew-resize; }
+.zuschneiden .seiten { flex: none; width: 136px; overflow-y: auto; padding: 12px 0; background: var(--flaeche); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.seiten > div { position: relative; flex: none; width: 96px; text-align: center; color: var(--leise); }
+.seiten .blatt { position: relative; display: block; width: 100%; min-height: 40px; padding: 0; background: var(--blatt); border-radius: 2px; box-shadow: 0 0 0 1px var(--linie); }
+.seiten .blatt canvas { display: block; width: 100%; height: auto; }
+.seiten .blatt i { position: absolute; border: 1.5px solid var(--griff); }
+.seiten .aktiv .blatt { box-shadow: 0 0 0 2px var(--akzent); }
+.seiten .aktiv small { color: var(--tinte); font-weight: 600; }
+.seiten .fehlt .blatt { opacity: 0.25; }
+.seiten .fehlt small { text-decoration: line-through; }
+.seiten .behalten { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1.5px solid var(--leise); background: var(--flaeche); }
+.seiten .behalten[aria-checked='true'] { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
+.seiten .behalten .symbol { stroke-width: 2.4; }

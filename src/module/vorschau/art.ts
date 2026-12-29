@@ -12,6 +12,9 @@ export function vorschauArt(pfad: string): 'bild' | 'pdf' | 'tabelle' | null {
 /** Dateien mit Vorschau, die sich auch als Text bearbeiten lassen. */
 export const auchText = (pfad: string) => ['svg', 'csv', 'tsv'].includes(endung(pfad))
 
+/** Dateien, bei denen sich ein Ausschnitt speichern lässt. */
+export const schneidbar = (pfad: string) => ['pdf', 'png', 'jpg', 'jpeg'].includes(endung(pfad))
+
 /** Inhalt von der Platte. Was im Editor offen ist, zählt mit seinen letzten Eingaben. */
 export async function inhalt(projekt: string, pfad: string): Promise<Uint8Array<ArrayBuffer>> {
   const offen = auchText(pfad) ? dokument(pfad) : undefined

@@ -109,7 +109,7 @@ pub fn claude_chat_beenden(chat: State<Chat>) {
 }
 
 /// Kopfzeilen dürfen nur ASCII enthalten. Umlaute kommen deshalb wie in einer Adresse, als %C3%BC.
-fn entschluesseln(name: &str) -> String {
+pub fn entschluesseln(name: &str) -> String {
     let mut aus = Vec::new();
     let mut rest = name.as_bytes();
     while let [erstes, weiter @ ..] = rest {

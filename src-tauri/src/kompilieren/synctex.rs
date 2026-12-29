@@ -33,7 +33,7 @@ fn entziffern(bytes: &[u8]) -> String {
         let n = MultiByteToWideChar(CP_ACP, 0, bytes.as_ptr(), laenge, std::ptr::null_mut(), 0);
         let mut weit = vec![0u16; n.max(0) as usize];
         MultiByteToWideChar(CP_ACP, 0, bytes.as_ptr(), laenge, weit.as_mut_ptr(), n);
-        return String::from_utf16_lossy(&weit);
+        String::from_utf16_lossy(&weit)
     }
     #[cfg(not(windows))]
     String::from_utf8_lossy(bytes).into_owned()

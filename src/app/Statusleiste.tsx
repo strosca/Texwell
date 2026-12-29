@@ -45,7 +45,7 @@ function Speicherstand() {
   const um = useDokumente((s) => s.gespeichertUm)
   const zustaende = Object.values(offen).map((o) => o.zustand)
   if (zustaende.some((z) => z !== 'sauber' && z !== 'offen')) return <span className="teil schlecht">Nicht alles gespeichert</span>
-  if (Object.values(offen).some((o) => o.manuell && o.zustand === 'offen')) return <span className="teil" title="Zeichnungen speicherst du selbst, mit Strg+S oder „Speichern“">Zeichnung nicht gespeichert</span>
+  if (Object.values(offen).some((o) => o.manuell && o.zustand === 'offen')) return <span className="teil" title="Beim Zeichnen und Zuschneiden speicherst du selbst, mit Strg+S oder „Speichern“">Änderungen nicht gespeichert</span>
   if (zustaende.includes('offen')) return <span className="teil">Speichert …</span>
   return um && <span className="teil">Gespeichert {um.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span>
 }

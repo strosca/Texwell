@@ -2,20 +2,21 @@
 //! Bearbeitet wird in der Oberfläche, hier geht es nur um die Umwandlung.
 
 use crate::{
-    dateien::{Ergebnis, Gespeichert, aufloesen, befehle::Offen, bytes_speichern, fehler},
+    zuschneiden::{Rahmen, beschneiden, seite_ersetzen},
+    dateien::{Ergebnis, Gespeichert, aufloesen, ausgabe_ort, befehle::Offen, bytes_speichern, fehler},
     kompilieren::texlive,
 };
 use std::{fs, path::Path, time::Duration};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, webview::PageLoadEvent};
 
 /// Zerlegt eine Seite in Formen. Das Programm dafür gehört zu TeX Live.
-fn zerlegen(tex: &texlive::Tex, pdf: &Path, seite: u32) -> Ergebnis<String> {
+fn zerlegen(tex: &texlive::Tex, pdf: &[u8], seite: u32) -> Ergebnis<String> {
     let nicht = |e: &dyn std::fmt::Display| fehler("Das PDF ließ sich nicht zerlegen", e);
     // Eigener Ordner und einfache Namen: pdftocairo kommt mit Umlauten im Pfad nicht sicher zurecht.
     let werkbank = std::env::temp_dir().join(format!("texwell-pdf-{}-{seite}", std::process::id()));
     fs::create_dir_all(&werkbank).map_err(|e| nicht(&e))?;
     let ergebnis = (|| {
-        fs::copy(pdf, werkbank.join("ein.pdf")).map_err(|e| nicht(&e))?;
+        fs::write(werkbank.join("ein.pdf"), pdf).map_err(|e| nicht(&e))?;
         let nr = seite.to_string();
         let mut befehl = tex.befehl("pdftocairo.exe");
         // Ohne diese Angaben verkleinert pdftocairo den Inhalt, wenn die Seite kein glattes Maß hat.
@@ -30,9 +31,13 @@ fn zerlegen(tex: &texlive::Tex, pdf: &Path, seite: u32) -> Ergebnis<String> {
     ergebnis
 }
 
+/// Mit `rahmen` nur dieser Ausschnitt der Seite.
 #[tauri::command(async)]
-pub fn pdf_zerlegen(app: AppHandle, offen: State<Offen>, projekt: String, pfad: String, seite: u32) -> Ergebnis<String> {
-    let pdf = aufloesen(&offen.projekt(&projekt)?, &pfad)?;
+pub fn pdf_zerlegen(app: AppHandle, offen: State<Offen>, projekt: String, pfad: String, seite: u32, rahmen: Option<Rahmen>) -> Ergebnis<String> {
+    let mut pdf = fs::read(aufloesen(&offen.projekt(&projekt)?, &pfad)?).map_err(|e| fehler("Das PDF ist nicht lesbar", e))?;
+    if let Some(r) = rahmen {
+        pdf = beschneiden(&pdf, &[], &[(seite, r)].into())?;
+    }
     let tex = texlive::finden().ok_or("Dafür braucht Texwell LaTeX. Richte es im Reiter „PDF“ ein.")?;
     if !tex.programm("pdftocairo.exe").is_file() {
         texlive::nachladen(&tex, "wintools", &|f| {
@@ -164,11 +169,13 @@ fn drucken(_: &AppHandle, _: &str, _: f64, _: f64, _: &Path) -> Ergebnis<()> {
     Err("Das geht nur unter Windows.".into())
 }
 
-/// Speichert die Zeichnung als PDF im Projekt. `erwartet` wie bei `dateien::speichern`.
+/// Speichert die Zeichnung als PDF. Mit `seite` tritt sie an deren Stelle in `quelle`, der Rest bleibt.
+/// `pfad` ist das Ziel: im Projekt oder ein im Dialog gewählter Ort. `erwartet` wie bei `dateien::speichern`.
 #[tauri::command(async)]
 #[allow(clippy::too_many_arguments)]
-pub fn zeichnung_als_pdf(app: AppHandle, offen: State<Offen>, projekt: String, pfad: String, svg: String, breite: f64, hoehe: f64, erwartet: Option<String>) -> Ergebnis<Gespeichert> {
-    let ziel = aufloesen(&offen.projekt(&projekt)?, &pfad)?;
+pub fn zeichnung_als_pdf(app: AppHandle, offen: State<Offen>, projekt: String, pfad: String, svg: String, breite: f64, hoehe: f64, quelle: String, seite: Option<u32>, erwartet: Option<String>) -> Ergebnis<Gespeichert> {
+    let wurzel = offen.projekt(&projekt)?;
+    let ziel = ausgabe_ort(&wurzel, &pfad)?;
     // PDF erlaubt höchstens 200 Zoll. Darunter fängt WebView2 bei winzigen Seiten an zu runden.
     if !(breite > 0.0 && hoehe > 0.0 && breite <= 14400.0 && hoehe <= 14400.0) {
         return Err("Die Zeichnung ist für ein PDF zu groß oder leer.".into());
@@ -176,7 +183,11 @@ pub fn zeichnung_als_pdf(app: AppHandle, offen: State<Offen>, projekt: String, p
     let roh = std::env::temp_dir().join(format!("texwell-druck-{}.pdf", std::process::id()));
     let ergebnis = drucken(&app, &svg, breite, hoehe, &roh).and_then(|_| {
         let pdf = fs::read(&roh).map_err(|e| fehler("Das PDF ist nicht lesbar", e))?;
-        let genau = seite_zuschneiden(&pdf, breite, hoehe).ok_or("Das PDF ließ sich nicht auf die Größe der Zeichnung zuschneiden.")?;
+        let mut genau = seite_zuschneiden(&pdf, breite, hoehe).ok_or("Das PDF ließ sich nicht auf die Größe der Zeichnung zuschneiden.")?;
+        if let Some(nr) = seite {
+            let ganz = fs::read(aufloesen(&wurzel, &quelle)?).map_err(|e| fehler("Das PDF ist nicht lesbar", e))?;
+            genau = seite_ersetzen(&ganz, nr, &genau)?;
+        }
         bytes_speichern(&ziel, &genau, erwartet.as_deref())
     });
     let _ = fs::remove_file(&roh);
@@ -221,15 +232,17 @@ mod tests {
     #[test]
     fn pdf_wird_zu_formen() {
         let Some(tex) = texlive::finden().filter(|t| t.programm("pdftocairo.exe").is_file()) else { return };
-        let t = tempfile::tempdir().unwrap();
-        let datei = t.path().join("Prüfung ß.pdf");
-        fs::write(&datei, probe()).unwrap();
-        let svg = zerlegen(&tex, &datei, 1).unwrap();
+        let svg = zerlegen(&tex, &probe(), 1).unwrap();
         assert!(svg.contains("<svg") && svg.contains("<path"), "{svg}");
-        assert!(zerlegen(&tex, &datei, 7).is_err());
+        assert!(zerlegen(&tex, &probe(), 7).is_err());
         // Auch bei krummer Seitengröße behält der Inhalt Maß und Platz.
-        fs::write(&datei, seite_zuschneiden(&probe(), 283.4646, 28.3465).unwrap()).unwrap();
-        let svg = zerlegen(&tex, &datei, 1).unwrap();
+        let krumm = seite_zuschneiden(&probe(), 283.4646, 28.3465).unwrap();
+        let svg = zerlegen(&tex, &krumm, 1).unwrap();
         assert!(svg.contains("L 283.46") && svg.contains("viewBox=\"0 0 283.46"), "{svg}");
+        // Ein Ausschnitt ist so groß wie der Rahmen, auch als Seite zwischen anderen.
+        let teil = beschneiden(&krumm, &[], &[(1, [0.0, 0.0, 0.5, 1.0])].into()).unwrap();
+        assert!(zerlegen(&tex, &teil, 1).unwrap().contains("viewBox=\"0 0 141.73"));
+        let ganz = seite_ersetzen(&probe(), 1, &teil).unwrap();
+        assert!(zerlegen(&tex, &ganz, 1).unwrap().contains("viewBox=\"0 0 141.73"));
     }
 }
