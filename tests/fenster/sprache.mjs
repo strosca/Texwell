@@ -82,7 +82,7 @@ await pruefen(async () => {
     await seite.waitForFunction(() => getSelection().toString() === 'Feler' || document.querySelector('.status').innerText.includes('5 Zeichen markiert'))
   })
   await schritt('Wörterbuch und abgeschaltete Regeln gelten sofort und bleiben gespeichert', async () => {
-    await schreibfehler().click()
+    await schreibfehler().click({ button: 'right' })
     await karte.getByText('Zum Wörterbuch hinzufügen').click()
     await stand('1 Fund').waitFor()
     await grammatik().click()
@@ -108,6 +108,17 @@ await pruefen(async () => {
     await seite.waitForFunction(() => window.ltex.beendet === 1)
     await stand('Funde').waitFor({ state: 'detached' })
     await seite.getByLabel(/Sprache dieses Projekts/).selectOption('')
+    await stand('2 Funde').waitFor()
+  })
+  await schritt('Die Sprache lässt sich auch in der Statusleiste wählen', async () => {
+    const wahl = seite.getByLabel('Sprache der Rechtschreibprüfung')
+    assert.equal(await wahl.locator('option:checked').innerText(), 'Deutsch, automatisch')
+    await wahl.selectOption('en-US')
+    await seite.waitForFunction(() => window.ltex.konfig.language === 'en-US')
+    await bild('sprache-wahl')
+    await wahl.selectOption('aus')
+    await stand('Funde').waitFor({ state: 'detached' })
+    await wahl.selectOption('')
     await stand('2 Funde').waitFor()
   })
   await schritt('Umbenennen und Schließen räumen die Funde richtig auf', async () => {

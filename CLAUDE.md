@@ -101,6 +101,7 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Die Historie löscht Inhalte erst, wenn die neue Liste geschrieben ist, und fasst nichts an, was sie nicht sichern konnte. Vor jedem Wiederherstellen entsteht ein Stand mit `zwang`.
 - LTeX+ bekommt den Text aus `vorbereiten`. Dabei darf sich keine Stelle verschieben, also nur gleich lang ersetzen.
 - Falsche Funde gehören in `stimmt` (`text.ts`), mit Test. Wörterbuch und abgeschaltete Regeln filtert Texwell selbst, LTeX+ weiß davon nichts.
+- LTeX+ bekommt den Text jedes Mal neu geöffnet, nie als Änderung (`didChange`). Sonst verschweigt es Fehler am zuletzt getippten Wort.
 - An LTeX+ geht immer nur eine Prüfung zugleich, und die Ausgabe `stderr` wird verworfen: Darin stehen Teile des Textes.
 - Klassennamen in `app.css` gelten überall. Vor einem neuen Namen nachsehen, ob es ihn schon gibt.
 - Hinweise nur über `melden()`. Nichts einblenden, was die Oberfläche verschiebt.

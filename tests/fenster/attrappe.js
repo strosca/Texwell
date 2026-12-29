@@ -195,7 +195,8 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
       const n = JSON.parse(zeile), p = n.params
       if (n.method === 'initialize') ltexSagt({ id: n.id, result: {} })
       if (n.method === 'textDocument/didOpen') void ltexPruefen(p.textDocument, p.textDocument.text)
-      if (n.method === 'textDocument/didChange') void ltexPruefen(p.textDocument, p.contentChanges[0].text)
+      // Hier verschweigt das echte LTeX+ Funde am zuletzt geänderten Wort. Texwell soll das nicht benutzen.
+      if (n.method === 'textDocument/didChange') throw 'didChange'
       if (!n.method) {
         if (window.ltex.stirbt) { window.ltex.stirbt = false; return ltexSagt({ method: 'texwell/ende' }) }
         window.ltex.konfig = n.result[0]

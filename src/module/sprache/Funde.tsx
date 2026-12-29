@@ -3,8 +3,9 @@ import { Symbol } from '../../gemeinsam/Symbol'
 import { dokument } from '../editor/dokumente'
 import { springen } from '../editor/springen'
 import { useKompilieren } from '../kompilieren/kompilieren'
-import { einrichtenFragen, nochmal, useSprache, type Eintrag } from './sprache'
-import { istRechtschreibung } from './text'
+import { projekteinstellungen, projekteinstellungenMerken, useProjekt } from '../projekt/projekt'
+import { einrichtenFragen, nochmal, spracheinstellungen, useSprache, type Eintrag } from './sprache'
+import { istRechtschreibung, SPRACHEN } from './text'
 import { fundeIn } from './unterstreichen'
 
 const zahl = (n: number) => (n ? `${n} ${n === 1 ? 'Fund' : 'Funde'}` : 'Keine Funde')
@@ -40,6 +41,22 @@ export function Funde() {
         )))}
       </div>
     </section>
+  )
+}
+
+/** In der Statusleiste: in welcher Sprache dieses Projekt geprüft wird. */
+export function Sprachwahl() {
+  useProjekt((s) => s.einstellungen)
+  const { da, sprache } = useSprache()
+  if (!da || !spracheinstellungen().an) return null
+  const erkannt = sprache && sprache !== 'aus' ? SPRACHEN[sprache] : ''
+  const wahl = projekteinstellungen().sprache ?? ''
+  return (
+    <select className="teil sprachwahl" aria-label="Sprache der Rechtschreibprüfung" title="Sprache der Rechtschreibprüfung in diesem Projekt" value={wahl} onChange={(e) => void projekteinstellungenMerken({ sprache: e.target.value || null }).catch(melden)}>
+      <option value="">{wahl || !erkannt ? 'Sprache automatisch' : `${erkannt}, automatisch`}</option>
+      {Object.entries(SPRACHEN).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      <option value="aus">Nicht prüfen</option>
+    </select>
   )
 }
 

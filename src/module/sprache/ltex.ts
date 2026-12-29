@@ -71,13 +71,15 @@ export class Ltex {
     }
   }
 
-  /** `version` 1 öffnet den Text, jede höhere ersetzt ihn. */
-  pruefen(uri: string, version: number, text: string): Promise<Diagnose[]> {
+  /**
+   * Öffnet den Text unter einem neuen Namen. Bei `didChange` verschwiege LTeX+ Funde am zuletzt
+   * geänderten Wort und meldete sie erst zwei Sekunden später nach.
+   */
+  pruefen(uri: string, text: string): Promise<Diagnose[]> {
     return this.mitUhr((ok, nein) => {
       if (this.zu) return nein('beendet')
       this.warten = { uri, ok, nein }
-      if (version === 1) this.sagen('textDocument/didOpen', { textDocument: { uri, languageId: 'latex', version, text } })
-      else this.sagen('textDocument/didChange', { textDocument: { uri, version }, contentChanges: [{ text }] })
+      this.sagen('textDocument/didOpen', { textDocument: { uri, languageId: 'latex', version: 1, text } })
     })
   }
 

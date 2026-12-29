@@ -38,6 +38,9 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .status .kreis { width: 11px; height: 11px; flex: none; border: 1.5px solid var(--linie); border-top-color: var(--akzent); border-radius: 50%; animation: funke 0.9s linear infinite; }
 .status .gut { color: var(--akzent); stroke-width: 2.2; }
 .status .ampel.rot { background: var(--fehler); border-radius: 0; }
+.status .sprachwahl { flex: none; max-width: 210px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; }
+.status .sprachwahl:hover { background: var(--gewaehlt); color: var(--tinte); }
+.status .sprachwahl option { background: var(--flaeche); color: var(--tinte); }
 .status .sprachstand { min-width: 104px; }
 .status .ampel.fund { background: var(--fund-grammatik); }
 .status .balken { flex: none; position: relative; width: 150px; height: 5px; border-radius: 3px; background: var(--linie); overflow: hidden; }

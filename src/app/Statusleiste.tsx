@@ -8,7 +8,7 @@ import { texte } from '../module/projekt/texte'
 import { useProjekt } from '../module/projekt/projekt'
 import { woerter } from '../module/projekt/index'
 import { gliederung, type Punkt } from '../module/editor/gliederung'
-import { Sprachstand } from '../module/sprache/Funde'
+import { Sprachstand, Sprachwahl } from '../module/sprache/Funde'
 import { useSprache } from '../module/sprache/sprache'
 import { zoomen } from './zoom'
 import { bereichZeigen, werkzeugOeffnen } from './anordnung'
@@ -99,6 +99,7 @@ export function Statusleiste() {
     <footer className="status" aria-label="Status">
       <Kompilierstand />
       <Sprachstand />
+      <Sprachwahl />
       <Standort punkte={punkte} />
       <span className="fuellung" />
       {zoom !== 100 && <button className="teil" title="Größe der Oberfläche (Strg und Plus oder Minus). Klick stellt 100 % ein." onClick={() => zoomen(0)}>Größe {zoom} %</button>}

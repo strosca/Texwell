@@ -1,4 +1,4 @@
-// Die Karte zu einem Fund: Erklärung, Vorschläge, Wörterbuch. Öffnet sich mit einem Klick oder Strg+Punkt.
+// Die Karte zu einem Fund: Erklärung, Vorschläge, Wörterbuch. Öffnet sich mit Klick, Rechtsklick oder Strg+Punkt.
 import { StateEffect, StateField, type Extension } from '@codemirror/state'
 import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view'
 import { melden } from '../../gemeinsam/meldung'
@@ -50,7 +50,10 @@ const kartenfeld = StateField.define<Tooltip | null>({
   create: () => null,
   update(alt, tr) {
     for (const e of tr.effects) if (e.is(karteZeigen)) return e.value
-    return tr.docChanged || tr.selection ? null : alt
+    if (!alt || tr.docChanged) return null
+    // Nach einem Rechtsklick setzt der Browser den Cursor erst, wenn die Karte schon offen ist.
+    const { from, to } = tr.newSelection.main
+    return tr.selection && (from < alt.pos || to > alt.end!) ? null : alt
   },
   provide: (f) => showTooltip.from(f),
 })
@@ -71,6 +74,13 @@ export const rechtschreibung = (datei: () => string): Extension => [
       if (!(e.target as HTMLElement).closest?.('.cm-schreibfehler, .cm-grammatik')) return false
       const pos = view.posAtCoords({ x: e.clientX, y: e.clientY })
       return pos !== null && oeffnen(view, pos, datei)
+    },
+    // Auf einem Fund statt des Menüs von Windows. Überall sonst bleibt es.
+    contextmenu: (e, view) => {
+      const pos = (e.target as HTMLElement).closest?.('.cm-schreibfehler, .cm-grammatik') ? view.posAtCoords({ x: e.clientX, y: e.clientY }) : null
+      if (pos === null || !oeffnen(view, pos, datei)) return false
+      e.preventDefault()
+      return true
     },
   }),
   keymap.of([

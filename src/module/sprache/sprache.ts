@@ -38,7 +38,7 @@ const VORGABE: Spracheinstellungen = { an: true, streng: false, woerterbuch: [],
 export const spracheinstellungen = (): Spracheinstellungen => ({ ...VORGABE, ...useProjekt.getState().einstellungen.sprache })
 
 /** Womit ein Dokument zuletzt geprüft wurde. */
-type Stand = { uri: string; version: number; doc: Text | null; sprache: Sprachwahl; streng: boolean }
+type Stand = { uri: string; doc: Text | null; sprache: Sprachwahl; streng: boolean }
 const staende = new Map<Dokument, Stand>()
 let ltex: Ltex | null = null
 /** Zählt hoch, wenn alles bisher Laufende nicht mehr gilt. */
@@ -76,7 +76,7 @@ function zeigen(d: Dokument, funde: Fund[]) {
 
 function vergessen(d: Dokument) {
   const s = staende.get(d)
-  if (s) ltex?.schliessen(s.uri)
+  if (s?.uri) ltex?.schliessen(s.uri)
   staende.delete(d)
 }
 
@@ -117,9 +117,9 @@ async function arbeiten() {
       const d = offen[0]
       if (!d) return
       const doc = d.view.state.doc, text = d.text
-      const s = staende.get(d) ?? { uri: `file:///texwell/${++dateinummer}.tex`, version: 0, doc: null, sprache, streng }
       if (sprache === 'aus' || !zuPruefen(d.pfad, text)) {
-        staende.set(d, { ...s, doc, sprache, streng })
+        vergessen(d)
+        staende.set(d, { uri: '', doc, sprache, streng })
         zeigen(d, [])
         continue
       }
@@ -131,8 +131,10 @@ async function arbeiten() {
         ltex = neu
       }
       auftrag = { sprache, streng }
-      staende.set(d, { ...s, version: s.version + 1 })
-      const funde = await ltex.pruefen(s.uri, s.version + 1, vorbereiten(text, sprache))
+      vergessen(d)
+      const uri = `file:///texwell/${++dateinummer}.tex`
+      staende.set(d, { uri, doc: null, sprache, streng })
+      const funde = await ltex.pruefen(uri, vorbereiten(text, sprache))
       if (!noch()) return
       abgestuerzt = 0
       if (d.view.state.doc !== doc) {
@@ -140,7 +142,8 @@ async function arbeiten() {
         await new Promise((ok) => setTimeout(ok, PAUSE))
         continue
       }
-      staende.set(d, { ...s, version: s.version + 1, doc, sprache, streng })
+      if (staende.get(d)?.uri !== uri) continue // inzwischen geschlossen
+      staende.set(d, { uri, doc, sprache, streng })
       if (dokument(d.pfad) === d) zeigen(d, auswerten(doc, text, funde, streng))
     }
   } catch (e) {
