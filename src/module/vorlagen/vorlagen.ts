@@ -1,11 +1,11 @@
-// Eigene Vorlagen: aus dem offenen Projekt, aus einem Ordner oder aus einer ZIP-Datei.
-import { open } from '@tauri-apps/plugin-dialog'
+// Eigene Vorlagen: aus dem offenen Projekt, aus einem Ordner oder aus einer ZIP-Datei. Dazu ganze Projekte als ZIP.
+import { open, save } from '@tauri-apps/plugin-dialog'
 import { fragen } from '../../gemeinsam/Frage'
 import { melden } from '../../gemeinsam/meldung'
 import { ordnername } from '../../gemeinsam/ordnername'
 import { rust } from '../../gemeinsam/rust'
 import { allesSichern } from '../editor/dokumente'
-import { useProjekt } from '../projekt/projekt'
+import { projektOeffnen, useProjekt } from '../projekt/projekt'
 
 export function alsVorlageSpeichern() {
   const { projekt } = useProjekt.getState()
@@ -21,6 +21,32 @@ export function alsVorlageSpeichern() {
       melden(`Vorlage „${name}“ gespeichert.`)
     },
   })
+}
+
+/** Zum Beispiel ein Export aus Overleaf. Das Projekt entsteht im Arbeitsordner und öffnet sich. */
+export async function zipOeffnen() {
+  const quelle = await open({ title: 'ZIP-Datei als Projekt öffnen', filters: [{ name: 'ZIP-Datei', extensions: ['zip'] }] })
+  if (!quelle) return
+  const ordner = await rust.arbeitsordner()
+  fragen({
+    titel: 'Projekt aus ZIP-Datei',
+    text: `Texwell entpackt die Datei in einen neuen Ordner unter ${ordner}. Wie soll das Projekt heißen?`,
+    eingabe: ordnername(quelle).replace(/\.zip$/i, ''),
+    ja: 'Öffnen',
+    tun: async (name) => projektOeffnen(await rust.projektImportieren(ordner, name, quelle)),
+  })
+}
+
+export function alsZipExportieren() {
+  const { projekt } = useProjekt.getState()
+  if (!projekt) return
+  void (async () => {
+    const ziel = await save({ title: 'Projekt als ZIP exportieren', defaultPath: `${projekt.name}.zip`, filters: [{ name: 'ZIP-Datei', extensions: ['zip'] }] })
+    if (!ziel) return
+    await allesSichern()
+    await rust.projektExportieren(projekt.pfad, ziel)
+    melden(`Gespeichert: ${ziel}`)
+  })().catch(melden)
 }
 
 export async function importieren(art: 'ordner' | 'zip', fertig: (name: string) => void) {

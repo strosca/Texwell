@@ -4,7 +4,7 @@
 #[cfg(test)]
 mod tests;
 
-use crate::dateien::{Eintrag, Ergebnis, Gespeichert, alle_dateien, atomar, aufloesen, baum, befehle::Offen, bytes_speichern, fehler, stand_von};
+use crate::dateien::{Ergebnis, Gespeichert, atomar, aufloesen, befehle::Offen, bytes_speichern, fehler, ohne_hilfsdateien, stand_von};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -25,10 +25,6 @@ const MAX_PROJEKT: u64 = 2 * 1024 * 1024 * 1024;
 const GENUG_WOERTER: usize = 20;
 /// Kleinere Änderungen kommen trotzdem dazu, wenn der letzte Stand so alt ist (Millisekunden).
 const EIN_TAG: u64 = 24 * 60 * 60 * 1000;
-const HILFSDATEIEN: [&str; 21] = [
-    ".aux", ".log", ".toc", ".lof", ".lot", ".out", ".blg", ".bcf", ".run.xml", ".fls", ".fdb_latexmk", ".synctex.gz", ".synctex", ".nav", ".snm", ".vrb", ".idx", ".ilg", ".ind",
-    ".xdv", ".synctex(busy)",
-];
 
 type Dateien = BTreeMap<String, String>;
 
@@ -238,21 +234,9 @@ impl Ablage {
 
     /// Was gerade im Projektordner liegt. Mit `ablegen` kommen die Inhalte gleich mit in die Historie.
     fn aufnehmen(&self, merker: &mut Merker, ablegen: bool) -> Ergebnis<Inhalt> {
-        let mut pfade = Vec::new();
-        alle_dateien(baum(&self.projekt)?, &mut |e: &Eintrag| {
-            if e.kinder.is_none() {
-                pfade.push(e.pfad.clone());
-            }
-        });
-        let alle: HashSet<String> = pfade.iter().map(|p| p.to_lowercase()).collect();
-        // Nur wenn die .tex daneben liegt. „messung.log“ kann auch eine Messung sein.
-        let hilfe = |pfad: &str| {
-            let klein = pfad.to_lowercase();
-            HILFSDATEIEN.iter().any(|e| klein.strip_suffix(e).is_some_and(|stamm| alle.contains(&format!("{stamm}.tex"))))
-        };
         let mut inhalt = Inhalt::default();
         let mut dateien = Vec::new();
-        for pfad in pfade.into_iter().filter(|p| !hilfe(p)) {
+        for pfad in ohne_hilfsdateien(&self.projekt)? {
             match fs::metadata(self.projekt.join(&pfad)) {
                 Ok(m) if m.is_file() => dateien.push((m.len(), m.modified().unwrap_or(SystemTime::UNIX_EPOCH), pfad)),
                 Err(e) if e.kind() == ErrorKind::NotFound => {}

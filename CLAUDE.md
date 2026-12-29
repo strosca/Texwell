@@ -12,8 +12,8 @@ Sprich Deutsch, kurz und ohne unnötigen Fachjargon. Auch Oberfläche, Bezeichne
 
 **Zu Beginn jeder Sitzung docs/WEITER.md lesen.** Dort steht, was als Nächstes dran ist. Die Datei aktuell halten.
 
-Meilenstein 1 (Grundgerüst), 2 (Kompilieren) samt Nachträgen, 3 (Historie), 4 (Sprache) und 5 (Claude) sind gebaut, dazu Startseite, Vorlagen, Claude als Chat, Zeichnen und Zuschneiden. Alles wartet auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
-Als Nächstes kommt Meilenstein 6 (Literatur und GitHub). Diesen Abschnitt nach jedem Meilenstein anpassen.
+Meilenstein 1 (Grundgerüst), 2 (Kompilieren) samt Nachträgen, 3 (Historie), 4 (Sprache), 5 (Claude), 6 (Git, ohne Zotero) und 7 (Feinschliff) sind gebaut, dazu Startseite, Vorlagen, Claude als Chat, Zeichnen, Zuschneiden und Formatieren. Alles wartet auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
+Version 0.7.0 ist noch nicht die endgültige: Der Nutzer bringt weitere Wünsche. Diesen Abschnitt danach anpassen.
 
 ## Befehle
 
@@ -24,7 +24,7 @@ Als Nächstes kommt Meilenstein 6 (Literatur und GitHub). Diesen Abschnitt nach 
 | Typen prüfen und Oberfläche bauen | `npm run build` |
 | Tests Oberfläche | `npm test` |
 | Tests Rust | `cargo test --manifest-path src-tauri/Cargo.toml` (braucht vorher `npm run build`) |
-| Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]`, ebenso `claude.mjs`, `zeichnen.mjs`, `historie.mjs` und `sprache.mjs`, auch gleichzeitig, mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
+| Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]`, ebenso `claude.mjs`, `zeichnen.mjs`, `historie.mjs`, `sprache.mjs` und `git.mjs`, auch gleichzeitig, mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
 
 `tests/fenster/windows.mjs` prüft die installierte App. Er ersetzt die Einstellungen von Texwell und läuft deshalb nur auf GitHub.
 Bei jedem Push auf `main` und `claude/**` baut GitHub die App unter Windows, testet sie und legt den Installer unter Actions als „Texwell-Installer“ ab.
@@ -38,11 +38,15 @@ src/                      Oberfläche (React, TypeScript)
   app/                    Fenster, Kopfleiste, Statusleiste, Startseite.tsx
     anordnung.ts          Reiter und Slots: öffnen, schließen, merken
     Slots.tsx             Dockview mit den Inhalten der Reiter
+    speicherstand.ts      Zeichen neben dem Projektnamen: Ist alles gespeichert?
     zoom.ts               Größe der ganzen Oberfläche (Strg und Plus oder Minus)
   gemeinsam/rust.ts       einzige Verbindung zum Rust-Teil
   module/dateien/         Dateibaum
   module/editor/          CodeMirror, suchfeld.ts (Strg+F), Gliederung, dokumente.ts (Autosave, Konflikte),
-                          pfade.ts (Dateipfade im Text: Farbe, Vorschau, Strg+Klick)
+                          pfade.ts (Dateipfade im Text: Farbe, Vorschau, Strg+Klick),
+                          vorschlaege.ts (\ref, Dateien, \cite nach Autor, Titel und Jahr)
+  module/formatieren/     Strg+Alt+F: ordnen.ts (Einzüge, Umbrüche, bündige Tabellen), formatieren.ts
+  module/git/             git.ts (Commit, Push, Pull), GitReiter, Konflikt, stellen.ts (Konfliktzeichen zerlegen)
   module/projekt/         Projekt öffnen, index.ts (Hauptdatei, Labels, Quellen), texte.ts
   module/kompilieren/     wann kompiliert wird, log.ts (Fehler auf Deutsch), Fehlerliste
   module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern
@@ -50,14 +54,15 @@ src/                      Oberfläche (React, TypeScript)
   module/historie/        historie.ts (wann ein Stand entsteht, Zurückgehen), graph.ts (Äste), Zeitleiste, Vergleich
   module/sprache/         Rechtschreibung und Grammatik: sprache.ts (wann geprüft wird, lebt außerhalb von React),
                           ltex.ts (Gespräch mit LTeX+), text.ts (Sprache erkennen, falsche Funde verwerfen),
+                          fachwoerter.ts (Namen und Fachwörter, die LTeX+ nicht kennt),
                           unterstreichen.ts, karte.ts (Vorschläge per Klick), Funde.tsx (Liste, Statusleiste)
   module/zeichnen/        Vektorgrafiken: flaeche.ts (Maus, Auswahl, Formen), geometrie.ts,
                           svg.ts (einlesen, säubern, Seitengröße), zeichnen.ts (Bearbeiten, PDF hin und zurück)
   module/vorschau/        Inhalt eines Datei-Reiters: Editor, Bild, PDF oder Tabelle; ansichten.ts (Ansicht und
                           Seite je Datei), Speichern.tsx (Speichern, Kopie), export.ts (als PDF oder SVG)
   module/zuschneiden/     Bilder und PDF-Seiten zuschneiden, Seiten weglassen; schnitt.ts, bild.ts (PNG, JPEG)
-  module/einstellungen/   Reiter mit Themes und Projekteinstellungen
-  module/vorlagen/        eigene Vorlagen speichern, importieren, löschen
+  module/einstellungen/   Reiter mit Projekteinstellungen, Allgemein.tsx (auch auf der Startseite)
+  module/vorlagen/        eigene Vorlagen, Projekte als ZIP öffnen und exportieren
   module/claude/          Ebene über der App: chat.ts (Sitzung, lebt außerhalb von React),
                           verlauf.ts (JSON-Zeilen verstehen), sicherung.ts (Stand vor und nach jeder Antwort,
                           Zurücksetzen), einfuegen.ts (Auswahl und Fehler an Claude), anhang.ts, Markdown, Terminal
@@ -68,10 +73,11 @@ src-tauri/src/            Windows-Teil (Rust)
   kompilieren/            latexmk, TeX Live finden und einrichten, Pakete, SyncTeX,
                           fortschritt.rs (Balken aus den Seitenzahlen von TeX),
                           diagramme.rs und .tex (gezeichnete TikZ-Diagramme wiederverwenden)
+  git/                    ruft das installierte git.exe auf, Fehler auf Deutsch
   sprache/                LTeX+ laden, starten, Nachrichten durchreichen
   zeichnen/               PDF-Seite zu SVG (pdftocairo), SVG zu PDF (unsichtbares WebView2-Fenster)
   zuschneiden/            Seiten eines PDFs weglassen, zuschneiden, ersetzen (lopdf)
-  vorlagen/               mitgelieferte und eigene Vorlagen, ZIP, neue Projekte
+  vorlagen/               mitgelieferte und eigene Vorlagen, neue Projekte, ZIP lesen und schreiben
   claude/                 chat.rs (Claude Code mit JSON-Zeilen), mod.rs (Terminal über ConPTY)
 src-tauri/vorlagen/       Texte der mitgelieferten Vorlagen
 tests/fenster/            Bedientests, attrappe.js ersetzt Rust und Claude im Browser
@@ -103,6 +109,9 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - LTeX+ bekommt den Text aus `vorbereiten`. Dabei darf sich keine Stelle verschieben, also nur gleich lang ersetzen.
 - Falsche Funde gehören in `stimmt` (`text.ts`), mit Test. Wörterbuch und abgeschaltete Regeln filtert Texwell selbst, LTeX+ weiß davon nichts.
 - LTeX+ bekommt den Text jedes Mal neu geöffnet, nie als Änderung (`didChange`). Sonst verschweigt es Fehler am zuletzt getippten Wort.
+- Der Formatierer ändert nur Leerraum, der im PDF nichts ausmacht. `leerraumAenderungen` prüft das und bricht sonst ab. Im Zweifel eine Stelle in Ruhe lassen. Zweimal formatieren muss dasselbe ergeben wie einmal.
+- Git läuft ohne Job-Objekt, weil die Anmeldung einen Browser öffnen kann. Pfade gehen über die Standardeingabe, nie in die Befehlszeile.
+- Texwell macht nie von selbst einen Commit oder Push und löst keinen Konflikt ungefragt.
 - An LTeX+ geht immer nur eine Prüfung zugleich, und die Ausgabe `stderr` wird verworfen: Darin stehen Teile des Textes.
 - Klassennamen in `app.css` gelten überall. Vor einem neuen Namen nachsehen, ob es ihn schon gibt.
 - Hinweise nur über `melden()`. Nichts einblenden, was die Oberfläche verschiebt.

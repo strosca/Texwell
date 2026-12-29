@@ -564,3 +564,75 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .suche .ersetzen input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--linie); border-radius: var(--rund-klein); outline: none; background: var(--grund); user-select: text; }
 .suche .ersetzen input:focus { border-color: var(--akzent); }
 .suche .ersetzen .knopf { height: 30px; }
+
+/* Git, Aufteilung wie bei der Historie */
+.kopf .marke { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--gewaehlt); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.kopf .marke.streit { background: var(--fehler); color: var(--flaeche); }
+.git .staende { padding: 0; }
+.git .rollend { flex: 1; min-height: 0; overflow: auto; padding: 4px 10px 14px; }
+.git .rollend small, .git .rollend p { overflow-wrap: anywhere; }
+.git .fern { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.git .wo { display: flex; gap: 10px; padding: 6px 4px 8px; color: var(--leise); font-size: var(--text-klein); }
+.git .wo button:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git .wo button:last-child { flex: none; margin-left: auto; }
+.git .wo button:hover { color: var(--tinte); text-decoration: underline; text-underline-offset: 2px; }
+.git .rollend .hinweis { display: block; padding: 0 4px 8px; }
+.git .verbinden { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; padding: 12px; border: 1px solid var(--linie); border-radius: var(--rund-klein); }
+.git .verbinden small { color: var(--leise); font-size: var(--text-klein); }
+.git .verbinden small.schlecht { padding: 0; color: var(--fehler); }
+.git .verbinden input, .git textarea { width: 100%; padding: 7px 10px; font: inherit; color: inherit; background: var(--grund); border: 1px solid var(--linie); border-radius: var(--rund-klein); outline: none; user-select: text; }
+.git .verbinden input:focus, .git textarea:focus { border-color: var(--akzent); }
+.git textarea { display: block; resize: vertical; min-height: 54px; }
+.git .konflikthinweis { margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--fehler); border-radius: var(--rund-klein); }
+.git .konflikthinweis .knopf { margin: 6px 0 0 -10px; color: var(--akzent); }
+.git input[type='checkbox'] { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--akzent); }
+.git .alle { display: flex; align-items: center; gap: 6px; height: var(--hoehe-zeile); padding-left: 4px; color: var(--leise); font-size: var(--text-klein); }
+.git .posten { display: flex; align-items: center; gap: 4px; min-width: 0; padding-left: 4px; }
+.git .posten .zeile { flex: 1; min-width: 0; padding-left: 6px; }
+.git .posten span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git .posten small { flex: none; color: var(--leise); font-size: var(--text-klein); font-weight: 400; }
+.git .posten small.neu { color: var(--akzent); }
+.git .posten small.weg, .git .posten small.konflikt { color: var(--fehler); }
+.git .posten.pdf { height: var(--hoehe-zeile); padding-right: 8px; }
+.git .posten.pdf span { padding-left: 6px; }
+.git .rollend .nichts { padding: 8px 4px; }
+.git .commit { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.git .lauf { display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 6px 4px 0; color: var(--leise); font-size: var(--text-klein); }
+.git .lauf i { flex: none; width: 11px; height: 11px; border: 1.5px solid var(--linie); border-top-color: var(--akzent); border-radius: 50%; animation: funke 0.9s linear infinite; }
+.git h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; margin: 10px 4px 4px; font-size: var(--text); }
+.git h3 small { color: var(--leise); font-size: var(--text-klein); font-weight: 400; }
+.git ul { margin: 0; padding: 0 4px; list-style: none; }
+.git li { padding: 4px 0; }
+.git li b { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.git li small { color: var(--leise); font-size: var(--text-klein); }
+.git h2.dateiname { flex: none; padding: 8px 14px; font-size: var(--text); }
+.git h2.dateiname::first-letter { text-transform: none; }
+.konflikt { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.konflikt .ganz { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
+.konflikt .stellen { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 14px; }
+.konflikt pre { margin: 0; font: var(--text-code)/1.55 var(--schrift-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+.konflikt pre i { color: var(--leise); }
+.konflikt .rand { padding: 6px 12px; color: var(--leise); }
+.konflikt .stelle { padding: 8px; border: 1px solid var(--linie); border-radius: var(--rund-klein); }
+.konflikt .paar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.konflikt .seite { display: block; min-width: 0; padding: 6px 10px 8px; text-align: left; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); }
+.konflikt .seite:hover { background: var(--zeile-aktiv); }
+.konflikt .seite[aria-pressed='true'] { border-color: var(--akzent); background: var(--gewaehlt); }
+.konflikt .seite.nein { opacity: 0.55; }
+.konflikt .seite small { color: var(--leise); font-size: var(--text-klein); }
+.konflikt .wahl { display: flex; gap: 4px; margin-top: 6px; }
+
+.start { position: relative; }
+.start .ecke { position: absolute; top: 14px; right: 16px; color: var(--leise); }
+.start .einstellungen { flex: none; height: auto; width: min(690px, 100%); border-radius: var(--rund); background: var(--flaeche); }
+.einstellungen .stufen { flex: none; display: flex; align-items: center; font-variant-numeric: tabular-nums; }
+.einstellungen .regel small { overflow-wrap: anywhere; }
+
+.kopf .gespeichert { flex: none; display: inline-flex; align-items: center; gap: 5px; min-width: 96px; color: var(--leise); font-size: var(--text-klein); white-space: nowrap; }
+.kopf .gespeichert.gut .symbol { color: var(--akzent); stroke-width: 2.2; }
+.kopf .gespeichert.hand .symbol { fill: currentColor; }
+.kopf .gespeichert.schlecht { color: var(--fehler); font-weight: 600; }
+.kopf .gespeichert.schlecht .symbol { fill: currentColor; }
+.kopf .gespeichert i { width: 11px; height: 11px; margin: 0 1px; border: 1.5px solid var(--linie); border-top-color: var(--akzent); border-radius: 50%; animation: funke 0.9s linear infinite; }
+@media (max-width: 1000px) { .kopf .gespeichert { min-width: 0; } .kopf .gespeichert > span { display: none; } }
+.fundkarte .unten { display: flex; flex-wrap: wrap; gap: 6px; }

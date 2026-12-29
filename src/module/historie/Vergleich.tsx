@@ -62,7 +62,7 @@ export function Vergleich({ pfad, alt, neu }: { pfad: string; alt: Fassung; neu:
       {typ
         ? <div className="bilder"><Bild inhalt={alt.inhalt} typ={typ} name={alt.titel} /><Bild inhalt={neu.inhalt} typ={typ} name={neu.titel} /></div>
         : a === null || b === null
-          ? <p className="nichts">Diese Datei lässt sich nicht als Text vergleichen. Zurückholen kannst du sie trotzdem.</p>
+          ? <p className="nichts">Diese Datei lässt sich nicht als Text vergleichen.</p>
           : <Text pfad={pfad} alt={a} neu={b} breit={breit} />}
     </div>
   )

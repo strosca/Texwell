@@ -3,7 +3,7 @@ import { StateEffect, StateField, type Extension } from '@codemirror/state'
 import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view'
 import { melden } from '../../gemeinsam/meldung'
 import { dokument } from '../editor/dokumente'
-import { regelAbschalten, textGeaendert, vorschlaege, wortMerken } from './sprache'
+import { regelAbschalten, stelleIgnorieren, textGeaendert, vorschlaege, wortMerken } from './sprache'
 import { istRechtschreibung } from './text'
 import { fundBei, fundfeld, type Fund } from './unterstreichen'
 
@@ -26,9 +26,14 @@ function karte(view: EditorView, f: Fund, datei: () => string): Tooltip {
       dom.setAttribute('aria-label', 'Vorschläge')
       const wahl = Object.assign(document.createElement('div'), { className: 'wahl', textContent: 'Sucht Vorschläge …' })
       const wort = view.state.sliceDoc(f.von, f.bis)
-      const unten = istRechtschreibung(f.regel)
+      const unten = Object.assign(document.createElement('div'), { className: 'unten' })
+      const text = view.state.doc.toString()
+      const dauerhaft = istRechtschreibung(f.regel)
         ? knopf('Zum Wörterbuch hinzufügen', 'zweit', () => { weg(); void wortMerken(wort).catch(melden) })
         : knopf('Diese Regel abschalten', 'zweit', () => { weg(); void regelAbschalten(f.regel, f.meldung).catch(melden) })
+      const nurHier = knopf('Hier ignorieren', 'zweit', () => { weg(); void stelleIgnorieren(text, f).catch(melden) })
+      nurHier.title = 'Nur diese eine Stelle nicht mehr melden'
+      unten.append(nurHier, dauerhaft)
       dom.append(Object.assign(document.createElement('p'), { textContent: f.meldung }), wahl, unten)
       dom.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); weg() } }
       const d = dokument(datei())

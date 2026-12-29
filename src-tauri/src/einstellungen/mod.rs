@@ -35,6 +35,16 @@ pub struct Spracheinstellungen {
     streng: bool,
     woerterbuch: Vec<String>,
     regeln: Vec<Regel>,
+    ignoriert: Vec<Ignoriert>,
+}
+
+/// Eine einzelne Stelle, die nicht mehr gemeldet wird. Die Wörter daneben unterscheiden sie von anderen.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct Ignoriert {
+    regel: String,
+    stelle: String,
+    davor: String,
+    danach: String,
 }
 
 /// Eine abgeschaltete Regel, mit der Erklärung vom Fund, damit man sie wiedererkennt.
@@ -46,7 +56,7 @@ pub struct Regel {
 
 impl Default for Spracheinstellungen {
     fn default() -> Self {
-        Self { an: true, streng: false, woerterbuch: Vec::new(), regeln: Vec::new() }
+        Self { an: true, streng: false, woerterbuch: Vec::new(), regeln: Vec::new(), ignoriert: Vec::new() }
     }
 }
 
@@ -65,11 +75,13 @@ pub struct Projekteinstellungen {
     claude: bool,
     /// Etwa `de-DE`. Leer heißt: aus `babel` erkennen. `aus` heißt: hier nicht prüfen.
     sprache: Option<String>,
+    /// Aufgeklappte Ordner im Dateibaum. Am Anfang sind alle zu.
+    ordner: Vec<String>,
 }
 
 impl Default for Projekteinstellungen {
     fn default() -> Self {
-        Self { haupt: None, engine: None, auto: true, shell_escape: false, merken: true, claude: false, sprache: None }
+        Self { haupt: None, engine: None, auto: true, shell_escape: false, merken: true, claude: false, sprache: None, ordner: Vec::new() }
     }
 }
 

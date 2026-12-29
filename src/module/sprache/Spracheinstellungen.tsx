@@ -50,6 +50,10 @@ export function Spracheinstellungen() {
       <div className="woerter">
         {e.woerterbuch.map((w) => <button key={w} className="wort" title={`„${w}“ entfernen`} aria-label={`${w} entfernen`} onClick={() => setzen({ woerterbuch: e.woerterbuch.filter((x) => x !== w) })}>{w}<Symbol name="zu" groesse={10} /></button>)}
       </div>
+      {e.ignoriert.length > 0 && <h3>Ignorierte Stellen</h3>}
+      {e.ignoriert.map((s, i) => (
+        <div key={i} className="regel"><span>{s.davor} <b>{s.stelle}</b> {s.danach}</span><button className="knopf zweit" onClick={() => setzen({ ignoriert: e.ignoriert.filter((x) => x !== s) })}>Wieder melden</button></div>
+      ))}
       {e.regeln.length > 0 && <h3>Abgeschaltete Regeln</h3>}
       {e.regeln.map((r) => (
         <div key={r.id} className="regel"><span>{r.text}<small>{r.id}</small></span><button className="knopf zweit" onClick={() => setzen({ regeln: e.regeln.filter((x) => x.id !== r.id) })}>Einschalten</button></div>

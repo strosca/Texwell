@@ -11,12 +11,23 @@ import { ansichtUmbenannt } from '../vorschau/ansichten'
 import { auchText, schneidbar, vorschauArt } from '../vorschau/art'
 import { bearbeiten, neueZeichnung, zeichnungAnlegen } from '../zeichnen/zeichnen'
 import { Suchfeld, Suchtreffer, useSuche } from '../suche/Suche'
-import { baumLaden, projekteinstellungen, useProjekt } from '../projekt/projekt'
+import { baumLaden, projekteinstellungen, projekteinstellungenMerken, useProjekt } from '../projekt/projekt'
 
 const ZUG = 'application/x-texwell-pfad'
 const ordnerVon = (pfad: string) => pfad.slice(0, Math.max(0, pfad.lastIndexOf('/')))
 const verbinden = (ordner: string, name: string) => (ordner ? `${ordner}/${name}` : name)
 const projektPfad = () => useProjekt.getState().projekt!.pfad
+
+/** Welche Ordner offen sind, bleibt pro Projekt gemerkt. Am Anfang sind alle zu. */
+function ordnerMerken(tun: (offen: string[]) => string[]) {
+  void projekteinstellungenMerken({ ordner: tun(projekteinstellungen().ordner) }).catch(melden)
+}
+/** Klappt einen Ordner samt allen darüber auf, damit Neues darin zu sehen ist. */
+export function ordnerZeigen(ordner: string) {
+  if (!ordner) return
+  const teile = ordner.split('/'), alle = teile.map((_, i) => teile.slice(0, i + 1).join('/'))
+  if (alle.some((p) => !projekteinstellungen().ordner.includes(p))) ordnerMerken((o) => [...new Set([...o, ...alle])])
+}
 
 function neu(art: 'datei' | 'ordner', ordner: string) {
   fragen({
@@ -30,6 +41,7 @@ function neu(art: 'datei' | 'ordner', ordner: string) {
       if (art === 'datei') await rust.dateiAnlegen(projektPfad(), pfad)
       else await rust.ordnerAnlegen(projektPfad(), pfad)
       await baumLaden()
+      ordnerZeigen(ordnerVon(pfad))
       if (art === 'datei') dateiOeffnen(pfad)
     },
   })
@@ -41,6 +53,8 @@ async function verschieben(von: string, nach: string) {
   await rust.umbenennen(projektPfad(), von, nach)
   ansichtUmbenannt(von, nach)
   dateienUmbenannt(von, nach)
+  ordnerMerken((o) => o.map((p) => (p === von || p.startsWith(`${von}/`) ? nach + p.slice(von.length) : p)))
+  ordnerZeigen(ordnerVon(nach))
   const { haupt } = projekteinstellungen()
   if (haupt && (haupt === von || haupt.startsWith(`${von}/`))) await projektEinstellen({ haupt: nach + haupt.slice(von.length) })
   await baumLaden()
@@ -86,7 +100,8 @@ export function Dateibaum() {
   const baum = useProjekt((s) => s.baum)
   const aktiv = useDokumente((s) => s.aktiv)
   const sucht = useSuche((s) => !!s.wort)
-  const [zu, setZu] = useState<ReadonlySet<string>>(new Set())
+  useProjekt((s) => s.einstellungen.projekte)
+  const auf = new Set(projekteinstellungen().ordner)
   const [ziel, setZiel] = useState<string | null>(null)
   const [menue, setMenue] = useState<Menue | null>(null)
 
@@ -104,7 +119,7 @@ export function Dateibaum() {
     }
   }, [menue])
 
-  const klappen = (pfad: string) => setZu((s) => { const n = new Set(s); if (!n.delete(pfad)) n.add(pfad); return n })
+  const klappen = (pfad: string) => ordnerMerken((o) => (o.includes(pfad) ? o.filter((p) => p !== pfad) : [...o, pfad]))
   const ablegen = (ordner: string) => ({
     onDragOver: (e: DragEvent) => {
       if (!e.dataTransfer.types.includes(ZUG)) return
@@ -134,14 +149,14 @@ export function Dateibaum() {
     else if (e.key === 'Delete') loeschen(eintrag)
     else if (e.key === 'ArrowDown') zeilen[nr + 1]?.focus()
     else if (e.key === 'ArrowUp') zeilen[nr - 1]?.focus()
-    else if (eintrag.kinder && (e.key === 'ArrowLeft') !== zu.has(eintrag.pfad) && /Arrow(Left|Right)/.test(e.key)) klappen(eintrag.pfad)
+    else if (eintrag.kinder && (e.key === 'ArrowLeft') === auf.has(eintrag.pfad) && /Arrow(Left|Right)/.test(e.key)) klappen(eintrag.pfad)
     else return
     e.preventDefault()
   }
 
   const zeilen = (liste: Eintrag[], tiefe: number) =>
     liste.map((e) => {
-      const offen = e.kinder && !zu.has(e.pfad)
+      const offen = e.kinder && auf.has(e.pfad)
       return (
         <div key={e.pfad}>
           <div className="zeilenhalter">

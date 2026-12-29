@@ -122,7 +122,7 @@ export class Ansicht {
       huelle.addEventListener('wheel', (e) => {
         if (!e.ctrlKey) return
         e.preventDefault()
-        this.zoomen(e.deltaY < 0 ? 1.1 : 1 / 1.1)
+        this.zoomen(e.deltaY < 0 ? 1.1 : 1 / 1.1, e)
       }, { passive: false })
       this.melden()
     } catch (e) {
@@ -149,11 +149,30 @@ export class Ansicht {
     this.rueck.stand({ seite: v?.currentPageNumber ?? 0, seiten: v?.pagesCount ?? 0, prozent: v ? Math.round(v.currentScale * 100) : 100 })
   }
 
-  zoomen(faktor: number) {
-    const v = this.blatt?.viewer
-    if (!v) return
+  /** Mit `maus` bleibt die Stelle unter dem Zeiger, wo sie ist. */
+  zoomen(faktor: number, maus?: { clientX: number; clientY: number }) {
+    if (!this.blatt) return
+    const { viewer: v, huelle } = this.blatt
+    const halten = maus && this.stelleHalten(huelle, maus)
     this.zoom = String(Math.min(6, Math.max(0.2, v.currentScale * faktor)))
     v.currentScaleValue = this.zoom
+    halten?.()
+  }
+
+  /** Merkt sich die Stelle auf dem Blatt. Der Abstand zwischen den Seiten wächst nicht mit, deshalb zählt die einzelne Seite. */
+  private stelleHalten(huelle: HTMLElement, { clientX, clientY }: { clientX: number; clientY: number }) {
+    let seite: HTMLElement | null = null, naechste = Infinity
+    for (const s of huelle.querySelectorAll<HTMLElement>('.page')) {
+      const r = s.getBoundingClientRect(), weit = Math.max(r.top - clientY, clientY - r.bottom, 0)
+      if (weit < naechste) { naechste = weit; seite = s }
+    }
+    if (!seite) return
+    const r = seite.getBoundingClientRect(), x = (clientX - r.left) / r.width, y = (clientY - r.top) / r.height
+    return () => {
+      const n = seite.getBoundingClientRect()
+      huelle.scrollLeft += n.left + x * n.width - clientX
+      huelle.scrollTop += n.top + y * n.height - clientY
+    }
   }
 
   breite() {

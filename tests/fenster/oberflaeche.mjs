@@ -23,10 +23,11 @@ await pruefen(async () => {
     await zeile('Eindringtiefe').click()
     await seite.keyboard.type('X')
     await seite.locator('.dv-active-tab .punkt').waitFor()
+    await seite.locator('.kopf .gespeichert.laeuft').waitFor()
   })
   await schritt('Autosave', async () => {
     await seite.waitForFunction(() => window.dateien['kapitel/03-theorie.tex'].includes('X\\section{Eindringtiefe}'), null, { timeout: 3000 })
-    await seite.getByText('gespeichert', { exact: false }).first().waitFor()
+    await seite.locator('.kopf .gespeichert.gut', { hasText: 'Gespeichert' }).waitFor()
   })
   await schritt('Strg+S speichert sofort', async () => {
     await seite.keyboard.type('Y')
@@ -46,6 +47,20 @@ await pruefen(async () => {
     await seite.waitForTimeout(500)
     assert.equal(await seite.evaluate(() => window.laeufe.length), laeufe.length)
     assert(laeufe.length <= 3, `${laeufe.length} Läufe`)
+  })
+  await schritt('Strg+Mausrad vergrößert dort, wo die Maus steht', async () => {
+    const vorher = await seite1.boundingBox(), h = await seite.locator('.pdf-huelle').boundingBox()
+    const x = h.x + h.width * 0.7, y = h.y + h.height * 0.6
+    const auf = (b) => [(x - b.x) / b.width, (y - b.y) / b.height]
+    await seite.mouse.move(x, y)
+    await seite.keyboard.down('Control')
+    for (let i = 0; i < 6; i++) await seite.mouse.wheel(0, -100)
+    await seite.waitForFunction((b) => document.querySelector('.pdf-huelle .page').getBoundingClientRect().width > b * 1.5, vorher.width)
+    const gross = await seite1.boundingBox()
+    auf(vorher).forEach((v, i) => assert(Math.abs(v - auf(gross)[i]) < 0.01, JSON.stringify([auf(vorher), auf(gross)])))
+    for (let i = 0; i < 6; i++) await seite.mouse.wheel(0, 100)
+    await seite.keyboard.up('Control')
+    await seite.waitForFunction((b) => Math.abs(document.querySelector('.pdf-huelle .page').getBoundingClientRect().width - b) < 2, vorher.width)
   })
   await schritt('Zoom und Scrollposition überleben ein neues PDF', async () => {
     await seite.getByLabel('Größer').click()
@@ -252,6 +267,31 @@ await pruefen(async () => {
     await seite.evaluate((t) => window.vonAussen('kapitel/03-theorie.tex', t), alt)
     await seite.locator('.cm-content:visible').click()
   })
+  await schritt('Strg+Alt+F formatiert die Datei, ein Fehler führt zur Zeile', async () => {
+    await zeile('03-theorie.tex').click()
+    const inhalt = seite.locator('.cm-content:visible').first(), T = 'kapitel/03-theorie.tex'
+    await inhalt.click()
+    const alt = await datei(T)
+    await seite.keyboard.press('Control+Home')
+    await seite.keyboard.insertText('\\begin{itemize} \\item eins \\item zwei \\end{itemize}\n')
+    await seite.keyboard.press('Control+Alt+f')
+    await seite.waitForFunction((p) => window.dateien[p].startsWith('\\begin{itemize}\n  \\item eins\n  \\item zwei\n\\end{itemize}\n'), T)
+    await bild('formatiert')
+    await seite.keyboard.press('Control+z')
+    await seite.waitForFunction((p) => window.dateien[p].startsWith('\\begin{itemize} \\item eins'), T)
+    await seite.keyboard.press('Control+z')
+    await seite.waitForFunction(([p, t]) => window.dateien[p] === t, [T, alt])
+    await seite.keyboard.press('Control+End')
+    await seite.keyboard.insertText('\n\\begin{center}\n')
+    await seite.keyboard.press('Control+Home')
+    await seite.keyboard.press('Control+Alt+f')
+    await seite.getByText('wird nicht geschlossen').first().waitFor()
+    await seite.locator('.cm-activeLine:visible', { hasText: 'begin{center}' }).waitFor()
+    // Der Hinweis soll späteren Schritten nicht im Weg liegen.
+    await seite.locator('.meldung').click()
+    await seite.keyboard.press('Control+z')
+    await seite.waitForFunction(([p, t]) => window.dateien[p] === t, [T, alt])
+  })
   await schritt('Suche im PDF markiert und springt', async () => {
     const [kopf, titel] = [await kasten(seite.getByLabel('Seite', { exact: true })), await kasten(reiter('PDF'))]
     assert(Math.abs(kopf.y + kopf.height / 2 - titel.y - titel.height / 2) < 4 && kopf.x > titel.x, 'Leiste in der Zeile des Reiters')
@@ -388,6 +428,15 @@ await pruefen(async () => {
     await reiter('Größe ü.tex').waitFor()
     assert.equal(await datei('main.tex'), undefined)
     assert.equal(await seite.locator('dialog').count(), 0)
+  })
+  await schritt('Zugeklappte Ordner bleiben zu', async () => {
+    const offen = () => seite.evaluate(() => Object.values(JSON.parse(sessionStorage.einst).projekte)[0].ordner)
+    await zeile('kapitel').click()
+    await zeile('03-theorie.tex').waitFor({ state: 'detached' })
+    await seite.waitForFunction(() => !JSON.parse(sessionStorage.einst).projekte[Object.keys(JSON.parse(sessionStorage.einst).projekte)[0]].ordner.includes('kapitel'))
+    assert.deepEqual(await offen(), ['bilder', 'daten'])
+    await zeile('kapitel').click()
+    await zeile('03-theorie.tex').waitFor()
   })
   await schritt('Datei in Ordner ziehen', async () => {
     await zeile('literatur.bib').dragTo(zeile('kapitel'))

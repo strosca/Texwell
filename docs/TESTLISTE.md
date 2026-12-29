@@ -1,5 +1,18 @@
 # Testliste
 
+## Git, ZIP und Formatieren
+
+- [ ] Oben „Git“, „Git einrichten“, eine Nachricht schreiben, „Commit“. „Auf GitHub anlegen …“ öffnet den Browser. Die Adresse eintragen, dann „Push“. **Klappt die Anmeldung bei GitHub?** Das konnte nur gegen ein lokales Repository geprüft werden.
+- [ ] Auf GitHub eine Datei ändern, in Texwell „Pull“: Die Änderung ist da.
+- [ ] Dieselbe Zeile auf GitHub und in Texwell ändern, Commit, dann „Pull“: Texwell zeigt beide Fassungen zur Wahl.
+- [ ] Startseite, „ZIP-Datei öffnen …“ mit einem Export aus Overleaf. Danach im Menü am Projektnamen „Als ZIP exportieren …“.
+- [ ] Strg+Alt+F in einem Kapitel: Ist es übersichtlicher, und sieht das PDF aus wie vorher? Strg+Z nimmt es zurück.
+- [ ] Ein `\end{…}` löschen, dann Strg+Alt+F: Der Cursor steht an der Stelle, unten rechts steht der Grund.
+- [ ] Ordner auf- und zuklappen, Texwell neu starten: Es ist noch so.
+- [ ] Neben dem Projektnamen: beim Tippen ein Kreis, kurz danach der Haken.
+- [ ] Strg+Mausrad im PDF: Die Stelle unter der Maus bleibt, wo sie ist.
+- [ ] Neue Fassung über die alte installieren: Projekte und Einstellungen sind noch da.
+
 ## Claude: Sichern und Zurücksetzen
 
 - [ ] Claude etwas ändern lassen: Vor der Änderung steht im Chat, dass der Stand gesichert wurde. Ein Klick darauf öffnet die Historie.
@@ -17,6 +30,7 @@
 - [ ] Danach dreht sich dort ein Kreis, beim ersten Mal rund 20 Sekunden. Dann steht die Zahl der Funde oder ein grüner Haken da.
 - [ ] Auf ein unterstrichenes Wort klicken: Stimmen Erklärung und Vorschläge? Einen Vorschlag anklicken, Strg+Z holt das alte Wort zurück.
 - [ ] Ein Wort beim Tippen falsch schreiben: Ist es kurz danach unterstrichen?
+- [ ] Auf einen falschen Fund klicken, „Hier ignorieren“: Er ist weg, dieselbe Regel meldet andere Stellen weiter.
 - [ ] Unten in der Leiste eine andere Sprache wählen.
 - [ ] Fachwörter mit Rechtsklick und „Zum Wörterbuch hinzufügen“ aufnehmen. In einem anderen Projekt sind sie auch bekannt.
 - [ ] Unten auf die Funde klicken, in der Liste zu einer Stelle springen. Sind alle Funde behoben, klappt die Liste von selbst zu.
@@ -93,7 +107,7 @@ Am besten mit der Kopie eines echten Projekts. Texwell legt darin einen Ordner `
 Am besten mit einer Kopie eines echten Projekts, gern in OneDrive.
 
 - [ ] Texwell installieren und starten. Windows warnt vor einem unbekannten Herausgeber, weil die App nicht signiert ist: „Weitere Informationen“, dann „Trotzdem ausführen“.
-- [ ] Ordner öffnen, ein paar Dateien anklicken, schreiben. Nach einer Sekunde steht unten rechts „Gespeichert“.
+- [ ] Ordner öffnen, ein paar Dateien anklicken, schreiben. Nach einer Sekunde steht oben neben dem Projektnamen „Gespeichert“.
 - [ ] Einen Datei-Reiter an den rechten oder unteren Rand eines Slots ziehen: Der Slot teilt sich.
 - [ ] Einen Reiter in die Mitte eines anderen Slots ziehen: Beide liegen zusammen.
 - [ ] Trenner ziehen, Texwell schließen und neu starten: Die Anordnung ist noch da.

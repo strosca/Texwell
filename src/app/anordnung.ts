@@ -9,7 +9,7 @@ import { useProjekt } from '../module/projekt/projekt'
 export const BEREICHE = { dateien: 'Dateien', gliederung: 'Gliederung', pdf: 'PDF' } as const
 export type Bereich = keyof typeof BEREICHE
 /** Reiter, die nur bei Bedarf da sind und sich schließen lassen. */
-export const WERKZEUGE = { einstellungen: 'Einstellungen', historie: 'Historie' } as const
+export const WERKZEUGE = { einstellungen: 'Einstellungen', historie: 'Historie', git: 'Git' } as const
 export type Werkzeug = keyof typeof WERKZEUGE
 const LEER = 'leer'
 

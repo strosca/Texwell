@@ -104,7 +104,7 @@ await pruefen(async () => {
     await seite.waitForTimeout(1500)
     assert.equal(await datei(PFAD), vorher, 'nicht von selbst')
     await seite.waitForFunction((p) => p in window.entwuerfe, PFAD)
-    await seite.locator('.status').getByText('Änderungen nicht gespeichert').waitFor()
+    await seite.locator('.kopf .gespeichert.hand', { hasText: 'Nicht gespeichert' }).waitFor()
     await bild('ungespeichert')
     await seite.keyboard.press('Control+z')
     await punkt.waitFor({ state: 'detached' })

@@ -35,13 +35,24 @@ function dateien(muster: RegExp, ohneEndung: boolean): Completion[] {
   })
 }
 
-type Fall = [RegExp, (c: CompletionContext) => Completion[] | Promise<Completion[]>]
+type Eintraege = (Completion & { suche?: string })[]
+/** Mit `true` sucht Texwell selbst: Jedes getippte Wort muss irgendwo in `suche` stehen. */
+type Fall = [RegExp, (c: CompletionContext) => Eintraege | Promise<Eintraege>, boolean?]
+const vereinfacht = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').toLowerCase()
+export function passende<T extends { label: string; suche?: string }>(liste: T[], getippt: string): T[] {
+  const worte = vereinfacht(getippt).split(/\s+/).filter(Boolean)
+  const treffer = liste.filter((q) => { const t = vereinfacht(q.suche ?? q.label); return worte.every((w) => t.includes(w)) })
+  // Wer das Kürzel tippt, will es oben sehen.
+  const vorn = (q: T) => (worte[0] && vereinfacht(q.label).startsWith(worte[0]) ? 0 : 1)
+  return treffer.sort((a, b) => vorn(a) - vorn(b))
+}
 const nurNamen = (namen: string[], type: string): Completion[] => namen.map((label) => ({ label, type }))
 const FAELLE: Fall[] = [
   [/\\(?:[a-zA-Z]*cite[a-zA-Z]*)\*?\s*(?:\[[^\]]*\]\s*){0,2}\{[^}]*$/, async () =>
     quellen(await texte()).map((q) => ({
       label: q.schluessel, type: 'constant', detail: [q.autor.split(/ and /i)[0].split(',')[0], q.jahr].filter(Boolean).join(' '), info: q.titel || undefined,
-    }))],
+      suche: `${q.schluessel} ${q.autor} ${q.titel} ${q.jahr}`,
+    })), true],
   [/\\(?:[a-zA-Z]*ref|hyperref\s*\[[^\]]*\]|crefrange)\*?\s*\{[^}]*$/, async () => {
     const einmal = new Map(labels(await texte()).map((l) => [l.name, l.pfad]))
     return [...einmal].map(([label, pfad]) => ({ label, type: 'variable', detail: pfad.split('/').pop() }))
@@ -81,11 +92,15 @@ export async function vorschlaege(c: CompletionContext): Promise<CompletionResul
     }
   }
 
-  for (const [muster, holen] of FAELLE) {
+  for (const [muster, holen, selbst] of FAELLE) {
     const treffer = muster.exec(davor)
     if (!treffer) continue
     const wort = /[^{,]*$/.exec(davor)![0].trimStart()
     const options = await holen(c)
+    if (selbst) {
+      const treffer = passende(options, wort)
+      return c.aborted || !treffer.length ? null : { from: c.pos - wort.length, options: treffer, filter: false }
+    }
     return c.aborted ? null : { from: c.pos - wort.length, options, validFor: /^[^{},]*$/ }
   }
   const befehl = /\\[a-zA-Z]*\*?$/.exec(davor)

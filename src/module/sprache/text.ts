@@ -1,5 +1,7 @@
 // Was geprüft wird und welche Funde falsch sind. Reine Funktionen, ohne Oberfläche.
+import type { Ignoriert } from '../../gemeinsam/rust'
 import { ohneKommentare } from '../projekt/index'
+import { fachwort, inListe } from './fachwoerter'
 
 export const SPRACHEN = { 'de-DE': 'Deutsch', 'de-AT': 'Deutsch (Österreich)', 'de-CH': 'Deutsch (Schweiz)', 'en-US': 'Englisch (USA)', 'en-GB': 'Englisch (Großbritannien)' }
 export type Sprache = keyof typeof SPRACHEN
@@ -57,23 +59,55 @@ export const LATEX = {
 }
 
 /** Geschmacksfragen. Texwell meldet sie nur, wenn „Auch Stil prüfen“ an ist. */
-const STIL = new Set(['Z_ANSTATT_T', 'F_ANSTATT_PH', 'EMPFOHLENE_GETRENNTSCHREIBUNG', 'GERMAN_WORD_REPEAT_BEGINNING_RULE', 'ENGLISH_WORD_REPEAT_BEGINNING_RULE', 'EINIGES', 'SEHR_SEHR_GUT'])
+const STIL = new Set(['Z_ANSTATT_T', 'F_ANSTATT_PH', 'EMPFOHLENE_GETRENNTSCHREIBUNG', 'GERMAN_WORD_REPEAT_BEGINNING_RULE', 'ENGLISH_WORD_REPEAT_BEGINNING_RULE', 'EINIGES', 'SEHR_SEHR_GUT', 'DE_DU_UPPER_LOWER'])
 
 export const istRechtschreibung = (regel: string) => /SPELLER|MORFOLOGIK|HUNSPELL/.test(regel)
 
 /** Verwirft Funde, die nur entstehen, weil LTeX+ Formeln und Befehle nicht sieht. */
 export function stimmt(text: string, von: number, bis: number, regel: string, streng: boolean): boolean {
   if (!streng && STIL.has(regel)) return false
+  // Mehrere Leerzeichen macht LaTeX ohnehin zu einem.
+  if (regel === 'WHITESPACE_RULE') return false
   const stelle = text.slice(von, bis), davor = text.slice(Math.max(0, von - 200), von)
   if (istRechtschreibung(regel)) {
+    // Ein Befehl mittendrin: LTeX+ hat ihn für einen Teil des Wortes gehalten.
+    if (/[\\{}$]/.test(stelle)) return false
+    // Abkürzungen wie „RK4“ und Namen wie „TikZ“. „DIe“ bleibt ein Fehler.
+    if (/^\p{Lu}{2,}s?$/u.test(stelle) || /\p{Ll}\p{Lu}/u.test(stelle)) return false
+    if (fachwort(stelle)) return false
     // Tiefgestelltes wie `T_\text{hom}` und Anhängsel wie `$n$-te`.
     return !/[_^]\s*\{?\s*\\(text|mathrm|textrm|textnormal)\s*\{[^{}]*$/.test(davor) && !/\$-?$/.test(davor)
   }
   if (/[\\{}$]/.test(stelle)) return false
+  // Am Anfang von `\subtitle{…}` beginnt etwas Neues, auch wenn LTeX+ den Befehl nicht kennt.
+  if (regel === 'DE_CASE' && /\{\s*$/.test(davor)) return false
   // Nach einer Formel oder Umgebung geht der Satz klein weiter.
   if (/^(DE_CASE|UPPERCASE_SENTENCE_START)$/.test(regel)) return !/(\\[a-zA-Z@]+\*?|\\\\|[}\]$]|\\\))\s*$/.test(davor)
   return true
 }
 
-/** Am Satzanfang steht ein Wort groß, im Wörterbuch vielleicht klein. */
-export const imWoerterbuch = (wort: string, buch: Set<string>) => buch.has(wort) || buch.has(wort[0]?.toLowerCase() + wort.slice(1))
+/** Auch gebeugt: Wer „rücktreibend“ einträgt, meint „rücktreibender“ mit. Am Satzanfang darf Kleines groß sein. */
+export const imWoerterbuch = (wort: string, buch: ReadonlySet<string>) => inListe(wort, buch)
+
+const VORSILBE = /^(nicht|rück|quasi|pseudo|anti|mikro|makro|nano|multi|semi|super|sub|inter|selbst)(\p{Ll}{5,})$/iu
+/**
+ * Zusammengesetztes wie „Menger-Schwamm“ oder „nichtperiodisch“ ist richtig, wenn alle Teile es sind.
+ * Nennt die Teile, nach denen man LTeX+ einzeln fragen muss. `null`: Das Wort lässt sich nicht zerlegen.
+ */
+export function wortteile(wort: string, buch: ReadonlySet<string>): string[] | null {
+  const vor = VORSILBE.exec(wort)
+  const teile = wort.includes('-') ? wort.split('-').filter(Boolean) : vor ? [/^\p{Lu}/u.test(wort) ? vor[2][0].toUpperCase() + vor[2].slice(1) : vor[2]] : []
+  if (!teile.length || (!vor && teile.length < 2)) return null
+  return teile.filter((t) => !/^(\p{L}|\d+|\p{Lu}+)$/u.test(t) && !fachwort(t) && !imWoerterbuch(t, buch))
+}
+
+/** Beschreibt eine einzelne Stelle so, dass sie auch nach Änderungen anderswo wiederzuerkennen ist. */
+export function umfeld(text: string, von: number, bis: number, regel: string): Ignoriert {
+  const wort = (t: RegExpExecArray | null) => t?.[0] ?? ''
+  return {
+    regel, stelle: text.slice(von, bis).replace(/\s+/g, ' '),
+    davor: wort(/[\p{L}\d]+(?=[^\p{L}\d]*$)/u.exec(text.slice(Math.max(0, von - 80), von))),
+    danach: wort(/[\p{L}\d]+/u.exec(text.slice(bis, bis + 80))),
+  }
+}
+export const gleicheStelle = (a: Ignoriert, b: Ignoriert) => a.regel === b.regel && a.stelle === b.stelle && a.davor === b.davor && a.danach === b.danach

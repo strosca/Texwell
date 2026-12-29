@@ -79,6 +79,16 @@ export async function kompilieren({ neu = false, vonHand = true } = {}) {
   }
 }
 
+/** Wartet, bis das PDF zu den Dateien passt. `false`, wenn es dabei Fehler gab und das letzte gute bleibt. */
+export async function pdfAktuell(): Promise<boolean> {
+  const projekt = projektPfad()
+  if (!projekt || !jetzt().tex) return true
+  const stand = await rust.fingerabdruck(projekt)
+  if (stand !== letzterStand || (!jetzt().laeuft && !jetzt().resultat)) void kompilieren()
+  if (jetzt().laeuft) await new Promise<void>((ok) => { const ab = useKompilieren.subscribe((s) => { if (!s.laeuft) { ab(); ok() } }) })
+  return jetzt().resultat?.art === 'gut' && !jetzt().fehler
+}
+
 export function abbrechen() {
   lauf++
   setzen({ laeuft: false })

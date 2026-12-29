@@ -45,16 +45,6 @@ function Kompilierstand() {
   )
 }
 
-function Speicherstand() {
-  const offen = useDokumente((s) => s.offen)
-  const um = useDokumente((s) => s.gespeichertUm)
-  const zustaende = Object.values(offen).map((o) => o.zustand)
-  if (zustaende.some((z) => z !== 'sauber' && z !== 'offen')) return <span className="teil schlecht">Nicht alles gespeichert</span>
-  if (Object.values(offen).some((o) => o.manuell && o.zustand === 'offen')) return <span className="teil" title="Beim Zeichnen und Zuschneiden speicherst du selbst, mit Strg+S oder „Speichern“">Änderungen nicht gespeichert</span>
-  if (zustaende.includes('offen')) return <span className="teil">Speichert …</span>
-  return um && <span className="teil">Gespeichert {um.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span>
-}
-
 const NICHTS = { woerter: 0, punkte: [] as Punkt[] }
 /** Umfang und Überschriften des ganzen Dokuments. */
 function useDokument() {
@@ -106,7 +96,6 @@ export function Statusleiste() {
       {cursor.pfad === aktiv && dokument(aktiv) && <span className="teil">{cursor.markiert ? `${cursor.markiert} Zeichen markiert` : `Zeile ${cursor.zeile}, Spalte ${cursor.spalte}`}</span>}
       {haupt && zahl > 0 && <span className="teil" title="Wörter im ganzen Dokument, ungefähr: ohne Befehle, Formeln, Kommentare und Literatur">≈ {zahl.toLocaleString('de-DE')} Wörter</span>}
       {haupt && <button className="teil" title="Hauptdatei und Engine, ändern in den Einstellungen" onClick={() => werkzeugOeffnen('einstellungen')}>{haupt.split('/').pop()} · {ENGINES[engine]}</button>}
-      <Speicherstand />
     </footer>
   )
 }

@@ -2,6 +2,21 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Meilenstein 6 und 7, Git und Feinschliff (29.12.2026)
+
+- **Zotero entfällt vorerst**, der Nutzer verwendet es nicht. `\cite{` sucht stattdessen in den `.bib`-Dateien des Projekts.
+- **Texwell ruft das installierte Git auf**, ohne neue Abhängigkeit. Anmelden übernimmt der Git Credential Manager, Texwell sieht keine Zugangsdaten. Adressen mit Passwort darin lehnt es ab.
+- **Das aktuelle PDF kommt mit in den Commit**, Wunsch des Nutzers. Es liegt als `main.pdf` neben der Hauptdatei. Git behält jede Fassung in der Geschichte, bei einem großen Projekt also rund 7 MB pro Commit. Deshalb lässt es sich abwählen. Liegt dort schon ein PDF, das nicht von Texwell stammt, fragt es vorher.
+- **Pull führt zusammen, statt die Geschichte umzuschreiben.** Vorher entsteht ein Stand in der Historie. Bei Konflikten wählt der Nutzer Stelle für Stelle oder nimmt den Pull zurück.
+- **Kein pauschales `*.log` in der `.gitignore`**, es könnten Messdaten sein.
+- **Restrisiko:** Die `.git/config` eines fremden Ordners kann Programme eintragen, die Git startet. Aus ZIP-Dateien packt Texwell `.git` nicht aus.
+- **Formatieren mit Strg+Alt+F**, Wunsch des Nutzers. Eigene Lösung statt `latexindent`: Sie wirkt sofort im Editor mit Rückgängig und Cursor an seinem Platz, geht ohne TeX Live und stellt sicher, dass sich nur Leerraum ändert. Fehlt eine Klammer oder ein `\end`, formatiert Texwell nicht, sondern springt zur Stelle. Geprüft an vier Projekten, darunter das große des Nutzers: Der Text im PDF war vorher und nachher gleich.
+- **Von Hand eingerückte Fortsetzungen in Formeln und Zeichnungen** bleiben eine Stufe tiefer. Sonst gingen Umbrüche verloren, die beim Lesen helfen.
+- **Fachwörter und Namen** aus Mathe, Physik und Technik kennt Texwell selbst, auch gebeugt. Bei Zusammengesetztem wie „Lyapunov-Exponent“ fragt es LTeX+ nach den einzelnen Teilen. Am Projekt des Nutzers und den Vorlagen blieb von 43 falschen Funden einer.
+- **„Hier ignorieren“ gilt für eine Stelle**, Wunsch des Nutzers. Erkannt wird sie an Regel, Wortlaut und den Wörtern daneben. So bleibt sie ignoriert, wenn sich anderswo etwas ändert. In den Einstellungen lässt es sich zurücknehmen.
+- **Das Speicherzeichen steht neben dem Projektnamen** statt in der Statusleiste, Wunsch des Nutzers.
+- **Version 0.7.0**, weil noch Verbesserungen kommen.
+
 ## Meilenstein 5, Claude (29.12.2026)
 
 - **Gesichert wird vor jeder Nachricht**, nicht erst vor der ersten Änderung. Darf Claude ohne Rückfrage ändern, käme ein Stand sonst zu spät. Hat sich nichts geändert, entsteht kein neuer. Hat der vorhandene weder Namen noch Anlass, heißt er dann „Vor Claude: …“.
@@ -150,4 +165,4 @@ Ausgeführt auf Windows-Rechnern von GitHub, Quelltext unter `versuche/`.
 
 - **Jahreswechsel bei TeX Live:** Sobald die nächste Ausgabe erscheint, auf das eingefrorene Archiv des installierten Jahres umstellen. Ein Wechsel ist eine Neuinstallation daneben und passiert nur auf Wunsch.
 - **Claude im Vollbildmodus** (`CLAUDE_CODE_NO_FLICKER=1`) hält das Eingabefeld unten fest. `CLAUDE_CODE_ALT_SCREEN_FULL_REPAINT=1` hilft gegen Textreste unter ConPTY. Ein Terminal braucht eine Festbreitenschrift, echte Sprechblasen gehen nicht.
-- **Zotero:** Vorschlag Better BibTeX wegen fester Zitierschlüssel und Export. Endgültig vor Meilenstein 6 prüfen.
+- **Zotero:** entfällt vorerst, siehe Meilenstein 6.

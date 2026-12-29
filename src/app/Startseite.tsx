@@ -7,7 +7,8 @@ import { ordnername } from '../gemeinsam/ordnername'
 import { rust, type Vorlage } from '../gemeinsam/rust'
 import { Logo, Symbol } from '../gemeinsam/Symbol'
 import { projektOeffnen, projektVergessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
-import { importieren, vorlageLoeschen } from '../module/vorlagen/vorlagen'
+import { Allgemein } from '../module/einstellungen/Allgemein'
+import { importieren, vorlageLoeschen, zipOeffnen } from '../module/vorlagen/vorlagen'
 
 const ordnerDavor = (pfad: string) => pfad.replace(/[\\/][^\\/]+[\\/]?$/, '')
 
@@ -85,14 +86,21 @@ function Zuletzt() {
         ))}
         {!zuletzt.length && <p className="nichts">Noch kein Projekt geöffnet.</p>}
       </div>
-      <button className="knopf zweit" onClick={() => void projektWaehlen()}><Symbol name="ordner" />Ordner öffnen …</button>
+      <div className="zeile-knoepfe">
+        <button className="knopf zweit" onClick={() => void projektWaehlen()}><Symbol name="ordner" />Ordner öffnen …</button>
+        <button className="knopf zweit" title="Zum Beispiel ein Export aus Overleaf" onClick={() => void zipOeffnen().catch(melden)}><Symbol name="laden" />ZIP-Datei öffnen …</button>
+      </div>
     </section>
   )
 }
 
-export const Startseite = () => (
-  <main className="start">
-    <header><Logo groesse={40} /><h1>Texwell</h1></header>
-    <div className="spalten"><Zuletzt /><NeuesProjekt /></div>
-  </main>
-)
+export function Startseite() {
+  const [einstellen, setEinstellen] = useState(false)
+  return (
+    <main className="start">
+      <header><Logo groesse={40} /><h1>Texwell</h1></header>
+      <button className="knopf ecke" onClick={() => setEinstellen(!einstellen)}><Symbol name={einstellen ? 'zu' : 'regler'} />{einstellen ? 'Schließen' : 'Einstellungen'}</button>
+      {einstellen ? <div className="einstellungen"><Allgemein /></div> : <div className="spalten"><Zuletzt /><NeuesProjekt /></div>}
+    </main>
+  )
+}

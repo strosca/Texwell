@@ -8,6 +8,8 @@ import { allesAbgleichen, allesSichern, tasten } from '../module/editor/dokument
 import { kompilieren, kompilierenStarten, projektGeaendert } from '../module/kompilieren/kompilieren'
 import { cursorImPdf } from '../module/pdf/PdfReiter'
 import { etwasGeaendert, historieStarten } from '../module/historie/historie'
+import { formatieren } from '../module/formatieren/formatieren'
+import { gitStarten } from '../module/git/git'
 import { Funde } from '../module/sprache/Funde'
 import { spracheStarten } from '../module/sprache/sprache'
 import { rust } from '../gemeinsam/rust'
@@ -46,6 +48,12 @@ const zoomtaste = (e: KeyboardEvent) => {
 
 const taste = (e: KeyboardEvent) => {
   if (!e.ctrlKey || !useProjekt.getState().projekt) return
+  // Strg+Alt ist auf deutschen Tastaturen dasselbe wie AltGr, daher zählt die Taste statt des Zeichens.
+  if (e.altKey) {
+    if (e.code !== 'KeyF' || e.shiftKey || document.querySelector('dialog[open]')) return
+    e.preventDefault()
+    return formatieren()
+  }
   if (e.shiftKey && e.key.toLowerCase() === 'f') sucheZeigen()
   else if (!e.shiftKey && e.key.toLowerCase() === 'k') zeigen()
   else if (e.key === 'Enter' && !e.defaultPrevented) void kompilieren()
@@ -62,6 +70,7 @@ export function App() {
     kompilierenStarten()
     claudeStarten()
     historieStarten()
+    gitStarten()
     spracheStarten()
     void starten().then(zoomStarten)
     addEventListener('keydown', zoomtaste, true)

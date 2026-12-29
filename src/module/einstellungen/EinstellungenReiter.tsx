@@ -2,31 +2,15 @@ import { useEffect, useState } from 'react'
 import { fragen } from '../../gemeinsam/Frage'
 import { melden } from '../../gemeinsam/meldung'
 import type { Engine, Projekteinstellungen } from '../../gemeinsam/rust'
-import { THEMEN } from '../../theme/themen'
 import { projektEinstellen, useKompilieren, zielBestimmen } from '../kompilieren/kompilieren'
-import { projekteinstellungen, themaWaehlen, useProjekt } from '../projekt/projekt'
+import { verbieten } from '../claude/chat'
+import { projekteinstellungen, useProjekt } from '../projekt/projekt'
 import { hauptdateiRaten } from '../projekt/index'
+import { Allgemein } from './Allgemein'
 import { Spracheinstellungen } from '../sprache/Spracheinstellungen'
 import { texte } from '../projekt/texte'
 
 const ENGINES: Record<Engine, string> = { pdflatex: 'pdfLaTeX', xelatex: 'XeLaTeX', lualatex: 'LuaLaTeX' }
-
-function Themen() {
-  const thema = useProjekt((s) => s.einstellungen.thema)
-  return (
-    <div className="themen" role="radiogroup" aria-label="Theme">
-      <button role="radio" aria-checked={!thema} className="themenwahl" onClick={() => themaWaehlen(null)}>
-        <span className="probe halb"><i data-thema="hell" /><i data-thema="dunkel" /></span>Wie Windows
-      </button>
-      {THEMEN.map((t) => (
-        <button key={t.id} role="radio" aria-checked={thema === t.id} className="themenwahl" onClick={() => themaWaehlen(t.id)}>
-          <span className="probe" data-thema={t.id}><i><b className="befehl" /><b className="argument" /><b className="mathe" /><b className="text" /></i></span>
-          {t.name}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 export function EinstellungenReiter() {
   useProjekt((s) => s.einstellungen.projekte)
@@ -56,10 +40,7 @@ export function EinstellungenReiter() {
   }
   return (
     <div className="einstellungen">
-      <section>
-        <h2>Aussehen</h2>
-        <Themen />
-      </section>
+      <Allgemein />
       <section>
         <h2>Dieses Projekt</h2>
         <label>
@@ -88,6 +69,12 @@ export function EinstellungenReiter() {
           <span>Programme starten erlauben<small>„shell-escape“. Nur für Pakete wie minted nötig.</small></span>
           <input type="checkbox" checked={e.shellEscape} onChange={shell} />
         </label>
+        {e.claude && (
+          <div className="regel">
+            <span>Claude darf in diesem Projekt arbeiten<small>Danach fragt Texwell vor der nächsten Nachricht wieder.</small></span>
+            <button className="knopf zweit" onClick={() => void verbieten().catch(melden)}>Zurücknehmen</button>
+          </div>
+        )}
       </section>
       <Spracheinstellungen />
       <section>

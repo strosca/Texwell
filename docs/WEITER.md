@@ -4,17 +4,19 @@
 
 ## Wo wir stehen (29.12.2026)
 
-Meilenstein 1 bis 5 sind gebaut. Alles ab Meilenstein 2 liegt auf dem Zweig `claude/meilenstein-2`, noch nicht auf GitHub. Die automatischen Prüfungen sind auf dem PC des Nutzers bestanden, auch die echte App mit echtem TeX Live. Der Nutzer hat Meilenstein 2 ausprobiert und Nachträge gewünscht: schnelleres Kompilieren, Vorschau für Bilder und CSV, Pfade im Text, PDF herunterladen, Terminal ohne eigene Farben. Danach kamen dazu: Gliederung über eingebundene Dateien, Startseite mit Vorlagen und Arbeitsordner, Claude als Chat in einer Ebene oben rechts, Zeichnen für SVG und PDF, neue Kopfleiste, Statusleiste mit Fortschritt, Suche bei Dateien und im PDF, größeres Suchfeld im Editor. Zuletzt: drei Punkte im Dateibaum, Speichern von Hand beim Zeichnen, Größe der App mit Strg und Plus oder Minus, PDF-Leiste in der Reiterzeile, Kompilierstand und Standort unten links. Danach: Zuschneiden für PDF, PNG und JPEG, Seiten weglassen, mehrseitige PDFs direkt bearbeiten, Kopie und Export, Hinweise unten rechts. Meilenstein 3 (Historie mit Ästen, Vergleich, Ersetzen im Projekt) ist ebenfalls fertig, dazu Meilenstein 4 (Rechtschreibung und Grammatik mit LTeX+) und 5 (Claude: Stände, Vergleich, Zurücksetzen). Alles ist gebaut, aber von ihm noch nicht geprüft.
+Meilenstein 1 bis 7 sind gebaut, Zotero ausgenommen (Wunsch des Nutzers). Alles ab Meilenstein 2 liegt auf dem Zweig `claude/meilenstein-2`, noch nicht auf GitHub. Die automatischen Prüfungen sind auf dem PC des Nutzers bestanden, auch die echte App mit echtem TeX Live. Der Nutzer hat Meilenstein 2 ausprobiert und Nachträge gewünscht: schnelleres Kompilieren, Vorschau für Bilder und CSV, Pfade im Text, PDF herunterladen, Terminal ohne eigene Farben. Danach kamen dazu: Gliederung über eingebundene Dateien, Startseite mit Vorlagen und Arbeitsordner, Claude als Chat in einer Ebene oben rechts, Zeichnen für SVG und PDF, neue Kopfleiste, Statusleiste mit Fortschritt, Suche bei Dateien und im PDF, größeres Suchfeld im Editor. Zuletzt: drei Punkte im Dateibaum, Speichern von Hand beim Zeichnen, Größe der App mit Strg und Plus oder Minus, PDF-Leiste in der Reiterzeile, Kompilierstand und Standort unten links. Danach: Zuschneiden für PDF, PNG und JPEG, Seiten weglassen, mehrseitige PDFs direkt bearbeiten, Kopie und Export, Hinweise unten rechts. Meilenstein 3 (Historie mit Ästen, Vergleich, Ersetzen im Projekt) ist ebenfalls fertig, dazu Meilenstein 4 (Rechtschreibung und Grammatik mit LTeX+) und 5 (Claude: Stände, Vergleich, Zurücksetzen). Zuletzt 6 und 7: Git mit Commit, Push, Pull und Konflikten, ZIP-Import und -Export, Formatieren mit Strg+Alt+F, Einstellungen auf der Startseite, gemerkte Ordner, weniger falsche Funde, „Hier ignorieren“, Speicherzeichen oben, Zoom zur Maus im PDF. Version 0.7.0. Alles ist gebaut, aber von ihm noch nicht geprüft.
 
 ## Als Erstes
 
 1. Mit dem Nutzer docs/TESTLISTE.md durchgehen und Fehler beheben. Besonders wichtig:
    - **Blockiger Hintergrund:** Hilft das neue Standard-Theme oder „Neutral“? Wenn nicht, die Grafikbeschleunigung von WebView2 als Ursache prüfen.
    - **Claude als Chat:** Fehlt etwas, das im Terminal ging? Vorbehalte stehen in ENTSCHEIDUNGEN.md.
-2. Danach Meilenstein 6 (Zotero, `\cite`-Suche, GitHub). Dafür zuerst Better BibTeX prüfen, siehe ENTSCHEIDUNGEN.md ganz unten. Vorher ein Plan und das Okay des Nutzers.
+2. Weitere Wünsche des Nutzers umsetzen, sie sind angekündigt. Danach Version 1.0.0.
+3. Mit seinem Okay auf GitHub hochladen. Der Ablauf dort prüft auch Installieren und Starten, `tests/fenster/windows.mjs` ist für die zugeklappten Ordner angepasst, dort aber noch nicht gelaufen.
 
-## Noch offen aus Meilenstein 2
+## Noch offen
 
+- Git: Die Anmeldung bei GitHub und ein Push dorthin sind nicht ausprobiert, nur gegen ein lokales Repository.
 - Zeichnen: Es fehlen Ausrichten und Einrasten, das Bearbeiten einzelner Kurvenpunkte und mehrzeiliger Text. Nur auf Wunsch.
 - Links ins Internet im PDF sind nicht anklickbar.
 - BibTeX verträgt bei `\include` keine Leerzeichen im Pfad. Texwell erklärt das nur.

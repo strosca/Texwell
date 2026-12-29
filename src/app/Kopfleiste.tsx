@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { Logo, Symbol } from '../gemeinsam/Symbol'
 import { ordnername } from '../gemeinsam/ordnername'
 import { ClaudeKnopf } from '../module/claude/ClaudeEbene'
-import { alsVorlageSpeichern } from '../module/vorlagen/vorlagen'
+import { formatieren } from '../module/formatieren/formatieren'
+import { anzahl, useGit } from '../module/git/git'
+import { alsVorlageSpeichern, alsZipExportieren } from '../module/vorlagen/vorlagen'
 import { abbrechen, kompilieren, projektEinstellen, useKompilieren } from '../module/kompilieren/kompilieren'
 import { projekteinstellungen, projektOeffnen, projektSchliessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
 import { melden } from '../gemeinsam/meldung'
+import { useSpeicherstand } from './speicherstand'
 import { anordnungZuruecksetzen, werkzeugOeffnen } from './anordnung'
 
 function Kompilieren() {
@@ -20,6 +23,21 @@ function Kompilieren() {
       <button className="knopf auto" role="switch" aria-checked={auto} title="Nach jedem Speichern automatisch kompilieren" onClick={() => void projektEinstellen({ auto: !auto }).catch(melden)}><i />Automatisch</button>
     </>
   )
+}
+
+/** Direkt neben dem Titel: Liegt alles, was gerade zu sehen ist, auf der Platte? */
+function Gespeichert() {
+  const { art, text, hinweis } = useSpeicherstand()
+  return <span className={`gespeichert ${art}`} role="img" aria-label={text} title={hinweis}>{art === 'laeuft' ? <i /> : <Symbol name={art === 'gut' ? 'haken' : 'punktVoll'} groesse={13} />}<span>{text}</span></span>
+}
+
+function GitKnopf() {
+  const u = useGit((s) => s.u)
+  const n = anzahl(u), streit = !!u?.zusammenfuehren
+  const titel = streit ? 'Der letzte Pull ist noch nicht abgeschlossen'
+    : !u?.repository ? 'Git und GitHub'
+      : [n ? `${n} ${n === 1 ? 'Datei' : 'Dateien'} seit dem letzten Commit geändert` : 'Alles eingecheckt', u.adresse && u.voraus && `${u.voraus} ${u.voraus === 1 ? 'Commit' : 'Commits'} noch nicht auf GitHub`].filter(Boolean).join(', ')
+  return <button className="knopf" title={titel} onClick={() => werkzeugOeffnen('git')}><Symbol name="zweig" />Git{n > 0 && <span className={`marke ${streit ? 'streit' : ''}`}>{n}</span>}</button>
 }
 
 export function Kopfleiste() {
@@ -47,12 +65,15 @@ export function Kopfleiste() {
         <h1>{projekt.name}</h1>
         <Symbol name="klappe" groesse={13} />
       </button>
+      <Gespeichert />
       {menue && (
         <div className="menue" role="menu" style={{ left: 56, top: 46, maxWidth: 420 }}>
           {zuletzt.filter((p) => p !== projekt.pfad).slice(0, 6).map((p) => (
             <button key={p} role="menuitem" title={p} onClick={() => void projektOeffnen(p).catch(melden)}>{ordnername(p)} <small>{p}</small></button>
           ))}
           <button role="menuitem" onClick={() => void projektWaehlen()}>Anderen Ordner öffnen …</button>
+          <button role="menuitem" onClick={formatieren}>Datei formatieren <small>Strg+Alt+F</small></button>
+          <button role="menuitem" onClick={alsZipExportieren}>Als ZIP exportieren …</button>
           <button role="menuitem" onClick={alsVorlageSpeichern}>Als Vorlage speichern …</button>
           <button role="menuitem" onClick={anordnungZuruecksetzen}>Anordnung zurücksetzen</button>
           <button role="menuitem" onClick={() => void projektSchliessen().catch(melden)}>Zur Startseite</button>
@@ -62,6 +83,7 @@ export function Kopfleiste() {
       <span className="mitte"><Kompilieren /></span>
       <span className="rechts">
         <button className="knopf" title="Frühere Stände des Projekts" onClick={() => werkzeugOeffnen('historie')}><Symbol name="uhr" />Historie</button>
+        <GitKnopf />
         <ClaudeKnopf />
         <button className="knopf" title="Einstellungen" aria-label="Einstellungen" onClick={() => werkzeugOeffnen('einstellungen')}><Symbol name="regler" /></button>
       </span>

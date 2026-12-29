@@ -117,6 +117,13 @@ function erlaubt(dann: () => void) {
   })
 }
 
+/** Nimmt die Zustimmung für dieses Projekt zurück und beendet Claude. */
+export async function verbieten() {
+  await projekteinstellungenMerken({ claude: false })
+  setzen({ laeuft: false, bereit: false })
+  await anhalten()
+}
+
 /** Schickt eine Frage ab. `false`: noch nicht, erst muss der Nutzer zustimmen. */
 export function abschicken(text: string, anhaenge: Anhang[], danach: () => void) {
   if (/^\/(clear|new|reset)\s*$/.test(text)) return neueUnterhaltung(), danach()

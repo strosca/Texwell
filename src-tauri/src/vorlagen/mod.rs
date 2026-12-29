@@ -1,7 +1,8 @@
 //! Vorlagen: mitgelieferte, eigene und importierte. Daraus entstehen neue Projekte im Arbeitsordner.
+//! Dazu ganze Projekte als ZIP-Datei, hinein und hinaus.
 //! Eigene Vorlagen sind normale Ordner unter den App-Daten.
 
-use crate::dateien::{Ergebnis, befehle::Offen, fehler, ist_verborgen, name_pruefen};
+use crate::dateien::{Ergebnis, befehle::Offen, fehler, ist_verborgen, name_pruefen, ohne_hilfsdateien};
 use serde::Serialize;
 use std::{
     fs, io,
@@ -48,9 +49,13 @@ pub struct Vorlage {
     eigene: bool,
 }
 
+fn ballast(name: &str) -> bool {
+    ist_verborgen(name) || name == "__MACOSX" || name == ".DS_Store"
+}
+
 fn uebergehen(name: &str) -> bool {
     let klein = name.to_lowercase();
-    ist_verborgen(name) || name == "__MACOSX" || name == ".DS_Store" || HILFSDATEIEN.iter().any(|e| klein.ends_with(&format!(".{e}")))
+    ballast(name) || HILFSDATEIEN.iter().any(|e| klein.ends_with(&format!(".{e}")))
 }
 
 fn kopieren(von: &Path, nach: &Path) -> io::Result<()> {
@@ -67,7 +72,7 @@ fn kopieren(von: &Path, nach: &Path) -> io::Result<()> {
 }
 
 /// Entpackt ein ZIP. Liegt alles in einem einzigen Ordner, fällt dieser weg.
-fn entpacken(zip: &Path, nach: &Path) -> Ergebnis<()> {
+fn entpacken(zip: &Path, nach: &Path, weg: fn(&str) -> bool) -> Ergebnis<()> {
     let nicht = |e: &dyn std::fmt::Display| fehler("Die ZIP-Datei ist nicht lesbar", e);
     let mut archiv = zip::ZipArchive::new(fs::File::open(zip).map_err(|e| nicht(&e))?).map_err(|e| nicht(&e))?;
     if archiv.len() > MAX_DATEIEN {
@@ -82,7 +87,7 @@ fn entpacken(zip: &Path, nach: &Path) -> Ergebnis<()> {
         // `enclosed_name` lehnt Pfade ab, die aus dem Zielordner herausführen.
         let pfad = e.enclosed_name().ok_or("Die ZIP-Datei enthält einen ungültigen Pfad.")?;
         let teile: Vec<String> = pfad.iter().map(|t| t.to_string_lossy().into_owned()).collect();
-        if !teile.iter().any(|t| uebergehen(t)) {
+        if !teile.iter().any(|t| weg(t)) {
             name_pruefen(&teile.join("/"))?;
             dateien.push((i, teile));
         }
@@ -126,7 +131,37 @@ fn uebernehmen(quelle: &Path, ziel: &Path) -> Ergebnis<()> {
     if ziel.starts_with(quelle) {
         return Err("Eine Vorlage kann nicht in sich selbst liegen.".into());
     }
-    neuer_ordner(ziel, |b| if quelle.is_dir() { kopieren(quelle, b).map_err(|e| fehler("Kopieren fehlgeschlagen", e)) } else { entpacken(quelle, b) })
+    neuer_ordner(ziel, |b| if quelle.is_dir() { kopieren(quelle, b).map_err(|e| fehler("Kopieren fehlgeschlagen", e)) } else { entpacken(quelle, b, uebergehen) })
+}
+
+/// Packt das Projekt ohne Git, Ausgabe und Hilfsdateien. Die ZIP-Datei erscheint erst, wenn sie vollständig ist.
+fn packen(projekt: &Path, ziel: &Path) -> Ergebnis<()> {
+    if !ziel.is_absolute() || !ziel.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
+        return Err("Exportieren geht nur als ZIP-Datei.".into());
+    }
+    let nicht = |e: &dyn std::fmt::Display| fehler("Die ZIP-Datei ließ sich nicht schreiben", e);
+    let zwischen = ziel.with_file_name(format!(".~texwell-{}.zip", std::process::id()));
+    let tun = || -> Ergebnis<()> {
+        let mut z = zip::ZipWriter::new(io::BufWriter::new(fs::File::create(&zwischen).map_err(|e| nicht(&e))?));
+        for pfad in ohne_hilfsdateien(projekt)? {
+            let datei = projekt.join(&pfad);
+            // Liegt der Export im Projekt, gehört der vorige nicht in den neuen.
+            if datei == ziel {
+                continue;
+            }
+            let mut quelle = fs::File::open(&datei).map_err(|e| fehler(&format!("„{pfad}“ ist nicht lesbar"), e))?;
+            let gross = quelle.metadata().is_ok_and(|m| m.len() >= u32::MAX as u64);
+            z.start_file(&pfad, zip::write::SimpleFileOptions::default().large_file(gross)).map_err(|e| nicht(&e))?;
+            io::copy(&mut quelle, &mut z).map_err(|e| nicht(&e))?;
+        }
+        z.finish().map_err(|e| nicht(&e))?.into_inner().map_err(|e| nicht(&e))?.sync_all().map_err(|e| nicht(&e))?;
+        fs::rename(&zwischen, ziel).map_err(|e| nicht(&e))
+    };
+    let ergebnis = tun();
+    if ergebnis.is_err() {
+        let _ = fs::remove_file(&zwischen);
+    }
+    ergebnis
 }
 
 fn einfacher_name(name: &str) -> Ergebnis<&str> {
@@ -204,6 +239,20 @@ pub fn projekt_anlegen(app: AppHandle, arbeitsordner: String, name: String, vorl
     anlegen(&ordner(&app)?, Path::new(&arbeitsordner), &name, &vorlage, eigene).map(|p| p.to_string_lossy().into_owned())
 }
 
+/// Macht aus einer ZIP-Datei, etwa einem Export aus Overleaf, ein Projekt im Arbeitsordner und nennt seinen Pfad.
+#[tauri::command(async)]
+pub fn projekt_importieren(arbeitsordner: String, name: String, quelle: String) -> Ergebnis<String> {
+    let ziel = Path::new(&arbeitsordner).join(einfacher_name(&name)?);
+    // Hier bleibt alles drin, auch eine `messung.log`.
+    neuer_ordner(&ziel, |b| entpacken(Path::new(&quelle), b, ballast))?;
+    Ok(ziel.to_string_lossy().into_owned())
+}
+
+#[tauri::command(async)]
+pub fn projekt_exportieren(offen: State<Offen>, projekt: String, ziel: String) -> Ergebnis<()> {
+    packen(&offen.projekt(&projekt)?, Path::new(&ziel))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -239,6 +288,25 @@ mod tests {
             assert!(anlegen(&eigene, &arbeit, schlecht, "Meine", true).is_err(), "{schlecht}");
         }
         assert!(uebernehmen(&projekt, &projekt.join("drin")).is_err());
+    }
+
+    #[test]
+    fn projekt_als_zip_hinaus_und_wieder_hinein() {
+        let t = tempfile::tempdir().unwrap();
+        let (projekt, ziel, arbeit) = (t.path().join("Größe ß"), t.path().join("Größe ß/Abgabe ü.zip"), t.path().join("Arbeit"));
+        for (pfad, text) in [("main.tex", "Text"), ("Kapitel ü/a.tex", "A"), ("messung.log", "1 2"), ("main.log", "x"), (".git/config", "x"), (".texwell/main.pdf", "x")] {
+            schreiben(&projekt.join(pfad), text);
+        }
+        packen(&projekt, &ziel).unwrap();
+        // Ein zweiter Export ersetzt den ersten und packt ihn nicht mit ein.
+        packen(&projekt, &ziel).unwrap();
+        let neu = projekt_importieren(arbeit.to_string_lossy().into(), "Zurück".into(), ziel.to_string_lossy().into()).unwrap();
+        let mut da = Vec::new();
+        crate::dateien::alle_dateien(crate::dateien::baum(Path::new(&neu)).unwrap(), &mut |e| if e.kinder.is_none() { da.push(e.pfad.clone()) });
+        assert_eq!(da, ["Kapitel ü/a.tex", "main.tex", "messung.log"]);
+        assert_eq!(fs::read_to_string(Path::new(&neu).join("messung.log")).unwrap(), "1 2");
+        assert!(packen(&projekt, Path::new("main.zip")).is_err() && packen(&projekt, &t.path().join("a.exe")).is_err());
+        assert!(projekt_importieren(arbeit.to_string_lossy().into(), "Zurück".into(), ziel.to_string_lossy().into()).is_err());
     }
 
     #[test]

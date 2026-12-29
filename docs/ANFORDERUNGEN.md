@@ -21,8 +21,8 @@ Ziel ist der Ablauf eines Online-LaTeX-Editors, aber lokal, schnell und mit eige
 - Alles sind Reiter, die sich frei zusammenlegen, teilen (nebeneinander und untereinander) und in der Größe ändern lassen. Dateien, Gliederung und PDF sind immer da. Die Anordnung wird pro Projekt gemerkt.
 - Nach dem Start erscheint die Startseite: zuletzt geöffnete Projekte und ein neues Projekt aus einer Vorlage.
 - Startanordnung: Dateien mit Gliederung, Editor, PDF.
-- Oben eine schmale Leiste: links das Projekt, in der Mitte Kompilieren und Auto-Kompilieren, rechts Historie, Claude und Einstellungen, später auch Git.
-- Unten eine dünne Statusleiste: links Kompilierstand, Fehler und Standort im Dokument, rechts Cursor, Wörter, Hauptdatei, Speicherstand. Links steht auch die Rechtschreibprüfung: drehender Kreis, solange sie rechnet, danach grüner Haken oder Zahl der Funde.
+- Oben eine schmale Leiste: links das Projekt mit einem Zeichen, ob alles gespeichert ist, in der Mitte Kompilieren und Auto-Kompilieren, rechts Historie, Git, Claude und Einstellungen.
+- Unten eine dünne Statusleiste: links Kompilierstand, Fehler und Standort im Dokument, rechts Cursor, Wörter, Hauptdatei. Links steht auch die Rechtschreibprüfung: drehender Kreis, solange sie rechnet, danach grüner Haken oder Zahl der Funde.
 - Strg und Plus oder Minus ändern die Größe der ganzen App in 5-%-Schritten.
 - Claude hat keinen eigenen Slot. Der Knopf oben rechts blendet eine halbtransparente Eingabezeile über der App ein, die sich nach dem Absenden zum Chat aufklappt. Ein Klick daneben blendet aus, die Sitzung läuft weiter.
 - Fehler als einklappbare Liste, nie als Popup. Hinweise verschieben nichts und verschwinden von selbst.
@@ -35,26 +35,26 @@ Ziel ist der Ablauf eines Online-LaTeX-Editors, aber lokal, schnell und mit eige
 3. **Sicherheit:** Historie mit Vergleich und Wiederherstellen
 4. **Sprache:** Rechtschreibung und Grammatik DE/EN
 5. **Claude:** Snapshots, Diff, Zurücksetzen, Auswahl und Fehler an Claude (Chat und Terminal sind vorgezogen)
-6. **Literatur und GitHub:** Zotero, `\cite`-Suche, Git-Knöpfe
-7. **Feinschliff:** ZIP-Import als Projekt, Einstellungen, Installer (Vorlagen sind vorgezogen)
+6. **Literatur und GitHub:** `\cite`-Suche, Git-Knöpfe (Zotero entfällt vorerst)
+7. **Feinschliff:** ZIP-Import und -Export, Formatieren, Einstellungen, Installer (Vorlagen sind vorgezogen)
 
 Fertig ist ein Meilenstein, wenn die App startet, die Tests laufen und der Nutzer die Testliste selbst geprüft hat.
 
 ## Funktionen in Version 1
 
-**Workspace.** Ein Projekt ist ein normaler Ordner. Dateien anlegen, duplizieren, umbenennen, verschieben, in den Papierkorb löschen. Zuletzt geöffnete Projekte. ZIP-Import (Overleaf-Export). Hauptdatei automatisch erkennen, manuell änderbar. Änderungen von außen erkennen, bei Konflikten nachfragen.
+**Workspace.** Ein Projekt ist ein normaler Ordner. Dateien anlegen, duplizieren, umbenennen, verschieben, in den Papierkorb löschen. Zuletzt geöffnete Projekte. ZIP-Import (Overleaf-Export) und ZIP-Export. Welche Ordner im Dateibaum offen sind, bleibt gemerkt, am Anfang sind alle zu. Hauptdatei automatisch erkennen, manuell änderbar. Änderungen von außen erkennen, bei Konflikten nachfragen.
 
-**Editor.** Autosave und Strg+S. Syntaxfarben, Vervollständigung für Befehle, Umgebungen, Dateinamen, `\ref` und `\cite`. Suchen und Ersetzen in Datei und Projekt, klickbare Gliederung über alle eingebundenen Dateien. Bilder, SVG, PDF und CSV als Vorschau. Dateipfade im Text sind farbig, zeigen eine Vorschau und öffnen die Datei. Bild per Drag & Drop oder Strg+V speichern und `figure` einfügen.
+**Editor.** Autosave und Strg+S. Syntaxfarben, Vervollständigung für Befehle, Umgebungen, Dateinamen, `\ref` und `\cite`. Suchen und Ersetzen in Datei und Projekt, klickbare Gliederung über alle eingebundenen Dateien. Bilder, SVG, PDF und CSV als Vorschau. Dateipfade im Text sind farbig, zeigen eine Vorschau und öffnen die Datei. Bild per Drag & Drop oder Strg+V speichern und `figure` einfügen. Strg+Alt+F formatiert die Datei, ohne dass sich das PDF ändert.
 
-**Kompilieren und PDF.** Auto-Kompilieren pro Projekt abschaltbar, ein neuer Lauf bricht den alten ab, der Editor blockiert nie. Gezeichnete Diagramme werden wiederverwendet, solange sich nichts daran ändert. Das fertige PDF lässt sich herunterladen. Bei Fehlern bleibt das letzte gute PDF sichtbar, Scrollposition und Zoom bleiben. SyncTeX in beide Richtungen. Fehler auf Deutsch mit Sprung zur Zeile, volles Log einsehbar. Pakete laden mit sichtbarem Fortschritt, ohne Internet kommt eine klare Meldung. Hilfsdateien in einem Unterordner. `shell-escape` ist aus und nur pro Projekt mit Warnung aktivierbar.
+**Kompilieren und PDF.** Auto-Kompilieren pro Projekt abschaltbar, ein neuer Lauf bricht den alten ab, der Editor blockiert nie. Gezeichnete Diagramme werden wiederverwendet, solange sich nichts daran ändert. Das fertige PDF lässt sich herunterladen. Bei Fehlern bleibt das letzte gute PDF sichtbar, Scrollposition und Zoom bleiben. Strg+Mausrad vergrößert dort, wo die Maus steht. SyncTeX in beide Richtungen. Fehler auf Deutsch mit Sprung zur Zeile, volles Log einsehbar. Pakete laden mit sichtbarem Fortschritt, ohne Internet kommt eine klare Meldung. Hilfsdateien in einem Unterordner. `shell-escape` ist aus und nur pro Projekt mit Warnung aktivierbar.
 
-**Rechtschreibung und Grammatik (sehr wichtig).** Deutsch und Englisch, pro Projekt und per `babel`. Befehle, Mathe und Zitate sind keine Fehler. Unterstreichen, Vorschläge per Klick, Liste aller Funde, ein Wörterbuch für alle Projekte, Regeln abschaltbar, Stilregeln zuerst aus. Vollständig lokal.
+**Rechtschreibung und Grammatik (sehr wichtig).** Deutsch und Englisch, pro Projekt und per `babel`. Befehle, Mathe und Zitate sind keine Fehler. Unterstreichen, Vorschläge per Klick, Liste aller Funde, ein Wörterbuch für alle Projekte, einzelne Stellen ignorieren, Regeln abschaltbar, Stilregeln zuerst aus. Vollständig lokal.
 
 **Historie.** Texwell legt nach jedem Arbeitsschritt einen Stand des Projekts an, unabhängig von Git und außerhalb des Projektordners. Die letzten 50 bleiben, benannte für immer. Zeitleiste mit Ästen wie bei GitHub, Vergleich, Wiederherstellen einzelner Dateien oder des Projekts. Wer zurückgeht und weiterarbeitet, beginnt einen neuen Ast, der verlassene bleibt.
 
-**Zotero.** `\cite{` sucht lokal nach Autor, Titel und Jahr. Gewählte Quellen landen ohne Duplikate in der `.bib`, die auch ohne laufendes Zotero funktioniert.
+**Literatur.** `\cite{` sucht in den `.bib`-Dateien des Projekts nach Autor, Titel und Jahr. Zotero nutzt der Nutzer nicht, es ist nicht angebunden.
 
-**GitHub.** Status, Commit, Push, Pull per Knopf, Anmeldung über den Git Credential Manager, `.gitignore` für LaTeX. Kein automatischer Push. Konflikte zeigen, nie ungefragt auflösen.
+**GitHub.** Status, Commit, Push, Pull per Knopf, Anmeldung über den Git Credential Manager, `.gitignore` für LaTeX. Das aktuelle PDF kommt mit in den Commit und lässt sich abwählen. Kein automatischer Push. Konflikte zeigen, nie ungefragt auflösen.
 
 **Claude.** Ein Chat, hinter dem das unveränderte Claude Code läuft. Bilder und Dokumente lassen sich einfügen, hineinziehen oder auswählen. Vor Änderungen zeigt Texwell den Vergleich und fragt. Dieselbe Unterhaltung lässt sich im eingebetteten Terminal weiterführen, für alles, was nur dort geht. Es sieht aus wie das Terminal von Windows, unabhängig vom Theme. Claude startet mit dem Projekt im Hintergrund, sobald der Nutzer dem Ordner einmal zugestimmt hat. Anmeldung nur in Claude Code selbst. `ANTHROPIC_API_KEY` und `ANTHROPIC_AUTH_TOKEN` werden entfernt. Snapshot vor jeder Nachricht, danach Diff und Zurücksetzen, pro Datei oder für die ganze Antwort. Der Chat meldet den gesicherten Stand. „Auswahl an Claude“ und „Fehler an Claude“ fügen nur ein, abgeschickt wird vom Nutzer. Ohne Claude Code funktioniert alles andere.
 

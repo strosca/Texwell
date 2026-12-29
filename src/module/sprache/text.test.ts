@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { imWoerterbuch, spracheErkennen, stimmt, vorbereiten, zuPruefen } from './text'
+import { imWoerterbuch, spracheErkennen, stimmt, umfeld, vorbereiten, wortteile, zuPruefen } from './text'
 
 describe('spracheErkennen', () => {
   it.each([
@@ -62,4 +62,34 @@ it('kennt Wörter auch am Satzanfang', () => {
   expect(imWoerterbuch('Skyrmionisch', buch)).toBe(true)
   expect(imWoerterbuch('Texwell', buch)).toBe(true)
   expect(imWoerterbuch('texwell', buch)).toBe(false)
+})
+
+describe('Fachwörter und Zusammengesetztes', () => {
+  const S = 'GERMAN_SPELLER_RULE', leer = new Set<string>()
+  const pruefen = (text: string, wort: string, regel = S) => stimmt(text, text.indexOf(wort), text.indexOf(wort) + wort.length, regel, false)
+  it('kennt Fachwörter, auch gebeugt', () => {
+    for (const w of ['rücktreibender', 'Isochronie', 'Separatrix', 'Spinnwebdiagramme', 'quadratintegrierbare', 'Trajektorien', 'linearisierten', 'Heun', 'RK', 'TikZ', 'rel']) expect(pruefen(`ein ${w} hier`, w), w).toBe(false)
+    for (const w of ['rücktreibbender', 'Isochroni', 'DIe', 'Feler', 'Trajektorje']) expect(pruefen(`ein ${w} hier`, w), w).toBe(true)
+  })
+  it('verwirft Groß am Anfang eines Arguments und Wörter mit Befehlen darin', () => {
+    expect(pruefen('\\subtitle{Mathematische Modelle}', 'Mathematische', 'DE_CASE')).toBe(false)
+    expect(pruefen('das Große Haus', 'Große', 'DE_CASE')).toBe(true)
+    expect(pruefen('n\\text{ ungerade}}x', 'ungerade}}x')).toBe(false)
+  })
+  it('fragt nur nach den unbekannten Teilen', () => {
+    expect(wortteile('Lyapunov-Exponent', leer)).toEqual(['Exponent'])
+    expect(wortteile('Courant-Friedrichs-Lewy-Bedingung', leer)).toEqual(['Bedingung'])
+    expect(wortteile('Menger-Schwamm', leer)).toEqual(['Schwamm'])
+    expect(wortteile('Quark-Schwamm', new Set(['Quark']))).toEqual(['Schwamm'])
+    expect(wortteile('nichtperiodische', leer)).toEqual(['periodische'])
+    expect(wortteile('Feler', leer)).toBeNull()
+  })
+  it('beugt auch Wörter aus dem Wörterbuch', () => {
+    expect(imWoerterbuch('skyrmionischen', new Set(['skyrmionisch']))).toBe(true)
+    expect(imWoerterbuch('skyrmionitsch', new Set(['skyrmionisch']))).toBe(false)
+  })
+  it('erkennt eine Stelle an ihren Nachbarn', () => {
+    const t = 'Er sagt, dass  Haus \\emph{steht}.', i = t.indexOf('dass')
+    expect(umfeld(t, i, i + 10, 'X')).toEqual({ regel: 'X', stelle: 'dass Haus', davor: 'sagt', danach: 'emph' })
+  })
 })

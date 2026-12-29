@@ -71,6 +71,7 @@ try {
     assert.deepEqual(readdirSync(projekt).filter((n) => n.includes('~')), [])
   })
   await schritt('Umlaute im Ordner- und Dateinamen', async () => {
+    await zeile('Kapitel ü').click()
     await zeile('Einführung.tex').click()
     await reiter('Einführung.tex').waitFor()
     await seite.locator('.cm-content:visible', { hasText: 'Text' }).click()

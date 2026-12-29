@@ -26,7 +26,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     'kapitel/01-einleitung.tex': '\\section{Einleitung}\nText\n', 'kapitel/02-stand.tex': '\\section{Stand}\n', 'kapitel/03-theorie.tex': theorie,
     'bilder/profil.pdf': '\0', 'literatur.bib': '@book{carslaw1959,\n  author = {Carslaw, H. S.},\n  title = {Conduction of Heat in Solids},\n  year = 1959\n}\n', 'bilder/skizze.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" width="200" height="100"><circle cx="50" cy="50" r="40" fill="teal"/><text x="110" y="55">Größe</text></svg>', 'daten/messung.csv': 't;Größe\n1,5;"a;b"\n2;c\n', 'main.tex': '\\documentclass{article}\n\\begin{document}\n\\input{kapitel/03-theorie}\n\\end{document}\n',
   })
-  const einst = JSON.parse(sessionStorage.einst ?? 'null') ?? { zuletzt: [P], thema: 'hell', layouts: {}, projekte: {} }
+  const einst = JSON.parse(sessionStorage.einst ?? 'null') ?? { zuletzt: [P], thema: 'hell', layouts: {}, projekte: { [P]: { ordner: ['bilder', 'daten', 'kapitel'] } } }
   const merken = () => { sessionStorage.dateien = JSON.stringify(f); sessionStorage.einst = JSON.stringify(einst) }
   const entwuerfe = (window.entwuerfe = {}), format = { crlf: false, bom: false }, rueckrufe = {}, hoerer = {}
   const stand = (p) => (p in f ? 's' + f[p] : null)
@@ -145,6 +145,8 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     vorlage_loeschen: ({ name }) => { einst.vorlagen = einst.vorlagen.filter((v) => v !== name) },
     projekt_anlegen: (a) => { if (a.name === 'Schon da') throw 'Diesen Namen gibt es schon.'; window.angelegt = a; return a.arbeitsordner + '\\' + a.name },
     'plugin:dialog|open': ({ options }) => (options.directory ? 'D:\\Uni ß' : 'D:\\Vorlage ü.zip'),
+    projekt_importieren: (a) => { if (a.name === 'Schon da') throw 'Diesen Namen gibt es schon.'; window.entpackt = a; return a.arbeitsordner + '\\' + a.name },
+    projekt_exportieren: ({ ziel }) => { window.exportiert = ziel }, 'plugin:app|version': () => '0.7.0',
   })
   // Historie im Speicher, mit denselben Regeln wie im Rust-Teil.
   const H = (window.historie = JSON.parse(sessionStorage.historie ?? 'null') ?? { kopf: null, naechste: 1, staende: [] })
@@ -176,6 +178,40 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     historie_roh: ({ id, pfad }) => new TextEncoder().encode(st(id).dateien[pfad]),
     historie_zurueck: ({ id }) => { const r = herstellen(id); H.kopf = id; return r },
     historie_dateien_zurueck: ({ id, pfade, anlass }) => { const r = herstellen(id, pfade); neuerStand(true, null, anlass); return r },
+  })
+  // Git im Speicher: `oben` ist GitHub, `basis` der letzte Commit.
+  const G = (window.git = { da: true, repository: false, adresse: null, person: true, basis: {}, commits: [], oben: 0, konflikte: null, neuesOben: null, geoeffnet: [] })
+  const konfliktText = (m, a) => `eins\n<<<<<<< HEAD\n${m}\n=======\n${a}\n>>>>>>> origin/main\nmitte\n<<<<<<< HEAD\n=======\nneu\n>>>>>>> origin/main\nende\n`
+  Object.assign(befehle, {
+    git_lesen: () => ({
+      git: G.da, repository: G.repository, groesser: null, zweig: 'main', adresse: G.adresse, voraus: G.commits.length - G.oben, zusammenfuehren: !!G.konflikte, person: G.person,
+      aenderungen: G.repository ? [...(G.konflikte ?? []).map((pfad) => ({ pfad, art: 'konflikt' })), ...anders(G.basis, f).filter((a) => a.pfad !== 'main.pdf' && !G.konflikte?.includes(a.pfad))] : [],
+      commits: G.commits.map((c, i) => ({ ...c, oben: i < G.oben })).reverse(),
+      pdf: bild.length ? { pfad: 'main.pdf', neu: G.pdf !== bild, fremd: 'main.pdf' in f && !('main.pdf' in G.basis) } : null,
+    }),
+    git_einrichten: () => { G.repository = true; f['.gitignore'] ??= '.texwell/\n' },
+    git_verbinden: ({ adresse }) => { if (!adresse.startsWith('https://')) throw 'Die Adresse sieht so aus: https://github.com/name/projekt'; G.adresse = adresse },
+    git_person: ({ name, mail }) => { G.person = true; G.wer = [name, mail] },
+    git_commit: (a) => {
+      window.commit = a
+      if (a.haupt) { if ('main.pdf' in f && !('main.pdf' in G.basis) && !a.pdfErsetzen) throw 'gibt es schon'; f['main.pdf'] = '\0'; G.basis['main.pdf'] = '\0'; G.pdf = bild }
+      for (const p of a.pfade) if (p in f) G.basis[p] = f[p]; else delete G.basis[p]
+      G.konflikte = null
+      G.commits.push({ titel: a.nachricht, zeit: Date.now() })
+    },
+    git_push: () => { if (G.neuesOben) throw 'Auf GitHub liegt etwas Neueres. Klick erst auf „Pull“, dann noch einmal auf „Push“.'; G.oben = G.commits.length },
+    git_pull: () => {
+      if (!G.neuesOben) return 'gleich'
+      const neu = G.neuesOben
+      G.neuesOben = null
+      if (neu.konflikt) { G.vorher = { ...f }; G.konflikte = Object.keys(neu.konflikt); for (const [p, [m, a]] of Object.entries(neu.konflikt)) f[p] = konfliktText(m, a); return 'konflikt' }
+      Object.assign(f, neu); Object.assign(G.basis, neu)
+      return 'neu'
+    },
+    git_zuruecknehmen: () => { G.konflikte = null; for (const p of Object.keys(f)) delete f[p]; Object.assign(f, G.vorher) },
+    git_fassung: ({ pfad, welche }) => new TextEncoder().encode(welche === 'basis' ? G.basis[pfad] ?? '' : welche),
+    git_loesen: ({ pfad, wahl }) => { window.geloest = [pfad, wahl]; G.konflikte = G.konflikte.filter((p) => p !== pfad); if (wahl !== 'text') f[pfad] = wahl },
+    git_im_browser: ({ neu }) => { G.geoeffnet.push(neu) },
   })
   // Spielt LTeX+ nach: „Feler“ ist ein Schreibfehler, „dass Haus“ ein Grammatikfehler.
   window.ltex = { da: sessionStorage.ltex !== 'fehlt', starts: 0, beendet: 0, texte: {}, sprachen: [], dauer: 40, konfig: null }

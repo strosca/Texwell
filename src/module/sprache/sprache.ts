@@ -11,7 +11,7 @@ import { hauptdateiRaten } from '../projekt/index'
 import { projekteinstellungen, useProjekt } from '../projekt/projekt'
 import { texte } from '../projekt/texte'
 import { Ltex, type Bereich, type Diagnose } from './ltex'
-import { imWoerterbuch, istRechtschreibung, LATEX, spracheErkennen, stimmt, vorbereiten, zuPruefen, type Sprachwahl } from './text'
+import { gleicheStelle, imWoerterbuch, istRechtschreibung, LATEX, spracheErkennen, stimmt, umfeld, vorbereiten, wortteile, zuPruefen, type Sprachwahl } from './text'
 import { fundBei, fundeIn, fundeSetzen, type Fund } from './unterstreichen'
 
 const PAUSE = 500
@@ -34,7 +34,7 @@ export type Eintrag = Fund & { zeile: number; stelle: string }
 export const useSprache = create<Zustand>(() => ({ da: undefined, einrichten: false, schritt: '', anteil: null, prueft: false, fehler: '', sprache: null, funde: {}, listeOffen: false }))
 const { getState: jetzt, setState: setzen } = useSprache
 
-const VORGABE: Spracheinstellungen = { an: true, streng: false, woerterbuch: [], regeln: [] }
+const VORGABE: Spracheinstellungen = { an: true, streng: false, woerterbuch: [], regeln: [], ignoriert: [] }
 export const spracheinstellungen = (): Spracheinstellungen => ({ ...VORGABE, ...useProjekt.getState().einstellungen.sprache })
 
 /** Womit ein Dokument zuletzt geprüft wurde. */
@@ -66,9 +66,11 @@ export async function spracheErkannt(): Promise<Sprachwahl> {
 const gilt = async () => (projekteinstellungen().sprache as Sprachwahl | null) ?? spracheErkannt()
 
 function zeigen(d: Dokument, funde: Fund[]) {
-  const { woerterbuch, regeln } = spracheinstellungen(), buch = new Set(woerterbuch), aus = new Set(regeln.map((r) => r.id))
+  const { woerterbuch, regeln, ignoriert } = spracheinstellungen(), buch = new Set(woerterbuch), aus = new Set(regeln.map((r) => r.id))
   const doc = d.view.state.doc
-  const bleiben = funde.filter((f) => !aus.has(f.regel) && !(istRechtschreibung(f.regel) && imWoerterbuch(doc.sliceString(f.von, f.bis), buch)))
+  const text = ignoriert.length ? doc.toString() : ''
+  const einzeln = (f: Fund) => { const hier = ignoriert.length && umfeld(text, f.von, f.bis, f.regel); return hier && ignoriert.some((i) => gleicheStelle(i, hier)) }
+  const bleiben = funde.filter((f) => !aus.has(f.regel) && !(istRechtschreibung(f.regel) && imWoerterbuch(doc.sliceString(f.von, f.bis), buch)) && !einzeln(f))
   d.view.dispatch({ effects: fundeSetzen.of(bleiben) })
   const liste = bleiben.map((f) => ({ ...f, zeile: doc.lineAt(f.von).number, stelle: doc.sliceString(f.von, f.bis) })).sort((a, b) => a.von - b.von)
   setzen((s) => ({ funde: { ...s.funde, [d.pfad]: liste } }))
@@ -97,6 +99,22 @@ const stelle = (doc: Text, o: Bereich['start']) => {
 const auswerten = (doc: Text, text: string, funde: Diagnose[], streng: boolean): Fund[] =>
   funde.map((d) => ({ von: stelle(doc, d.range.start), bis: stelle(doc, d.range.end), regel: d.code, meldung: d.message.replace(/^'[^']*': /, ''), diagnose: d }))
     .filter((f) => f.bis > f.von && stimmt(text, f.von, f.bis, f.regel, streng))
+
+/** Teile zusammengesetzter Wörter, nach denen LTeX+ schon gefragt wurde: Sprache und Wort, bekannt oder nicht. */
+const teile = new Map<string, boolean>()
+/** Verwirft Zusammengesetztes, dessen Teile alle stimmen. LTeX+ kennt „Exponent“, aber nicht „Lyapunov-Exponent“. */
+async function zusammengesetzt(l: Ltex, text: string, funde: Fund[], sprache: Sprachwahl): Promise<Fund[]> {
+  const buch = new Set(spracheinstellungen().woerterbuch)
+  const zerlegt = new Map(funde.filter((f) => istRechtschreibung(f.regel)).map((f) => [f, wortteile(text.slice(f.von, f.bis), buch)]))
+  const offen = [...new Set([...zerlegt.values()].flatMap((t) => t ?? []))].filter((t) => !teile.has(`${sprache} ${t}`))
+  if (offen.length) {
+    const uri = `file:///texwell/${++dateinummer}.tex`
+    const schlecht = new Set((await l.pruefen(uri, offen.join('\n\n'))).filter((d) => istRechtschreibung(d.code)).map((d) => d.range.start.line))
+    l.schliessen(uri)
+    offen.forEach((t, i) => teile.set(`${sprache} ${t}`, !schlecht.has(i * 2)))
+  }
+  return funde.filter((f) => !zerlegt.get(f)?.every((t) => teile.get(`${sprache} ${t}`)))
+}
 
 const faellig = (d: Dokument, sprache: Sprachwahl, streng: boolean) => {
   const s = staende.get(d)
@@ -138,7 +156,7 @@ async function arbeiten() {
       vergessen(d)
       const uri = `file:///texwell/${++dateinummer}.tex`
       staende.set(d, { uri, doc: null, sprache, streng })
-      const funde = await ltex.pruefen(uri, vorbereiten(text, sprache))
+      const funde = await zusammengesetzt(ltex, text, auswerten(doc, text, await ltex.pruefen(uri, vorbereiten(text, sprache)), streng), sprache)
       if (!noch()) return
       abgestuerzt = 0
       if (d.view.state.doc !== doc) {
@@ -148,7 +166,7 @@ async function arbeiten() {
       }
       if (staende.get(d)?.uri !== uri) continue // inzwischen geschlossen
       staende.set(d, { uri, doc, sprache, streng })
-      if (dokument(d.pfad) === d) zeigen(d, auswerten(doc, text, funde, streng))
+      if (dokument(d.pfad) === d) zeigen(d, funde)
     }
   } catch (e) {
     if (!noch()) return
@@ -215,6 +233,12 @@ export const wortMerken = (wort: string) => {
 export const regelAbschalten = (id: string, text: string) => {
   const { regeln } = spracheinstellungen()
   return regeln.some((r) => r.id === id) ? Promise.resolve() : spracheEinstellen({ regeln: [...regeln, { id, text }] })
+}
+
+/** Nur dieser eine Fund, die Regel gilt sonst weiter. */
+export const stelleIgnorieren = (text: string, f: Fund) => {
+  const { ignoriert } = spracheinstellungen(), hier = umfeld(text, f.von, f.bis, f.regel)
+  return ignoriert.some((i) => gleicheStelle(i, hier)) ? Promise.resolve() : spracheEinstellen({ ignoriert: [...ignoriert, hier] })
 }
 
 export function einrichtenFragen() {

@@ -9,9 +9,11 @@ export type Projekt = { pfad: string; name: string; beobachtet: boolean }
 export type Projekttext = { pfad: string; text: string }
 export type Engine = 'pdflatex' | 'xelatex' | 'lualatex'
 /** `haupt` und `engine` leer: automatisch erkennen. */
-export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean; merken: boolean; claude: boolean; /** Leer: aus babel erkennen. `aus`: nicht prüfen. */ sprache: string | null }
+export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean; merken: boolean; claude: boolean; /** Leer: aus babel erkennen. `aus`: nicht prüfen. */ sprache: string | null; /** Aufgeklappte Ordner im Dateibaum. */ ordner: string[] }
+/** Eine einzelne Stelle, die nicht mehr gemeldet wird, mit den Wörtern links und rechts daneben. */
+export type Ignoriert = { regel: string; stelle: string; davor: string; danach: string }
 /** Rechtschreibung und Grammatik, für alle Projekte. */
-export type Spracheinstellungen = { an: boolean; /** Auch Stilregeln. */ streng: boolean; woerterbuch: string[]; regeln: { id: string; text: string }[] }
+export type Spracheinstellungen = { an: boolean; /** Auch Stilregeln. */ streng: boolean; woerterbuch: string[]; regeln: { id: string; text: string }[]; ignoriert: Ignoriert[] }
 /** `thema` ist ein Name aus theme/themen.ts, leer heißt: wie Windows. */
 export type Einstellungen = { zuletzt: string[]; thema: string | null; /** Größe der Oberfläche in Prozent. */ zoom?: number | null; sprache?: Spracheinstellungen; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
 export type Vorlage = { name: string; beschreibung: string; eigene: boolean }
@@ -29,6 +31,24 @@ export type Stand = { id: number; eltern: number | null; zeit: number; name: str
 /** `kopf`: der Stand, auf dem das Projekt gerade aufbaut. `jetzt`: was sich seitdem geändert hat. */
 export type Uebersicht = { kopf: number | null; staende: Stand[]; jetzt: Aenderung[]; ausgelassen: Record<string, string> }
 export type Zurueck = { weg: string[]; geblieben: string[] }
+
+export type GitAenderung = { pfad: string; art: 'neu' | 'geaendert' | 'weg' | 'konflikt' }
+export type GitUebersicht = {
+  /** Ist Git installiert, und gehört das Projekt zu einem Repository? */
+  git: boolean; repository: boolean
+  /** Ordner des Repositorys, wenn das Projekt nur ein Teil davon ist. */
+  groesser: string | null
+  zweig: string | null; adresse: string | null
+  /** Commits, die noch nicht auf GitHub liegen. */
+  voraus: number
+  /** Mitten in einem Pull mit Konflikten. */
+  zusammenfuehren: boolean
+  person: boolean
+  aenderungen: GitAenderung[]
+  commits: { titel: string; zeit: number; oben: boolean }[]
+  /** `neu`: anders als das eingecheckte. `fremd`: Dort liegt etwas, das in keinem Commit steckt. */
+  pdf: { pfad: string; neu: boolean; fremd: boolean } | null
+}
 
 export const rust = {
   historie: (projekt: string) => invoke<Uebersicht>('historie_lesen', { projekt }),
@@ -110,6 +130,21 @@ export const rust = {
   vorlageImportieren: (quelle: string, name: string) => invoke<void>('vorlage_importieren', { quelle, name }),
   vorlageLoeschen: (name: string) => invoke<void>('vorlage_loeschen', { name }),
   projektAnlegen: (arbeitsordner: string, name: string, vorlage: string, eigene: boolean) => invoke<string>('projekt_anlegen', { arbeitsordner, name, vorlage, eigene }),
+  projektImportieren: (arbeitsordner: string, name: string, quelle: string) => invoke<string>('projekt_importieren', { arbeitsordner, name, quelle }),
+  projektExportieren: (projekt: string, ziel: string) => invoke<void>('projekt_exportieren', { projekt, ziel }),
+  gitLesen: (projekt: string, haupt: string | null) => invoke<GitUebersicht>('git_lesen', { projekt, haupt }),
+  gitEinrichten: (projekt: string, haupt: string | null) => invoke<void>('git_einrichten', { projekt, haupt }),
+  gitVerbinden: (projekt: string, adresse: string) => invoke<void>('git_verbinden', { projekt, adresse }),
+  gitPerson: (projekt: string, name: string, mail: string) => invoke<void>('git_person', { projekt, name, mail }),
+  /** Mit `haupt` kommt das fertige PDF mit. */
+  gitCommit: (projekt: string, nachricht: string, pfade: string[], haupt: string | null, pdfErsetzen: boolean) => invoke<void>('git_commit', { projekt, nachricht, pfade, haupt, pdfErsetzen }),
+  gitPush: (projekt: string) => invoke<void>('git_push', { projekt }),
+  gitPull: (projekt: string) => invoke<'gleich' | 'neu' | 'konflikt'>('git_pull', { projekt }),
+  gitZuruecknehmen: (projekt: string) => invoke<void>('git_zuruecknehmen', { projekt }),
+  /** Letzter Commit oder eine Seite eines Konflikts. Leer, wenn es die Datei dort nicht gibt. */
+  gitFassung: async (projekt: string, pfad: string, welche: 'basis' | 'meine' | 'andere') => new Uint8Array(await invoke<ArrayBuffer>('git_fassung', { projekt, pfad, welche })),
+  gitLoesen: (projekt: string, pfad: string, wahl: 'text' | 'meine' | 'andere') => invoke<void>('git_loesen', { projekt, pfad, wahl }),
+  gitImBrowser: (projekt: string, neu: boolean) => invoke<void>('git_im_browser', { projekt, neu }),
   /** `fortsetzen`: Nummer einer früheren Unterhaltung. */
   claudeChatStarten: (projekt: string, fortsetzen: string | null, beiZeile: (zeile: string) => void) => {
     const ausgabe = new Channel<string>()

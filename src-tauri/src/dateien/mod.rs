@@ -132,6 +132,28 @@ pub fn alle_dateien(liste: Vec<Eintrag>, tun: &mut impl FnMut(&Eintrag)) {
     }
 }
 
+const HILFSDATEIEN: [&str; 21] = [
+    ".aux", ".log", ".toc", ".lof", ".lot", ".out", ".blg", ".bcf", ".run.xml", ".fls", ".fdb_latexmk", ".synctex.gz", ".synctex", ".nav", ".snm", ".vrb", ".idx", ".ilg", ".ind",
+    ".xdv", ".synctex(busy)",
+];
+
+/// Pfade aller Dateien, ohne das, was LaTeX selbst erzeugt.
+pub fn ohne_hilfsdateien(projekt: &Path) -> Ergebnis<Vec<String>> {
+    let mut pfade = Vec::new();
+    alle_dateien(baum(projekt)?, &mut |e| {
+        if e.kinder.is_none() {
+            pfade.push(e.pfad.clone());
+        }
+    });
+    let alle: std::collections::HashSet<String> = pfade.iter().map(|p| p.to_lowercase()).collect();
+    // Nur wenn die .tex daneben liegt. „messung.log“ kann auch eine Messung sein.
+    pfade.retain(|pfad| {
+        let klein = pfad.to_lowercase();
+        !HILFSDATEIEN.iter().any(|e| klein.strip_suffix(e).is_some_and(|stamm| alle.contains(&format!("{stamm}.tex"))))
+    });
+    Ok(pfade)
+}
+
 #[derive(Serialize, Debug)]
 pub struct Projekttext {
     pub pfad: String,
