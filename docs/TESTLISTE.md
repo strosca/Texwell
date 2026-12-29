@@ -8,7 +8,7 @@
 - [ ] Ein Wort beim Tippen falsch schreiben: Ist es kurz danach unterstrichen?
 - [ ] Unten in der Leiste eine andere Sprache wählen.
 - [ ] Fachwörter mit Rechtsklick und „Zum Wörterbuch hinzufügen“ aufnehmen. In einem anderen Projekt sind sie auch bekannt.
-- [ ] Unten auf die Funde klicken, in der Liste zu einer Stelle springen.
+- [ ] Unten auf die Funde klicken, in der Liste zu einer Stelle springen. Sind alle Funde behoben, klappt die Liste von selbst zu.
 - [ ] **Durch ein paar Kapitel gehen: Was wird zu Unrecht gemeldet?** Diese Stellen bitte sammeln.
 - [ ] Ein englisches Projekt öffnen: Steht in den Einstellungen „Automatisch (Englisch (USA))“?
 - [ ] In einem langen Kapitel schreiben: Bleibt das Tippen flüssig?

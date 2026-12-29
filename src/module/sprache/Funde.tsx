@@ -8,7 +8,7 @@ import { einrichtenFragen, nochmal, spracheinstellungen, useSprache, type Eintra
 import { istRechtschreibung, SPRACHEN } from './text'
 import { fundeIn } from './unterstreichen'
 
-const zahl = (n: number) => (n ? `${n} ${n === 1 ? 'Fund' : 'Funde'}` : 'Keine Funde')
+const zahl = (n: number) => `${n} ${n === 1 ? 'Fund' : 'Funde'}`
 
 /** Seit der Prüfung kann sich der Text verschoben haben, deshalb zählt die Stelle im Editor. */
 async function hin(pfad: string, f: Eintrag) {
@@ -78,14 +78,15 @@ export function Sprachstand() {
   if (prueft) return <span className="teil sprachstand" title="Rechtschreibung und Grammatik werden geprüft"><i className="kreis" />Prüft Text</span>
   if (!sprache || sprache === 'aus' || !Object.keys(funde).length) return null
   const n = Object.values(funde).reduce((n, f) => n + f.length, 0)
+  if (!n) return <span className="teil sprachstand" title="Rechtschreibung und Grammatik in den offenen Dateien"><Symbol name="haken" groesse={13} className="gut" />Text in Ordnung</span>
   const umschalten = () => {
     useKompilieren.setState({ problemeOffen: false })
     useSprache.setState({ listeOffen: !listeOffen })
   }
   return (
     <button className="teil sprachstand" aria-expanded={listeOffen} title="Rechtschreibung und Grammatik in den offenen Dateien" onClick={umschalten}>
-      {n ? <i className="ampel fund" /> : <Symbol name="haken" groesse={13} className="gut" />}
-      <span>{n ? zahl(n) : 'Text in Ordnung'}</span>
+      <i className="ampel fund" />
+      <span>{zahl(n)}</span>
       <Symbol name="klappe" groesse={11} className={listeOffen ? '' : 'auf-klappe'} />
     </button>
   )

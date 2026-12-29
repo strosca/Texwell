@@ -89,6 +89,8 @@ await pruefen(async () => {
     await karte.getByText('Diese Regel abschalten').click()
     await stand('Text in Ordnung').waitFor()
     assert.deepEqual(await seite.evaluate(() => JSON.parse(sessionStorage.einst).sprache), { an: true, streng: false, woerterbuch: ['Feler'], regeln: [{ id: 'DAS_DASS', text: 'Meinten Sie das Relativpronomen?' }] })
+    // Die Liste war offen und klappt ohne Funde von selbst zu.
+    await seite.getByLabel('Rechtschreibung und Grammatik', { exact: true }).waitFor({ state: 'detached' })
   })
   await schritt('Beides lässt sich in den Einstellungen zurücknehmen', async () => {
     await seite.getByLabel('Einstellungen').first().click()
@@ -129,6 +131,7 @@ await pruefen(async () => {
     await seite.locator('dialog input').fill('theorie-neu.tex')
     await seite.keyboard.press('Enter')
     await reiter('theorie-neu.tex').waitFor()
+    await stand('2 Funde').click()
     await seite.getByLabel('Rechtschreibung und Grammatik', { exact: true }).getByText('theorie-neu.tex, Zeile 1').first().waitFor()
     await stand('2 Funde').click()
     await reiter('theorie-neu.tex').locator('.zu').click()

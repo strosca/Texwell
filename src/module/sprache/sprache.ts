@@ -115,7 +115,11 @@ async function arbeiten() {
       setzen({ sprache })
       const offen = dokumente().filter((d) => /\.(tex|ltx)$/i.test(d.pfad) && faellig(d, sprache, streng)).sort((a, b) => Number(b.pfad === aktiv) - Number(a.pfad === aktiv))
       const d = offen[0]
-      if (!d) return
+      if (!d) {
+        // Alles behoben: Die Liste klappt von selbst zu.
+        if (jetzt().listeOffen && !Object.values(jetzt().funde).some((f) => f.length)) setzen({ listeOffen: false })
+        return
+      }
       const doc = d.view.state.doc, text = d.text
       if (sprache === 'aus' || !zuPruefen(d.pfad, text)) {
         vergessen(d)
@@ -179,7 +183,7 @@ function beenden() {
   laeuft = null
   abgestuerzt = 0
   for (const d of dokumente()) if (fundeIn(d.view.state).length) d.view.dispatch({ effects: fundeSetzen.of([]) })
-  setzen({ prueft: false, fehler: '', funde: {}, sprache: null })
+  setzen({ prueft: false, fehler: '', funde: {}, sprache: null, listeOffen: false })
 }
 
 export function nochmal() {
@@ -242,7 +246,7 @@ export function spracheStarten() {
   void rust.spracheDa().then((da) => { setzen({ da }); void anstossen() }, () => setzen({ da: false }))
   useDokumente.subscribe((s, alt) => { if (s.offen !== alt.offen || s.aktiv !== alt.aktiv) { aufraeumen(); bald() } })
   useProjekt.subscribe((s, alt) => {
-    if (s.projekt?.pfad !== alt.projekt?.pfad) { beenden(); setzen({ listeOffen: false }); return bald() }
+    if (s.projekt?.pfad !== alt.projekt?.pfad) { beenden(); return bald() }
     if (s.einstellungen === alt.einstellungen) return
     if (!eingeschaltet()) return beenden()
     if (s.einstellungen.sprache !== alt.einstellungen.sprache) {

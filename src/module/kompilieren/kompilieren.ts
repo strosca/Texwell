@@ -71,7 +71,9 @@ export async function kompilieren({ neu = false, vonHand = true } = {}) {
     // Noch nie ein gutes PDF: Dann ist eines mit Fehlern besser als keines.
     if (erstes) await rust.pdfUebernehmen(projekt, haupt)
     if (!gilt()) return
-    setzen((s) => ({ laeuft: false, resultat: r, probleme, pdfNr: r.art === 'gut' || erstes ? s.pdfNr + 1 : s.pdfNr }))
+    // Sind alle Fehler behoben, klappt die Liste von selbst zu.
+    const behoben = r.art === 'gut' && !probleme.length
+    setzen((s) => ({ laeuft: false, resultat: r, probleme, problemeOffen: s.problemeOffen && !(behoben && s.probleme.length > 0), pdfNr: r.art === 'gut' || erstes ? s.pdfNr + 1 : s.pdfNr }))
   } catch (e) {
     if (gilt()) setzen({ laeuft: false, fehler: String(e) })
   }
