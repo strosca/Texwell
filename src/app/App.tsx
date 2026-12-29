@@ -7,6 +7,8 @@ import { melden } from '../gemeinsam/meldung'
 import { allesAbgleichen, allesSichern, tasten } from '../module/editor/dokumente'
 import { kompilieren, kompilierenStarten, projektGeaendert } from '../module/kompilieren/kompilieren'
 import { cursorImPdf } from '../module/pdf/PdfReiter'
+import { etwasGeaendert, historieStarten } from '../module/historie/historie'
+import { rust } from '../gemeinsam/rust'
 import { zoomen, zoomStarten } from './zoom'
 import { Probleme } from '../module/kompilieren/Probleme'
 import { sucheZeigen } from '../module/suche/Suche'
@@ -25,6 +27,11 @@ const abgleichen = () => {
 }
 tasten.kompilieren = () => void kompilieren()
 tasten.imPdf = (leise) => void cursorImPdf(leise).catch(melden)
+
+const letzterStand = async () => {
+  const pfad = useProjekt.getState().projekt?.pfad
+  if (pfad) await rust.historieSichern(pfad, false, null, null)
+}
 
 /** Vor allen anderen, damit es auch im Editor und im Terminal gilt. */
 const zoomtaste = (e: KeyboardEvent) => {
@@ -52,15 +59,20 @@ export function App() {
   useEffect(() => {
     kompilierenStarten()
     claudeStarten()
+    historieStarten()
     void starten().then(zoomStarten)
     addEventListener('keydown', zoomtaste, true)
     const fenster = getCurrentWindow()
     const abmelden = [
-      listen<string>('projekt-geaendert', (e) => e.payload === useProjekt.getState().projekt?.pfad && abgleichen()),
+      listen<string>('projekt-geaendert', (e) => {
+        if (e.payload !== useProjekt.getState().projekt?.pfad) return
+        etwasGeaendert()
+        abgleichen()
+      }),
       fenster.onCloseRequested(async (e) => {
         e.preventDefault()
         // Auch wenn das Speichern hängt, soll sich das Fenster schließen lassen.
-        await Promise.race([allesSichern(), new Promise((ok) => setTimeout(ok, 5000))]).catch(() => {})
+        await Promise.race([allesSichern().then(letzterStand), new Promise((ok) => setTimeout(ok, 5000))]).catch(() => {})
         await fenster.destroy()
       }),
     ]

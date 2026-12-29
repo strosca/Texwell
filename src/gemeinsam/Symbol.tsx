@@ -33,6 +33,8 @@ const FORMEN = {
   punkte: 'M3.5 8h.01M8 8h.01M12.5 8h.01',
   haken: 'M3 8.5l3.5 3.5L13 4.5',
   haus: 'M2.5 7.5L8 2.5l5.5 5M4 6.5v7h8v-7',
+  uhr: 'M8 2a6 6 0 100 12A6 6 0 008 2zM8 4.8V8l2.3 1.6',
+  fahne: 'M4 14V2.5M4 3h8l-2 2.8L12 8.6H4',
   chat: 'M2 3h12v8H8l-3 3v-3H2z',
 } as const
 

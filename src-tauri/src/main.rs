@@ -3,6 +3,7 @@
 mod claude;
 mod dateien;
 mod einstellungen;
+mod historie;
 mod kompilieren;
 mod vorlagen;
 mod zeichnen;
@@ -21,6 +22,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(dateien::befehle::Offen::default())
         .manage(einstellungen::Sperre::default())
+        .manage(historie::Werkbank::default())
         .manage(claude::Sitzung::default())
         .manage(claude::chat::Chat::default())
         .manage(kompilieren::Werkstatt::default())
@@ -43,6 +45,13 @@ fn main() {
             dateien::befehle::entwurf_sichern,
             dateien::befehle::entwurf_lesen,
             dateien::befehle::entwurf_loeschen,
+            historie::historie_lesen,
+            historie::historie_sichern,
+            historie::historie_benennen,
+            historie::historie_vergleich,
+            historie::historie_roh,
+            historie::historie_zurueck,
+            historie::historie_datei_zurueck,
             einstellungen::einstellungen_lesen,
             einstellungen::arbeitsordner_lesen,
             einstellungen::arbeitsordner_merken,

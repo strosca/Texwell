@@ -10,7 +10,7 @@ import { pfade } from './pfade'
 import { suchfeld } from './suchfeld'
 import { vorschlaege } from './vorschlaege'
 
-const farben = HighlightStyle.define([
+export const farben = HighlightStyle.define([
   { tag: [t.tagName, t.standard(t.variableName)], color: 'var(--code-befehl)' },
   { tag: [t.atom, t.string], color: 'var(--code-argument)' },
   { tag: [t.keyword, t.number, t.special(t.variableName)], color: 'var(--code-mathe)' },
@@ -18,7 +18,7 @@ const farben = HighlightStyle.define([
   { tag: t.invalid, color: 'var(--fehler)' },
 ])
 
-const aussehen = EditorView.theme({
+export const aussehen = EditorView.theme({
   '&': { color: 'var(--tinte)', backgroundColor: 'transparent', fontSize: 'var(--text-code)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--schrift-code)', lineHeight: 'var(--zeile-code)' },
@@ -51,7 +51,7 @@ const deutsch = EditorState.phrases.of({
   'replaced match on line $': 'Treffer in Zeile $ ersetzt', 'Go to line': 'Gehe zu Zeile', go: 'los',
 })
 
-const latex = StreamLanguage.define(stex)
+export const latex = StreamLanguage.define(stex)
 
 /** Doppelklick im Text zeigt die Stelle im PDF, wie der Doppelklick im PDF die Zeile im Text. */
 const imPdfZeigen = (zeigen: (leise: boolean) => void) => EditorView.domEventHandlers({

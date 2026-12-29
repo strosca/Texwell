@@ -28,6 +28,13 @@
   --ebene-chat: 93%; /* als Chat, zum Lesen fast deckend */
   --ebene-dauer: 0.32s;
 
+  /* Äste in der Historie, der erste ist die Linie, auf der man gerade arbeitet */
+  --ast-0: var(--akzent);
+  --ast-1: var(--akzent-zwei);
+  --ast-2: var(--code-mathe);
+  --ast-3: var(--code-argument);
+  --ast-4: var(--leise);
+
   --blatt: #ffffff; /* unter Bildern, wie Papier */
   --abgedeckt: #00000073; /* was beim Zuschneiden wegfällt */
   --griff: #1a73e8; /* Rahmen und Griffe beim Zeichnen, liegen immer auf dem weißen Blatt */

@@ -5,6 +5,7 @@ import { Dateibaum } from '../module/dateien/Dateibaum'
 import { useDokumente } from '../module/editor/dokumente'
 import { GliederungReiter } from '../module/editor/GliederungReiter'
 import { EinstellungenReiter } from '../module/einstellungen/EinstellungenReiter'
+import { HistorieReiter } from '../module/historie/HistorieReiter'
 import { PdfReiter, PdfSeite, PdfWerkzeuge } from '../module/pdf/PdfReiter'
 import { DateiReiter } from '../module/vorschau/DateiReiter'
 import { anordnungBereit, anordnungWeg, reiterSchliessenFragen, werkzeugSchliessen, type Werkzeug } from './anordnung'
@@ -17,6 +18,7 @@ const inhalte: Record<string, React.FunctionComponent<IDockviewPanelProps<any>>>
   datei: DateiReiter,
   suche: () => null,
   einstellungen: EinstellungenReiter,
+  historie: HistorieReiter,
   leer: () => <div className="leer"><p>Wähle links eine Datei aus.</p></div>,
 }
 

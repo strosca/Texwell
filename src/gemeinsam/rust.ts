@@ -21,7 +21,23 @@ export type Stelle = { seite: number; x: number; y: number; breite: number; hoeh
 /** Links, oben, rechts, unten als Anteil der Seite. */
 export type Rahmen = [number, number, number, number]
 
+export type Aenderung = { pfad: string; art: 'neu' | 'geaendert' | 'weg' }
+/** Ein Stand des ganzen Projekts. Zwei Stände mit demselben Vorgänger sind zwei Äste. */
+export type Stand = { id: number; eltern: number | null; zeit: number; name: string | null; anlass: string | null; aenderungen: Aenderung[] }
+/** `kopf`: der Stand, auf dem das Projekt gerade aufbaut. `jetzt`: was sich seitdem geändert hat. */
+export type Uebersicht = { kopf: number | null; staende: Stand[]; jetzt: Aenderung[]; ausgelassen: Record<string, string> }
+export type Zurueck = { weg: string[]; geblieben: string[] }
+
 export const rust = {
+  historie: (projekt: string) => invoke<Uebersicht>('historie_lesen', { projekt }),
+  /** Ohne `zwang` nur, wenn sich genug geändert hat. */
+  historieSichern: (projekt: string, zwang: boolean, name: string | null, anlass: string | null) => invoke<boolean>('historie_sichern', { projekt, zwang, name, anlass }),
+  historieBenennen: (projekt: string, id: number, name: string | null) => invoke<void>('historie_benennen', { projekt, id, name }),
+  /** Was sich von diesem Stand bis jetzt geändert hat. */
+  historieVergleich: (projekt: string, id: number) => invoke<Aenderung[]>('historie_vergleich', { projekt, id }),
+  historieRoh: async (projekt: string, id: number, pfad: string) => new Uint8Array(await invoke<ArrayBuffer>('historie_roh', { projekt, id, pfad })),
+  historieZurueck: (projekt: string, id: number) => invoke<Zurueck>('historie_zurueck', { projekt, id }),
+  historieDateiZurueck: (projekt: string, id: number, pfad: string, anlass: string) => invoke<Zurueck>('historie_datei_zurueck', { projekt, id, pfad, anlass }),
   projektOeffnen: (pfad: string) => invoke<Projekt>('projekt_oeffnen', { pfad }),
   projektSchliessen: () => invoke<void>('projekt_schliessen'),
   baum: (projekt: string) => invoke<Eintrag[]>('baum_lesen', { projekt }),

@@ -60,6 +60,9 @@ export async function projektOeffnen(pfad: string) {
 
 export async function projektSchliessen() {
   await allesSichern()
+  const alt = jetzt().projekt?.pfad
+  // Höchstens kurz: Ein großes Projekt soll das Schließen nicht aufhalten.
+  if (alt) await Promise.race([rust.historieSichern(alt, false, null, null), new Promise((ok) => setTimeout(ok, 3000))]).catch(() => {})
   await Promise.all(dokumente().map((d) => d.schliessen(false)))
   await rust.projektSchliessen()
   useDokumente.setState({ aktiv: '', gespeichertUm: null })

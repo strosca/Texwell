@@ -2,6 +2,18 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Meilenstein 3, Historie (29.12.2026)
+
+- **Zurückgehen ohne neuen Stand, Weiterarbeiten beginnt einen Ast.** Wunsch des Nutzers, dargestellt wie die Äste bei GitHub. Die Linie, auf der man arbeitet, liegt immer links. Der verlassene Stand bleibt und lässt sich genauso wieder holen.
+- **50 Stände statt 48 Stunden**, Wunsch des Nutzers. Benannte zählen nicht mit und bleiben immer. Fällt ein Stand weg, hängen seine Nachfolger am Stand davor.
+- **Ein Stand ist ein Arbeitsschritt, kein einzelnes Wort.** Er entsteht nach 5 Minuten Pause, beim Durchschreiben nach 20 Minuten, dazu beim Öffnen und Schließen. Voraussetzung sind 20 geänderte Wörter oder eine neue, gelöschte oder nicht lesbare Datei. Kleineres sammelt sich an und kommt spätestens nach einem Tag dazu. Vor dem Zurückgehen wird immer gesichert.
+- **Beim Zurückgehen kommen später entstandene Dateien in den Papierkorb.** Vom Nutzer nicht ausdrücklich bestätigt, aber sonst sähe das Projekt nicht aus wie damals.
+- **Nicht dabei:** Hilfsdateien von LaTeX (nur wenn die gleichnamige `.tex` daneben liegt, sonst könnte `messung.log` fehlen), Dateien über 50 MB, alles über 2 GB pro Projekt. Der Reiter nennt sie. Beim Zurückgehen bleiben sie, wie sie sind.
+- **Gespeichert unter `%LOCALAPPDATA%\de.texwell.app\historie`**, jeder Inhalt nur einmal, benannt nach seiner Prüfsumme (`sha2`, MIT/Apache). So fällt ein beschädigter Stand auf, bevor er etwas überschreibt. Die Historie hängt am Pfad des Ordners: Wird er verschoben oder umbenannt, beginnt sie neu.
+- **Vergleich mit `@codemirror/merge`** (MIT), nebeneinander, im schmalen Slot untereinander. Bilder stehen nebeneinander, bei PDFs gibt es keinen Vergleich.
+- **Ersetzen im ganzen Projekt** legt davor und danach einen Stand an und lässt sich darüber zurücknehmen.
+- **Gemessen** an 332 Dateien mit 120 MB: erster Stand rund 5 s im Hintergrund, danach 0,04 s.
+
 ## Zuschneiden, Export und Hinweise (29.12.2026)
 
 Alles Wünsche des Nutzers.

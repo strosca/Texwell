@@ -21,7 +21,7 @@ Ziel ist der Ablauf eines Online-LaTeX-Editors, aber lokal, schnell und mit eige
 - Alles sind Reiter, die sich frei zusammenlegen, teilen (nebeneinander und untereinander) und in der Größe ändern lassen. Dateien, Gliederung und PDF sind immer da. Die Anordnung wird pro Projekt gemerkt.
 - Nach dem Start erscheint die Startseite: zuletzt geöffnete Projekte und ein neues Projekt aus einer Vorlage.
 - Startanordnung: Dateien mit Gliederung, Editor, PDF.
-- Oben eine schmale Leiste: links das Projekt, in der Mitte Kompilieren und Auto-Kompilieren, rechts Claude und Einstellungen, später auch Historie und Git.
+- Oben eine schmale Leiste: links das Projekt, in der Mitte Kompilieren und Auto-Kompilieren, rechts Historie, Claude und Einstellungen, später auch Git.
 - Unten eine dünne Statusleiste: links Kompilierstand, Fehler und Standort im Dokument, rechts Cursor, Wörter, Hauptdatei, Speicherstand. Mit Meilenstein 4 links auch die Rechtschreibprüfung: drehender Kreis, solange sie rechnet, grüner Haken, wenn sie fertig ist.
 - Strg und Plus oder Minus ändern die Größe der ganzen App in 5-%-Schritten.
 - Claude hat keinen eigenen Slot. Der Knopf oben rechts blendet eine halbtransparente Eingabezeile über der App ein, die sich nach dem Absenden zum Chat aufklappt. Ein Klick daneben blendet aus, die Sitzung läuft weiter.
@@ -50,7 +50,7 @@ Fertig ist ein Meilenstein, wenn die App startet, die Tests laufen und der Nutze
 
 **Rechtschreibung und Grammatik (sehr wichtig).** Deutsch und Englisch, pro Projekt und per `babel`. Befehle, Mathe und Zitate sind keine Fehler. Unterstreichen, Vorschläge per Klick, Liste aller Funde, eigenes Wörterbuch, Regeln abschaltbar. Vollständig lokal.
 
-**Historie.** Alle 5 Minuten ein Snapshot, wenn sich etwas geändert hat, 48 Stunden lang aufgehoben, unabhängig von Git und außerhalb des Projektordners. Zeitleiste, Vergleich, Wiederherstellen einzelner Dateien oder des Projekts. Benannte Stände werden nie ausgedünnt.
+**Historie.** Texwell legt nach jedem Arbeitsschritt einen Stand des Projekts an, unabhängig von Git und außerhalb des Projektordners. Die letzten 50 bleiben, benannte für immer. Zeitleiste mit Ästen wie bei GitHub, Vergleich, Wiederherstellen einzelner Dateien oder des Projekts. Wer zurückgeht und weiterarbeitet, beginnt einen neuen Ast, der verlassene bleibt.
 
 **Zotero.** `\cite{` sucht lokal nach Autor, Titel und Jahr. Gewählte Quellen landen ohne Duplikate in der `.bib`, die auch ohne laufendes Zotero funktioniert.
 

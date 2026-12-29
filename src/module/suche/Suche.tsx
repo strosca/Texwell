@@ -9,6 +9,7 @@ import { useDokumente } from '../editor/dokumente'
 import { springen } from '../editor/springen'
 import { useProjekt } from '../projekt/projekt'
 import { texte } from '../projekt/texte'
+import { ersetzenFragen } from './ersetzen'
 import { HOECHSTENS, suchen, type Treffer } from './suchen'
 
 const LEER = { wort: '', gross: false, regex: false }
@@ -51,6 +52,7 @@ function Ausschnitt({ t }: { t: Treffer }) {
 export function Suchtreffer() {
   const { wort, gross, regex } = useSuche()
   const [alle, setAlle] = useState<Projekttext[]>([])
+  const [durch, setDurch] = useState<string | null>(null)
   const spaeter = useDeferredValue(wort)
   const baum = useProjekt((s) => s.baum)
   const gespeichert = useDokumente((s) => s.gespeichertUm)
@@ -69,8 +71,15 @@ export function Suchtreffer() {
       <div className="wahl">
         <button className="knopf" aria-pressed={gross} title="Groß- und Kleinschreibung beachten" onClick={() => useSuche.setState({ gross: !gross })}>Aa</button>
         <button className="knopf" aria-pressed={regex} title="Regulärer Ausdruck" onClick={() => useSuche.setState({ regex: !regex })}>.*</button>
+        <button className="knopf wort" aria-expanded={durch !== null} onClick={() => setDurch(durch === null ? '' : null)}>Ersetzen</button>
         <span role="status">{falsch || (treffer.length ? `${treffer.length >= HOECHSTENS ? 'über ' : ''}${treffer.length} Treffer` : 'Kein Treffer im Text')}</span>
       </div>
+      {durch !== null && (
+        <form className="ersetzen" onSubmit={(e) => { e.preventDefault(); void ersetzenFragen(wort, durch, { gross, regex }).catch(melden) }}>
+          <input autoFocus aria-label="Im Projekt ersetzen durch" placeholder="Ersetzen durch" value={durch} spellCheck={false} onChange={(e) => setDurch(e.target.value)} />
+          <button className="knopf zweit" disabled={!treffer.length}>Alle</button>
+        </form>
+      )}
       <div className="liste">
         {namen.length > 0 && <h3>Dateien</h3>}
         {namen.slice(0, 20).map((pfad) => <button key={pfad} className="zeile name" title={pfad} onClick={() => dateiOeffnen(pfad)}><Symbol name="datei" /><span>{pfad}</span></button>)}

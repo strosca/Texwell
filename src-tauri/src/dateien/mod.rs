@@ -125,7 +125,7 @@ pub fn baum(ordner: &Path) -> Ergebnis<Vec<Eintrag>> {
     lesen(ordner, "").map_err(|e| fehler("Der Projektordner ist nicht lesbar", e))
 }
 
-fn alle_dateien(liste: Vec<Eintrag>, tun: &mut impl FnMut(&Eintrag)) {
+pub fn alle_dateien(liste: Vec<Eintrag>, tun: &mut impl FnMut(&Eintrag)) {
     for e in liste {
         tun(&e);
         alle_dateien(e.kinder.unwrap_or_default(), tun);
@@ -161,7 +161,7 @@ pub fn fingerabdruck(projekt: &Path) -> Ergebnis<String> {
     Ok(format!("{:x}", h.finish()))
 }
 
-fn stand_von(bytes: &[u8]) -> String {
+pub fn stand_von(bytes: &[u8]) -> String {
     let mut h = DefaultHasher::new();
     bytes.hash(&mut h);
     format!("{:x}-{:x}", bytes.len(), h.finish())

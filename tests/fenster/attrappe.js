@@ -143,6 +143,37 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     projekt_anlegen: (a) => { if (a.name === 'Schon da') throw 'Diesen Namen gibt es schon.'; window.angelegt = a; return a.arbeitsordner + '\\' + a.name },
     'plugin:dialog|open': ({ options }) => (options.directory ? 'D:\\Uni ß' : 'D:\\Vorlage ü.zip'),
   })
+  // Historie im Speicher, mit denselben Regeln wie im Rust-Teil.
+  const H = (window.historie = JSON.parse(sessionStorage.historie ?? 'null') ?? { kopf: null, naechste: 1, staende: [] })
+  const kopie = () => ({ ...f }), st = (id) => H.staende.find((s) => s.id === id)
+  const anders = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].sort().filter((p) => a[p] !== b[p]).map((pfad) => ({ pfad, art: !(pfad in a) ? 'neu' : !(pfad in b) ? 'weg' : 'geaendert' }))
+  const neuerStand = (zwang, name, anlass) => {
+    const kopf = st(H.kopf), d = anders(kopf?.dateien ?? {}, f)
+    if (!d.length) { if (name) kopf.name = name; return false }
+    if (kopf && !zwang && !name && !d.some((a) => a.art !== 'geaendert')) return false
+    H.staende.push({ id: H.naechste, eltern: H.kopf, zeit: Date.now(), name, anlass, dateien: kopie() })
+    H.kopf = H.naechste++
+    sessionStorage.historie = JSON.stringify(H)
+    return true
+  }
+  const herstellen = (id, nur) => {
+    neuerStand(true, null, null)
+    const weg = []
+    for (const { pfad, art } of anders(f, st(id).dateien)) {
+      if (nur && nur !== pfad) continue
+      if (art === 'weg') { weg.push(pfad); delete f[pfad] } else f[pfad] = st(id).dateien[pfad]
+    }
+    return { weg, geblieben: [] }
+  }
+  Object.assign(befehle, {
+    historie_lesen: () => ({ kopf: H.kopf, jetzt: anders(st(H.kopf)?.dateien ?? {}, f), ausgelassen: window.ausgelassen ?? {}, staende: [...H.staende].reverse().map(({ dateien, ...s }) => ({ ...s, aenderungen: anders(st(s.eltern)?.dateien ?? {}, dateien) })) }),
+    historie_sichern: ({ zwang, name, anlass }) => neuerStand(zwang, name, anlass),
+    historie_benennen: ({ id, name }) => { st(id).name = name },
+    historie_vergleich: ({ id }) => anders(st(id).dateien, f),
+    historie_roh: ({ id, pfad }) => new TextEncoder().encode(st(id).dateien[pfad]),
+    historie_zurueck: ({ id }) => { const r = herstellen(id); H.kopf = id; return r },
+    historie_datei_zurueck: ({ id, pfad, anlass }) => { const r = herstellen(id, pfad); neuerStand(true, null, anlass); return r },
+  })
   let nr = 0
   window.vonAussen = (pfad, text) => { if (text === null) delete f[pfad]; else f[pfad] = text; merken(); hoerer['projekt-geaendert'].forEach((h) => rueckrufe[h]({ event: 'projekt-geaendert', payload: P })) }
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} }

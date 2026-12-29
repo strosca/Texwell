@@ -61,6 +61,7 @@ export function Kopfleiste() {
       </span>
       <span className="mitte"><Kompilieren /></span>
       <span className="rechts">
+        <button className="knopf" title="Frühere Stände des Projekts" onClick={() => werkzeugOeffnen('historie')}><Symbol name="uhr" />Historie</button>
         <ClaudeKnopf />
         <button className="knopf" title="Einstellungen" aria-label="Einstellungen" onClick={() => werkzeugOeffnen('einstellungen')}><Symbol name="regler" /></button>
       </span>

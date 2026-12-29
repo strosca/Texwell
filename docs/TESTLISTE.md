@@ -1,4 +1,16 @@
-# Testliste Zeichnen, Leisten und Suche
+# Testliste
+
+## Historie
+
+- [ ] Oben rechts „Historie“: Es gibt einen ersten Stand. Etwas schreiben, 5 Minuten Pause machen: Ein neuer Stand ist da.
+- [ ] „Jetzigen Stand benennen“, weiterschreiben, dann „Hierhin zurück“: Text und PDF sind wieder wie damals.
+- [ ] Danach weiterschreiben und wieder benennen: Der neue Stand steht oben, der verlassene Weg als eigener Ast daneben.
+- [ ] Zum verlassenen Ast zurück: Alles von dort ist wieder da.
+- [ ] Eine Datei löschen und sie über „Vergleich mit jetzt“ einzeln zurückholen.
+- [ ] Nach ein paar Tagen: Entstehen zu viele oder zu wenige Stände?
+- [ ] Strg+Umschalt+F, „Ersetzen“: ein Wort in allen Dateien ersetzen und über die Historie zurücknehmen.
+
+## Zeichnen, Zuschneiden, Leisten und Suche
 
 - [ ] Ein PDF mit mehreren Seiten: drei Punkte, „Bearbeiten“. Seiten abwählen, um ein Bild einen Rahmen ziehen, „Nur Seite … behalten“, dann „Als Kopie speichern“. Ist nur das Bild drin, und ist das Original unverändert?
 - [ ] Dasselbe PDF, eine Seite abwählen und „Speichern“: Die Seite fehlt danach im PDF.
