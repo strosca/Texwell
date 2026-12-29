@@ -38,7 +38,8 @@ impl Probe {
     fn zurueck(&mut self, id: u64, nur: Option<&str>) -> Ergebnis<Zurueck> {
         self.zeit += 1000;
         let mut h = self.ablage.laden().unwrap();
-        self.ablage.herstellen(&mut h, &mut self.merker, id, nur, self.zeit, |weg| {
+        let nur = nur.map(|n| n.split('|').map(String::from).collect::<Vec<_>>());
+        self.ablage.herstellen(&mut h, &mut self.merker, id, nur.as_deref(), self.zeit, |weg| {
             weg.iter().for_each(|w| fs::remove_file(w).unwrap());
             Ok(())
         })
@@ -212,4 +213,26 @@ fn uebersicht_zeigt_aenderungen_und_jetzt() {
     p.zwang();
     assert!(!p.sichern(Wunsch { name: Some("Abgabe".into()), ..Default::default() }));
     assert_eq!(p.h().staende.last().unwrap().name.as_deref(), Some("Abgabe"));
+}
+
+#[test]
+fn nimmt_eine_antwort_von_claude_zurueck() {
+    let mut p = Probe::neu();
+    p.datei("a.tex", "alt");
+    p.datei("b.tex", "alt");
+    p.datei("meins.tex", "alt");
+    let vor = p.zwang();
+    // Ohne Änderung entsteht kein neuer Stand, der vorhandene bekommt den Anlass. Aber nur einmal.
+    let anlass = |t: &str| Wunsch { zwang: true, name: None, anlass: Some(t.into()) };
+    assert!(!p.sichern(anlass("Vor Claude: eins")));
+    assert!(!p.sichern(anlass("Vor Claude: zwei")));
+    assert_eq!(p.h().stand(vor).unwrap().anlass.as_deref(), Some("Vor Claude: eins"));
+    p.datei("a.tex", "neu");
+    fs::remove_file(p.ablage.projekt.join("b.tex")).unwrap();
+    p.datei("neu.tex", "neu");
+    assert!(p.sichern(anlass("Claude: zwei")));
+    p.datei("meins.tex", "weiter");
+    let r = p.zurueck(vor, Some("a.tex|b.tex|neu.tex")).unwrap();
+    assert_eq!(r.weg, ["neu.tex"]);
+    assert_eq!((p.lies("a.tex"), p.lies("b.tex"), p.lies("neu.tex"), p.lies("meins.tex")), (Some("alt".into()), Some("alt".into()), None, Some("weiter".into())));
 }

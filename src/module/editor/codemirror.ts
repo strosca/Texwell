@@ -6,6 +6,7 @@ import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/sea
 import { EditorState, Transaction } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, tooltips } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
+import { auswahl } from '../claude/einfuegen'
 import { rechtschreibung } from '../sprache/karte'
 import { pfade } from './pfade'
 import { suchfeld } from './suchfeld'
@@ -72,6 +73,7 @@ export function editorZustand(text: string, datei: () => string, melden: { geaen
       /\.(tex|sty|cls|ltx|def|tikz)$/i.test(pfad) ? [latex, autocompletion({ override: [vorschlaege], icons: false }), pfade(datei), imPdfZeigen(melden.imPdf)] : [],
       // Am Fenster statt im Slot, sonst schneidet dessen Rand die Vorschau ab.
       tooltips({ parent: document.body }),
+      auswahl(datei),
       /\.(tex|ltx)$/i.test(pfad) ? rechtschreibung(datei) : [],
       syntaxHighlighting(farben), aussehen, deutsch,
       EditorView.contentAttributes.of({ 'aria-label': pfad }),

@@ -313,9 +313,15 @@ impl Ablage {
         if let Some(kopf) = h.kopf() {
             let aenderungen = vergleichen(&kopf.inhalt, &inhalt);
             if aenderungen.is_empty() {
-                if wunsch.name.is_some() {
+                let namenlos = kopf.name.is_none() && kopf.anlass.is_none();
+                if wunsch.name.is_some() || (namenlos && wunsch.anlass.is_some()) {
                     let id = kopf.id;
-                    h.staende.iter_mut().find(|s| s.id == id).unwrap().name = wunsch.name;
+                    let stand = h.staende.iter_mut().find(|s| s.id == id).unwrap();
+                    if wunsch.name.is_some() {
+                        stand.name = wunsch.name;
+                    } else {
+                        stand.anlass = wunsch.anlass;
+                    }
                     self.schreiben(h)?;
                 }
                 return Ok(false);
@@ -351,8 +357,8 @@ impl Ablage {
         }
     }
 
-    /// Stellt Dateien so her wie in Stand `id`: alle oder nur `nur`. Vorher wird der jetzige Stand gesichert.
-    fn herstellen(&self, h: &mut Historie, merker: &mut Merker, id: u64, nur: Option<&str>, zeit: u64, papierkorb: impl Fn(&[PathBuf]) -> Ergebnis<()>) -> Ergebnis<Zurueck> {
+    /// Stellt Dateien so her wie in Stand `id`: alle oder nur die in `nur`. Vorher wird der jetzige Stand gesichert.
+    fn herstellen(&self, h: &mut Historie, merker: &mut Merker, id: u64, nur: Option<&[String]>, zeit: u64, papierkorb: impl Fn(&[PathBuf]) -> Ergebnis<()>) -> Ergebnis<Zurueck> {
         let ziel = h.stand(id)?.inhalt.clone();
         h.schutz = Some(id);
         self.sichern(h, merker, Wunsch { zwang: true, ..Default::default() }, zeit)?;
@@ -362,7 +368,7 @@ impl Ablage {
         }
         let mut ergebnis = Zurueck::default();
         let mut schreiben = Vec::new();
-        for a in vergleichen(&jetzt, &ziel).into_iter().filter(|a| nur.is_none_or(|n| n == a.pfad)) {
+        for a in vergleichen(&jetzt, &ziel).into_iter().filter(|a| nur.is_none_or(|n| n.contains(&a.pfad))) {
             match a.art {
                 Art::Weg => ergebnis.weg.push(a.pfad),
                 // Alles vorab lesen, damit ein beschädigter Stand nichts halb verändert.
@@ -373,7 +379,7 @@ impl Ablage {
             }
         }
         // Was in einem der beiden Stände nicht gesichert ist, bleibt liegen.
-        let betrifft = |p: &&String| nur.is_none_or(|n| n == *p);
+        let betrifft = |p: &&String| nur.is_none_or(|n| n.contains(p));
         ergebnis.geblieben = ziel.ausgelassen.keys().filter(|p| jetzt.dateien.contains_key(*p)).chain(jetzt.ausgelassen.keys().filter(|p| ziel.dateien.contains_key(*p))).filter(betrifft).cloned().collect();
 
         // Zuerst wegräumen: Eine umbenannte Datei kann sich nur in der Groß- und Kleinschreibung unterscheiden.
@@ -442,9 +448,13 @@ pub fn historie_lesen(app: AppHandle, offen: State<Offen>, werkbank: State<Werkb
     mit(&app, &offen, &werkbank, &projekt, |a, h, m| a.uebersicht(h, m))
 }
 
+/// Nennt den Stand, auf dem das Projekt jetzt aufbaut, auch wenn keiner dazukam.
 #[tauri::command(async)]
-pub fn historie_sichern(app: AppHandle, offen: State<Offen>, werkbank: State<Werkbank>, projekt: String, zwang: bool, name: Option<String>, anlass: Option<String>) -> Ergebnis<bool> {
-    mit(&app, &offen, &werkbank, &projekt, |a, h, m| a.sichern(h, m, Wunsch { zwang, name: ordentlich(name), anlass: ordentlich(anlass) }, jetzt()))
+pub fn historie_sichern(app: AppHandle, offen: State<Offen>, werkbank: State<Werkbank>, projekt: String, zwang: bool, name: Option<String>, anlass: Option<String>) -> Ergebnis<Option<u64>> {
+    mit(&app, &offen, &werkbank, &projekt, |a, h, m| {
+        a.sichern(h, m, Wunsch { zwang, name: ordentlich(name), anlass: ordentlich(anlass) }, jetzt())?;
+        Ok(h.kopf)
+    })
 }
 
 /// Ohne Namen gilt für den Stand wieder die Grenze von 50.
@@ -457,10 +467,16 @@ pub fn historie_benennen(app: AppHandle, offen: State<Offen>, werkbank: State<We
     })
 }
 
-/// Was sich von Stand `id` bis jetzt geändert hat.
+/// Was sich von Stand `id` bis Stand `bis` geändert hat, ohne `bis` bis jetzt.
 #[tauri::command(async)]
-pub fn historie_vergleich(app: AppHandle, offen: State<Offen>, werkbank: State<Werkbank>, projekt: String, id: u64) -> Ergebnis<Vec<Aenderung>> {
-    mit(&app, &offen, &werkbank, &projekt, |a, h, m| Ok(vergleichen(&h.stand(id)?.inhalt, &a.aufnehmen(m, false)?)))
+pub fn historie_vergleich(app: AppHandle, offen: State<Offen>, werkbank: State<Werkbank>, projekt: String, id: u64, bis: Option<u64>) -> Ergebnis<Vec<Aenderung>> {
+    mit(&app, &offen, &werkbank, &projekt, |a, h, m| {
+        let ziel = match bis {
+            Some(bis) => h.stand(bis)?.inhalt.clone(),
+            None => a.aufnehmen(m, false)?,
+        };
+        Ok(vergleichen(&h.stand(id)?.inhalt, &ziel))
+    })
 }
 
 /// Eine Datei, wie sie in Stand `id` war.
@@ -478,11 +494,11 @@ pub fn historie_zurueck(app: AppHandle, offen: State<Offen>, werkbank: State<Wer
     mit(&app, &offen, &werkbank, &projekt, |a, h, m| a.herstellen(h, m, id, None, jetzt(), wegwerfen))
 }
 
-/// Holt nur eine Datei zurück. Das ist eine gewöhnliche Änderung und bekommt einen eigenen Stand.
+/// Holt nur einzelne Dateien zurück. Das ist eine gewöhnliche Änderung und bekommt einen eigenen Stand.
 #[tauri::command(async)]
-pub fn historie_datei_zurueck(app: AppHandle, offen: State<Offen>, werkbank: State<Werkbank>, projekt: String, id: u64, pfad: String, anlass: String) -> Ergebnis<Zurueck> {
+pub fn historie_dateien_zurueck(app: AppHandle, offen: State<Offen>, werkbank: State<Werkbank>, projekt: String, id: u64, pfade: Vec<String>, anlass: String) -> Ergebnis<Zurueck> {
     mit(&app, &offen, &werkbank, &projekt, |a, h, m| {
-        let ergebnis = a.herstellen(h, m, id, Some(&pfad), jetzt(), wegwerfen)?;
+        let ergebnis = a.herstellen(h, m, id, Some(&pfade), jetzt(), wegwerfen)?;
         a.sichern(h, m, Wunsch { zwang: true, name: None, anlass: ordentlich(Some(anlass)) }, jetzt())?;
         Ok(ergebnis)
     })

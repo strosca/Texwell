@@ -1,10 +1,16 @@
 // Übersetzt die JSON-Zeilen von Claude Code in das, was der Chat zeigt. Reine Funktionen, ohne Oberfläche.
+import type { Aenderung } from '../../gemeinsam/rust'
+
 export type Anlage = { name: string; bild?: string }
 export type Eintrag =
   | { art: 'nutzer'; text: string; anlagen: Anlage[] }
   | { art: 'text'; text: string; offen: boolean }
   | { art: 'werkzeug'; id: string; name: string; eingabe: Record<string, unknown>; ergebnis: string | null; fehler: boolean }
   | { art: 'hinweis'; text: string; anmelden?: boolean }
+  /** Der Stand vor der Bearbeitung liegt in der Historie. */
+  | { art: 'gesichert'; stand: number }
+  /** Was sich zwischen zwei Ständen geändert hat. */
+  | { art: 'aenderungen'; vorher: number; nachher: number; text: string; dateien: (Aenderung & { auchDu: boolean; zurueck: boolean })[] }
 
 export type Frage = { question: string; header?: string; multiSelect?: boolean; options: { label: string; description?: string }[] }
 export type Anfrage = { id: string; name: string; eingabe: Record<string, unknown>; vorschlaege: Record<string, unknown>[] }
@@ -83,7 +89,7 @@ function vomWerkzeug(v: Verlauf, z: Json): Verlauf {
 function fertig(v: Verlauf, z: Json): Verlauf {
   let eintraege = alleZu(v.eintraege)
   const ab = eintraege.findLastIndex((e) => e.art === 'nutzer')
-  const stumm = !eintraege.slice(ab + 1).some((e) => e.art !== 'werkzeug')
+  const stumm = !eintraege.slice(ab + 1).some((e) => e.art !== 'werkzeug' && e.art !== 'gesichert')
   const text = typeof z.result === 'string' ? z.result : Array.isArray(z.errors) ? z.errors.join('\n') : ''
   if (stumm && text.trim()) eintraege = [...eintraege, z.is_error ? { art: 'hinweis', text } : { art: 'text', text, offen: false }]
   else if (stumm && z.is_error) eintraege = [...eintraege, { art: 'hinweis', text: 'Claude konnte nicht antworten.' }]
@@ -134,6 +140,22 @@ export const erlauben = (a: Anfrage, eingabe = a.eingabe, immer = false) => ({
   ...(immer && { updatedPermissions: a.vorschlaege.map((s) => ({ ...s, destination: 'session' })) }),
 })
 export const ablehnen = (message = 'Der Nutzer hat das abgelehnt.') => ({ behavior: 'deny', message })
+
+/** Werkzeuge, die Dateien ändern. Was andere anrichten, zeigt sich am Ende der Antwort. */
+export const AENDERT = ['Edit', 'MultiEdit', 'Write', 'NotebookEdit']
+
+/** Meldet den gesicherten Stand vor der ersten Änderung, die neu dazugekommen ist. */
+export function sicherungMelden(alt: Eintrag[], neu: Eintrag[], stand: number): Eintrag[] {
+  const bekannt = new Set(alt.flatMap((e) => (e.art === 'werkzeug' ? [e.id] : [])))
+  const i = neu.findIndex((e) => e.art === 'werkzeug' && AENDERT.includes(e.name) && !bekannt.has(e.id))
+  return i < 0 ? neu : neu.toSpliced(i, 0, { art: 'gesichert', stand })
+}
+
+/** Der Anfang einer Nachricht, für die Historie. */
+export function kurz(text: string) {
+  const zeile = text.trim().split('\n')[0]
+  return zeile.length > 60 ? `${zeile.slice(0, 60).trimEnd()}…` : zeile || 'ohne Text'
+}
 
 const NAMEN: Record<string, string> = {
   Read: 'Liest', Edit: 'Ändert', MultiEdit: 'Ändert', Write: 'Schreibt', NotebookEdit: 'Ändert', Glob: 'Sucht Dateien', Grep: 'Sucht', LS: 'Sieht nach',

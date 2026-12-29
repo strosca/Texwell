@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useProjekt } from '../projekt/projekt'
 import { beantworten, verweigern, zustimmen } from './chat'
 import { Markdown } from './Markdown'
-import { beschreiben, vergleich, type Anfrage, type Frage } from './verlauf'
+import { AENDERT, beschreiben, vergleich, type Anfrage, type Frage } from './verlauf'
 
 export function Aenderung({ eingabe }: { eingabe: Record<string, unknown> }) {
   const zeilen = vergleich(eingabe)
@@ -15,8 +15,6 @@ export function Aenderung({ eingabe }: { eingabe: Record<string, unknown> }) {
     </pre>
   )
 }
-
-const AENDERT = ['Edit', 'MultiEdit', 'Write']
 
 function Freigabe({ a }: { a: Anfrage }) {
   const projekt = useProjekt((s) => s.projekt?.pfad ?? '')

@@ -1,6 +1,6 @@
 // Wann Texwell einen Stand anlegt, und das Zurückgehen. Die Stände selbst verwaltet der Windows-Teil.
 import { create } from 'zustand'
-import { dateiOeffnen, reiterSchliessen } from '../../app/anordnung'
+import { dateiOeffnen, reiterSchliessen, werkzeugOeffnen } from '../../app/anordnung'
 import { fragen } from '../../gemeinsam/Frage'
 import { melden } from '../../gemeinsam/meldung'
 import { rust, type Stand, type Uebersicht } from '../../gemeinsam/rust'
@@ -12,7 +12,7 @@ const MINUTE = 60_000
 const PAUSE = 5 * MINUTE, LAENGSTENS = 20 * MINUTE
 const NACH_DEM_OEFFNEN = 1500
 
-export const useHistorie = create<{ uebersicht: Uebersicht | null; fehler: string }>(() => ({ uebersicht: null, fehler: '' }))
+export const useHistorie = create<{ uebersicht: Uebersicht | null; fehler: string; /** Im Reiter gewählter Stand. */ gewaehlt: number | null }>(() => ({ uebersicht: null, fehler: '', gewaehlt: null }))
 const projektPfad = () => useProjekt.getState().projekt?.pfad
 
 let seit = 0, zuletzt = 0
@@ -38,13 +38,21 @@ export async function laden() {
   }
 }
 
-export async function sichern({ zwang = false, name = null as string | null, anlass = null as string | null } = {}) {
+/** Nennt den Stand, auf dem das Projekt danach aufbaut. */
+export async function sichern({ zwang = false, name = null as string | null, anlass = null as string | null } = {}): Promise<number | null> {
   const projekt = projektPfad()
-  if (!projekt) return
+  if (!projekt) return null
   seit = 0
   await allesSichern()
-  await rust.historieSichern(projekt, zwang, name, anlass)
+  const id = await rust.historieSichern(projekt, zwang, name, anlass)
   await laden()
+  return id
+}
+
+/** Öffnet den Reiter mit diesem Stand. */
+export function standZeigen(id: number) {
+  useHistorie.setState({ gewaehlt: id })
+  werkzeugOeffnen('historie')
 }
 
 let begonnen = false
@@ -58,7 +66,7 @@ export function historieStarten() {
     if (s.projekt === vorher.projekt) return
     seit = 0
     nr++
-    useHistorie.setState({ uebersicht: null, fehler: '' })
+    useHistorie.setState({ uebersicht: null, fehler: '', gewaehlt: null })
     // Erst wenn das Fenster steht. Beim ersten Mal wird das ganze Projekt gelesen.
     const pfad = s.projekt?.pfad
     if (pfad) setTimeout(() => { if (projektPfad() === pfad) void leise() }, NACH_DEM_OEFFNEN)
@@ -91,10 +99,16 @@ export async function zurueck(s: Stand) {
   await uebernehmen(await rust.historieZurueck(projektPfad()!, s.id), `Zurück auf dem Stand von ${heisst(s)}. Der vorige bleibt in der Historie.`)
 }
 
+/** Nur diese Dateien wie in Stand `id`. Der jetzige Stand wird vorher gesichert. */
+export async function dateienZurueck(id: number, pfade: string[], anlass: string, text: string) {
+  await allesSichern()
+  await uebernehmen(await rust.historieDateienZurueck(projektPfad()!, id, pfade, anlass), text)
+}
+
 export async function dateiZurueck(s: Stand, pfad: string) {
   await allesSichern()
   const name = pfad.split('/').pop()
-  const r = await rust.historieDateiZurueck(projektPfad()!, s.id, pfad, `${name} von ${heisst(s)}`)
+  const r = await rust.historieDateienZurueck(projektPfad()!, s.id, [pfad], `${name} von ${heisst(s)}`)
   await uebernehmen(r, r.weg.length ? `„${name}“ gab es damals noch nicht und liegt jetzt im Papierkorb.` : `„${name}“ ist wieder wie ${heisst(s)}.`)
   if (!r.weg.length && !r.geblieben.length) dateiOeffnen(pfad)
 }

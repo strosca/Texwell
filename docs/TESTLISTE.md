@@ -1,5 +1,16 @@
 # Testliste
 
+## Claude: Sichern und Zurücksetzen
+
+- [ ] Claude etwas ändern lassen: Vor der Änderung steht im Chat, dass der Stand gesichert wurde. Ein Klick darauf öffnet die Historie.
+- [ ] Unter der Antwort stehen die geänderten Dateien. Ein Klick auf eine zeigt vorher und nachher.
+- [ ] Eine Datei zurücksetzen, danach alles. Stimmt der Text wieder?
+- [ ] Nach Claude selbst in derselben Datei weiterschreiben, dann zurücksetzen: Texwell fragt vorher.
+- [ ] Dasselbe mit „Ändert Dateien selbst“ unten im Chat.
+- [ ] Text markieren, Strg+Umschalt+K oder Rechtsklick und „Auswahl an Claude“: Die Stelle hängt am Eingabefeld.
+- [ ] Einen Fehler einbauen, in der Fehlerliste auf das Claude-Zeichen neben der Meldung klicken.
+- [ ] Ins Terminal wechseln, dort etwas ändern lassen, zurück zum Chat: Die Änderungen stehen da.
+
 ## Rechtschreibung und Grammatik
 
 - [ ] Projekt öffnen, unten links „Rechtschreibprüfung laden“ anklicken. Das lädt einmal 318 MB, der Fortschritt steht daneben.

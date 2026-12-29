@@ -77,6 +77,7 @@ export const rechtschreibung = (datei: () => string): Extension => [
     },
     // Auf einem Fund statt des Menüs von Windows. Überall sonst bleibt es.
     contextmenu: (e, view) => {
+      if (e.defaultPrevented) return false
       const pos = (e.target as HTMLElement).closest?.('.cm-schreibfehler, .cm-grammatik') ? view.posAtCoords({ x: e.clientX, y: e.clientY }) : null
       if (pos === null || !oeffnen(view, pos, datei)) return false
       e.preventDefault()

@@ -120,6 +120,8 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
       if (z.type === 'control_response') {
         const { request_id, response } = z.response
         claudeSagt({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: request_id.slice(2), content: response.behavior, is_error: response.behavior !== 'allow' }] } })
+        // Ändert wie das echte Claude die Dateien auf der Platte.
+        if (response.behavior === 'allow') for (const [p, t] of Object.entries(window.claudeAendert ?? {})) window.vonAussen(p, t)
         satz(response.behavior === 'allow' ? 'Erledigt, siehe `kapitel/03-theorie.tex:7`.' : 'Gut, dann nicht.')
         return fertig()
       }
@@ -127,12 +129,13 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
       claudeSagt({ type: 'system', subtype: 'init', session_id: 'sitzung-1', permissionMode: 'default' })
       claudeSagt({ type: 'stream_event', event: { type: 'message_start' } })
       const t = z.message.content.map((b) => b.text ?? '').join('')
-      if (t.includes('ändere')) return frage('Edit', { file_path: P + '\\kapitel\\03-theorie.tex', old_string: 'eins\nzwei', new_string: 'eins\ndrei' }, 'w1')
+      if (t.includes('ändere')) return frage('Edit', { file_path: P + '\\kapitel\\03-theorie.tex', old_string: 'eins\nzwei', new_string: 'eins\ndrei' }, 'w' + crypto.randomUUID())
       if (t.includes('frag mich')) return frage('AskUserQuestion', { questions: [{ question: 'Welche Farbe?', options: [{ label: 'Rot' }, { label: 'Blau', description: 'wie der Himmel' }] }] }, 'w2')
       if (t.includes('lange')) return text('Es war einmal ')
       satz('**Fett** und `code`:\n\n```tex\n\\section{Neu}\n```\n\n- eins\n- zwei\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n<img src=x onerror="window.boese=1"> [weg](javascript:window.boese=1)')
       fertig()
     },
+    claude_eingabe: ({ text }) => { window.claude.getippt = text },
     claude_anhang: (inhalt, { headers }) => { window.claude.anhang = [decodeURIComponent(headers.name), inhalt.length]; return 'C:\\Anhänge\\' + decodeURIComponent(headers.name) },
     claude_starten: ({ ausgabe, fortsetzen, spalten }) => { window.claude.terminal.push([fortsetzen, spalten]); rueckrufe[ausgabe.id]({ index: 0, message: [...new TextEncoder().encode('Claude im Terminal')] }) },
     arbeitsordner_lesen: () => einst.arbeitsordner ?? 'C:\\Dokumente\\Texwell', arbeitsordner_merken: ({ pfad }) => { einst.arbeitsordner = pfad },
@@ -149,7 +152,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
   const anders = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].sort().filter((p) => a[p] !== b[p]).map((pfad) => ({ pfad, art: !(pfad in a) ? 'neu' : !(pfad in b) ? 'weg' : 'geaendert' }))
   const neuerStand = (zwang, name, anlass) => {
     const kopf = st(H.kopf), d = anders(kopf?.dateien ?? {}, f)
-    if (!d.length) { if (name) kopf.name = name; return false }
+    if (!d.length) { if (name) kopf.name = name; else if (kopf && !kopf.name) kopf.anlass ??= anlass; return false }
     if (kopf && !zwang && !name && !d.some((a) => a.art !== 'geaendert')) return false
     H.staende.push({ id: H.naechste, eltern: H.kopf, zeit: Date.now(), name, anlass, dateien: kopie() })
     H.kopf = H.naechste++
@@ -160,19 +163,19 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     neuerStand(true, null, null)
     const weg = []
     for (const { pfad, art } of anders(f, st(id).dateien)) {
-      if (nur && nur !== pfad) continue
+      if (nur && !nur.includes(pfad)) continue
       if (art === 'weg') { weg.push(pfad); delete f[pfad] } else f[pfad] = st(id).dateien[pfad]
     }
     return { weg, geblieben: [] }
   }
   Object.assign(befehle, {
     historie_lesen: () => ({ kopf: H.kopf, jetzt: anders(st(H.kopf)?.dateien ?? {}, f), ausgelassen: window.ausgelassen ?? {}, staende: [...H.staende].reverse().map(({ dateien, ...s }) => ({ ...s, aenderungen: anders(st(s.eltern)?.dateien ?? {}, dateien) })) }),
-    historie_sichern: ({ zwang, name, anlass }) => neuerStand(zwang, name, anlass),
+    historie_sichern: ({ zwang, name, anlass }) => { if (window.sichernGehtNicht) throw 'Die Platte ist voll.'; neuerStand(zwang, name, anlass); return H.kopf },
     historie_benennen: ({ id, name }) => { st(id).name = name },
-    historie_vergleich: ({ id }) => anders(st(id).dateien, f),
+    historie_vergleich: ({ id, bis }) => anders(st(id).dateien, bis ? st(bis).dateien : f),
     historie_roh: ({ id, pfad }) => new TextEncoder().encode(st(id).dateien[pfad]),
     historie_zurueck: ({ id }) => { const r = herstellen(id); H.kopf = id; return r },
-    historie_datei_zurueck: ({ id, pfad, anlass }) => { const r = herstellen(id, pfad); neuerStand(true, null, anlass); return r },
+    historie_dateien_zurueck: ({ id, pfade, anlass }) => { const r = herstellen(id, pfade); neuerStand(true, null, anlass); return r },
   })
   // Spielt LTeX+ nach: „Feler“ ist ein Schreibfehler, „dass Haus“ ein Grammatikfehler.
   window.ltex = { da: sessionStorage.ltex !== 'fehlt', starts: 0, beendet: 0, texte: {}, sprachen: [], dauer: 40, konfig: null }

@@ -12,8 +12,8 @@ Sprich Deutsch, kurz und ohne unnötigen Fachjargon. Auch Oberfläche, Bezeichne
 
 **Zu Beginn jeder Sitzung docs/WEITER.md lesen.** Dort steht, was als Nächstes dran ist. Die Datei aktuell halten.
 
-Meilenstein 1 (Grundgerüst), 2 (Kompilieren) samt Nachträgen, 3 (Historie) und 4 (Sprache) sind gebaut, dazu Startseite, Vorlagen, Claude als Chat, Zeichnen und Zuschneiden. Alles wartet auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
-Als Nächstes kommt Meilenstein 5 (Claude: Stände, Diff, Zurücksetzen). Diesen Abschnitt nach jedem Meilenstein anpassen.
+Meilenstein 1 (Grundgerüst), 2 (Kompilieren) samt Nachträgen, 3 (Historie), 4 (Sprache) und 5 (Claude) sind gebaut, dazu Startseite, Vorlagen, Claude als Chat, Zeichnen und Zuschneiden. Alles wartet auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
+Als Nächstes kommt Meilenstein 6 (Literatur und GitHub). Diesen Abschnitt nach jedem Meilenstein anpassen.
 
 ## Befehle
 
@@ -59,7 +59,8 @@ src/                      Oberfläche (React, TypeScript)
   module/einstellungen/   Reiter mit Themes und Projekteinstellungen
   module/vorlagen/        eigene Vorlagen speichern, importieren, löschen
   module/claude/          Ebene über der App: chat.ts (Sitzung, lebt außerhalb von React),
-                          verlauf.ts (JSON-Zeilen verstehen), anhang.ts, Markdown, Terminal
+                          verlauf.ts (JSON-Zeilen verstehen), sicherung.ts (Stand vor und nach jeder Antwort,
+                          Zurücksetzen), einfuegen.ts (Auswahl und Fehler an Claude), anhang.ts, Markdown, Terminal
 src-tauri/src/            Windows-Teil (Rust)
   dateien/                lesen, atomar schreiben, Papierkorb, beobachten, Entwürfe
   einstellungen/          zuletzt geöffnet, Anordnung pro Projekt, Hell/Dunkel
@@ -113,5 +114,7 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Gemerkte Diagramme dürfen nie falsch sein. Im Zweifel in `diagramme.rs` als unsicher einstufen, dann wird jedes Mal gezeichnet. `diagramme.tex` muss mit pdfLaTeX, XeLaTeX und LuaLaTeX laufen.
 - Eine Paketinstallation nie abbrechen, sonst ist TeX Live beschädigt.
 - Die Sitzung mit Claude gehört in `chat.ts`, nie in eine Komponente. Sonst beendet sie jeder Umbau der Oberfläche.
+- Vor jeder Nachricht sichert `vorherSichern` das Projekt, erst danach geht sie hinaus. Nicht erst beim ersten Werkzeug: Ohne Rückfrage ändert Claude sofort.
+- Was „an Claude“ geht, landet nur im Eingabefeld. Abschicken muss immer der Nutzer.
 - Claude startet nur in Projekten, denen der Nutzer zugestimmt hat (`erlaubt` in `chat.ts`). Antworten nie als HTML einsetzen.
 - Claude läuft nur über das unveränderte Claude Code mit dem Abo des Nutzers. Keine API, kein Agent SDK, keine Zugangsdaten lesen.

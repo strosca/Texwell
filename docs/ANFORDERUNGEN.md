@@ -34,7 +34,7 @@ Ziel ist der Ablauf eines Online-LaTeX-Editors, aber lokal, schnell und mit eige
 2. **Kompilieren:** TeX-Einrichtung, automatische Pakete, PDF, Fehlerliste, SyncTeX. Dazu Autovervollständigung und Suche im Projekt.
 3. **Sicherheit:** Historie mit Vergleich und Wiederherstellen
 4. **Sprache:** Rechtschreibung und Grammatik DE/EN
-5. **Claude:** Snapshots, Diff, Zurücksetzen (Chat und Terminal sind vorgezogen)
+5. **Claude:** Snapshots, Diff, Zurücksetzen, Auswahl und Fehler an Claude (Chat und Terminal sind vorgezogen)
 6. **Literatur und GitHub:** Zotero, `\cite`-Suche, Git-Knöpfe
 7. **Feinschliff:** ZIP-Import als Projekt, Einstellungen, Installer (Vorlagen sind vorgezogen)
 
@@ -56,7 +56,7 @@ Fertig ist ein Meilenstein, wenn die App startet, die Tests laufen und der Nutze
 
 **GitHub.** Status, Commit, Push, Pull per Knopf, Anmeldung über den Git Credential Manager, `.gitignore` für LaTeX. Kein automatischer Push. Konflikte zeigen, nie ungefragt auflösen.
 
-**Claude.** Ein Chat, hinter dem das unveränderte Claude Code läuft. Bilder und Dokumente lassen sich einfügen, hineinziehen oder auswählen. Vor Änderungen zeigt Texwell den Vergleich und fragt. Dieselbe Unterhaltung lässt sich im eingebetteten Terminal weiterführen, für alles, was nur dort geht. Es sieht aus wie das Terminal von Windows, unabhängig vom Theme. Claude startet mit dem Projekt im Hintergrund, sobald der Nutzer dem Ordner einmal zugestimmt hat. Anmeldung nur in Claude Code selbst. `ANTHROPIC_API_KEY` und `ANTHROPIC_AUTH_TOKEN` werden entfernt. Snapshot vor der Sitzung und vor erkannten Änderungen, danach Diff und Zurücksetzen. „Auswahl an Claude“ und „Fehler an Claude“ fügen nur ein, abgeschickt wird vom Nutzer. Ohne Claude Code funktioniert alles andere.
+**Claude.** Ein Chat, hinter dem das unveränderte Claude Code läuft. Bilder und Dokumente lassen sich einfügen, hineinziehen oder auswählen. Vor Änderungen zeigt Texwell den Vergleich und fragt. Dieselbe Unterhaltung lässt sich im eingebetteten Terminal weiterführen, für alles, was nur dort geht. Es sieht aus wie das Terminal von Windows, unabhängig vom Theme. Claude startet mit dem Projekt im Hintergrund, sobald der Nutzer dem Ordner einmal zugestimmt hat. Anmeldung nur in Claude Code selbst. `ANTHROPIC_API_KEY` und `ANTHROPIC_AUTH_TOKEN` werden entfernt. Snapshot vor jeder Nachricht, danach Diff und Zurücksetzen, pro Datei oder für die ganze Antwort. Der Chat meldet den gesicherten Stand. „Auswahl an Claude“ und „Fehler an Claude“ fügen nur ein, abgeschickt wird vom Nutzer. Ohne Claude Code funktioniert alles andere.
 
 **Zeichnen.** SVG-Dateien und PDF-Seiten als Reiter bearbeiten: auswählen, verschieben, strecken, drehen, löschen, gruppieren, Füllung, Linie, Breite, gestrichelt, Deckkraft. Neue Rechtecke, Ellipsen, Linien, Pfeile, Linienzüge, Freihand und Text. Die Seite lässt sich an den Inhalt anpassen, das Ergebnis als PDF speichern. Erreichbar über die drei Punkte neben der Datei („Bearbeiten“). Gespeichert wird nur von Hand, bis dahin zeigt der Reiter einen Punkt.
 

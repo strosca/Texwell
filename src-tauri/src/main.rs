@@ -59,7 +59,7 @@ fn main() {
             historie::historie_vergleich,
             historie::historie_roh,
             historie::historie_zurueck,
-            historie::historie_datei_zurueck,
+            historie::historie_dateien_zurueck,
             einstellungen::einstellungen_lesen,
             einstellungen::arbeitsordner_lesen,
             einstellungen::arbeitsordner_merken,

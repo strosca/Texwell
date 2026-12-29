@@ -2,6 +2,17 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Meilenstein 5, Claude (29.12.2026)
+
+- **Gesichert wird vor jeder Nachricht**, nicht erst vor der ersten Änderung. Darf Claude ohne Rückfrage ändern, käme ein Stand sonst zu spät. Hat sich nichts geändert, entsteht kein neuer. Hat der vorhandene weder Namen noch Anlass, heißt er dann „Vor Claude: …“.
+- **Nach jeder Antwort mit Änderungen entsteht ein zweiter Stand** („Claude: …“). Der Vergleich im Chat ist der Unterschied zwischen beiden. So zählt auch, was Claude über Programme ändert, und nicht nur, was es ankündigt.
+- **Die Meldung „Stand vor der Bearbeitung in der Historie gesichert“** steht im Chat vor der ersten Änderung, nicht bei jeder Frage. Wunsch des Nutzers.
+- **Zurücksetzen geht pro Datei und pro Antwort**, der übrige Text bleibt. Wurde eine der Dateien auch außerhalb der Antwort geändert, fragt Texwell vorher.
+- **Lässt sich nicht sichern, geht die Nachricht trotzdem hinaus**, mit einem deutlichen Hinweis im Chat.
+- **Auch das Terminal wird gesichert**, beim Öffnen und beim Zurückwechseln. Eigene Änderungen in dieser Zeit stehen mit in der Liste.
+- **Auswahl und Fehler werden Anhänge** im Eingabefeld statt langer Text darin. Im Terminal kommen sie als eingefügter Text an.
+- **Rechtsklick auf markierten Text zeigt ein eigenes Menü** ohne „Einfügen“: WebView2 fragt vor dem Lesen der Zwischenablage nach. Strg+V geht wie immer.
+
 ## Meilenstein 4, Sprache (29.12.2026)
 
 - **LTeX+ 19.0.0** (MPL-2.0) samt eigenem Java, einmal geladen nach `%LOCALAPPDATA%\de.texwell.app\ltex`. Vorher fragt Texwell, danach vergleicht es die Prüfsumme. Kein Text verlässt den PC.

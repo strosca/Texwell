@@ -32,14 +32,14 @@ export type Zurueck = { weg: string[]; geblieben: string[] }
 
 export const rust = {
   historie: (projekt: string) => invoke<Uebersicht>('historie_lesen', { projekt }),
-  /** Ohne `zwang` nur, wenn sich genug geändert hat. */
-  historieSichern: (projekt: string, zwang: boolean, name: string | null, anlass: string | null) => invoke<boolean>('historie_sichern', { projekt, zwang, name, anlass }),
+  /** Ohne `zwang` nur, wenn sich genug geändert hat. Nennt den Stand, auf dem das Projekt jetzt aufbaut. */
+  historieSichern: (projekt: string, zwang: boolean, name: string | null, anlass: string | null) => invoke<number | null>('historie_sichern', { projekt, zwang, name, anlass }),
   historieBenennen: (projekt: string, id: number, name: string | null) => invoke<void>('historie_benennen', { projekt, id, name }),
-  /** Was sich von diesem Stand bis jetzt geändert hat. */
-  historieVergleich: (projekt: string, id: number) => invoke<Aenderung[]>('historie_vergleich', { projekt, id }),
+  /** Was sich von diesem Stand bis zu einem anderen geändert hat, ohne `bis` bis jetzt. */
+  historieVergleich: (projekt: string, id: number, bis: number | null = null) => invoke<Aenderung[]>('historie_vergleich', { projekt, id, bis }),
   historieRoh: async (projekt: string, id: number, pfad: string) => new Uint8Array(await invoke<ArrayBuffer>('historie_roh', { projekt, id, pfad })),
   historieZurueck: (projekt: string, id: number) => invoke<Zurueck>('historie_zurueck', { projekt, id }),
-  historieDateiZurueck: (projekt: string, id: number, pfad: string, anlass: string) => invoke<Zurueck>('historie_datei_zurueck', { projekt, id, pfad, anlass }),
+  historieDateienZurueck: (projekt: string, id: number, pfade: string[], anlass: string) => invoke<Zurueck>('historie_dateien_zurueck', { projekt, id, pfade, anlass }),
   projektOeffnen: (pfad: string) => invoke<Projekt>('projekt_oeffnen', { pfad }),
   projektSchliessen: () => invoke<void>('projekt_schliessen'),
   baum: (projekt: string) => invoke<Eintrag[]>('baum_lesen', { projekt }),

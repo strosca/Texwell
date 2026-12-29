@@ -130,10 +130,9 @@ function Einzelheiten({ u, stand }: { u: Uebersicht; stand: Stand | null }) {
 }
 
 export function HistorieReiter() {
-  const { uebersicht: u, fehler } = useHistorie()
+  const { uebersicht: u, fehler, gewaehlt } = useHistorie()
   const gespeichert = useDokumente((s) => s.gespeichertUm)
   const baum = useProjekt((s) => s.baum)
-  const [gewaehlt, setGewaehlt] = useState<number | null>(null)
   useEffect(zuschauen, [])
   useEffect(() => { void allesSichern() }, [])
   // Beim Tippen nicht nach jedem Speichern alles neu vergleichen.
@@ -147,8 +146,8 @@ export function HistorieReiter() {
       <div className="staende">
         <div className="oben"><button className="knopf zweit" onClick={standSichern}><Symbol name="fahne" />Jetzigen Stand benennen …</button></div>
         {fehler && <p className="schlecht" role="alert">{fehler}</p>}
-        {u.staende.length ? <Zeitleiste u={u} gewaehlt={id ?? JETZT} waehlen={setGewaehlt} /> : <p className="nichts">Der erste Stand entsteht gleich von selbst.</p>}
-        <small className="hinweis">Texwell sichert nach jeder längeren Schreibpause. Die letzten 50 Stände bleiben, benannte für immer. Hilfsdateien von LaTeX sind nicht dabei.</small>
+        {u.staende.length ? <Zeitleiste u={u} gewaehlt={id ?? JETZT} waehlen={(id) => useHistorie.setState({ gewaehlt: id })} /> : <p className="nichts">Der erste Stand entsteht gleich von selbst.</p>}
+        <small className="hinweis">Texwell sichert nach jeder längeren Schreibpause und vor jeder Nachricht an Claude. Die letzten 50 Stände bleiben, benannte für immer. Hilfsdateien von LaTeX sind nicht dabei.</small>
         {weggelassen.length > 0 && <small className="hinweis">Nicht gesichert: {weggelassen.map(([p, grund]) => `${p} (${grund})`).join(', ')}</small>}
       </div>
       {id !== null && <Einzelheiten key={id} u={u} stand={id === JETZT ? null : u.staende.find((s) => s.id === id)!} />}

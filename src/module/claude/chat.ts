@@ -6,6 +6,7 @@ import { allesSichern } from '../editor/dokumente'
 import { projekteinstellungen, projekteinstellungenMerken, useProjekt } from '../projekt/projekt'
 import { LEER, ablehnen, erlauben, lesen, unbekannteFrage, type Anfrage, type Eintrag, type Verlauf } from './verlauf'
 import type { Anhang } from './anhang'
+import { abschliessen, mitschreiben, mitSicherung, vergessen, vorherSichern } from './sicherung'
 
 type Zustand = Verlauf & {
   /** Sichtbar über der App. */
@@ -38,11 +39,13 @@ function verarbeiten() {
   takt = undefined
   const zeilen = stapel
   stapel = []
+  const vorher = jetzt().laeuft
   setzen((s) => {
     const v = zeilen.reduce<Verlauf>(lesen, s)
     const neues = !s.offen && (v.anfragen.length > s.anfragen.length || (s.laeuft && !v.laeuft))
-    return { ...v, neues: s.neues || neues }
+    return { ...v, eintraege: mitSicherung(s.eintraege, v.eintraege), neues: s.neues || neues }
   })
+  if (vorher && !jetzt().laeuft) void abschliessen()
 }
 
 function beendet(fehler: string, fortgesetzt: boolean) {
@@ -52,6 +55,7 @@ function beendet(fehler: string, fortgesetzt: boolean) {
   setzen((s) => ({ bereit: false, laeuft: false, anfragen: [], eintraege: s.eintraege.map((e) => (e.art === 'text' && e.offen ? { ...e, offen: false } : e)) }))
   // Eine alte Unterhaltung, die Claude nicht mehr findet, soll den nächsten Versuch nicht wieder verhindern.
   if (fortgesetzt && /No conversation found/i.test(fehler)) setzen({ sitzung: null })
+  if (mitten) void abschliessen()
   if (mitten || fehler) hinweis(`Claude hat sich beendet.${fehler ? ` ${fehler}` : ''} Schreib einfach weiter, dann startet es neu.`)
 }
 
@@ -119,6 +123,8 @@ export function abschicken(text: string, anhaenge: Anhang[], danach: () => void)
   if (/^\/(login|logout|resume)\b/.test(text)) return zumTerminal(), danach()
   erlaubt(() => {
     danach()
+    // Ein Zwischenruf gehört noch zur Antwort, die gerade läuft.
+    const dazwischen = jetzt().laeuft
     setzen((s) => ({
       laeuft: true,
       eintraege: [...s.eintraege, { art: 'nutzer', text, anlagen: anhaenge.map(({ name, bild }) => ({ name, bild })) }],
@@ -128,6 +134,8 @@ export function abschicken(text: string, anhaenge: Anhang[], danach: () => void)
       try {
         // Claude liest von der Platte, also zählt, was dort steht.
         await allesSichern()
+        if (!dazwischen) await vorherSichern(text || anhaenge.map((a) => a.name).join(', '))
+        if (projekt !== useProjekt.getState().projekt?.pfad) return
         await starten()
         if (projekt !== useProjekt.getState().projekt?.pfad) return
         await senden({ type: 'user', message: { role: 'user', content: [...anhaenge.map((a) => a.block), ...(text ? [{ type: 'text', text }] : [])] }, parent_tool_use_id: null })
@@ -157,17 +165,25 @@ export const verweigern = (a: Anfrage) => antworten(a, ablehnen())
 export const beantworten = (a: Anfrage, answers: Record<string, string>) => antworten(a, erlauben(a, { ...a.eingabe, answers }))
 
 export function neueUnterhaltung() {
+  vergessen()
   void anhalten().finally(() => { if (projekteinstellungen().claude) void starten().catch(() => {}) })
   setzen(({ befehle, modelle }) => ({ ...FRISCH, befehle, modelle }))
 }
 
 /** Dieselbe Unterhaltung im Terminal, für alles, was nur dort geht. */
 export function zumTerminal() {
-  void anhalten().finally(() => setzen({ ansicht: 'terminal', laeuft: false, bereit: false, anfragen: [], offen: true }))
+  const mitten = jetzt().laeuft
+  void anhalten()
+    .then(async () => {
+      if (mitten) await abschliessen()
+      await vorherSichern('im Terminal')
+    })
+    .finally(() => setzen({ ansicht: 'terminal', laeuft: false, bereit: false, anfragen: [], offen: true }))
 }
 export function zumChat() {
   void rust.claudeBeenden()
   setzen((s) => ({ ansicht: 'chat', eintraege: s.eintraege.length ? [...s.eintraege, { art: 'hinweis', text: 'Was du im Terminal geschrieben hast, kennt Claude. Hier steht es nicht.' } satisfies Eintrag] : [] }))
+  void abschliessen()
   if (projekteinstellungen().claude) void starten().catch(() => {})
 }
 
@@ -178,8 +194,10 @@ let begonnen = false
 export function claudeStarten() {
   if (begonnen) return
   begonnen = true
+  mitschreiben()
   useProjekt.subscribe((s, vorher) => {
     if (s.projekt === vorher.projekt) return
+    vergessen()
     if (vorher.projekt) {
       void anhalten()
       void rust.claudeBeenden()

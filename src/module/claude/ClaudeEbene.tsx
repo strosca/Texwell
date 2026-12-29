@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ClaudeZeichen, Symbol } from '../../gemeinsam/Symbol'
 import { useProjekt } from '../projekt/projekt'
+import { Geaendert, Gesichert } from './Aenderungen'
 import { Aenderung, Rueckfrage } from './Anfragen'
 import type { Anhang } from './anhang'
 import { modellWaehlen, modusWaehlen, neueUnterhaltung, useClaude, zeigen, zumChat, zumTerminal } from './chat'
@@ -44,6 +45,8 @@ function Beitrag({ e }: { e: Eintrag }) {
     case 'text': return <Markdown text={e.text} />
     case 'werkzeug': return <Werkzeug e={e} />
     case 'hinweis': return <p className="hinweis">{e.text}{e.anmelden && <button className="knopf zweit" onClick={zumTerminal}>Im Terminal anmelden</button>}</p>
+    case 'gesichert': return <Gesichert stand={e.stand} />
+    case 'aenderungen': return <Geaendert a={e} />
     case 'nutzer': return (
       <div className="frage">
         {e.anlagen.length > 0 && <div className="anlagen">{e.anlagen.map((a, i) => a.bild ? <img key={i} src={a.bild} alt={a.name} /> : <span key={i} className="anlage"><Symbol name="datei" /><span>{a.name}</span></span>)}</div>}
@@ -114,6 +117,11 @@ export function ClaudeEbene() {
   const terminal = ansicht === 'terminal'
   const gross = terminal || eintraege.length > 0 || anfragen.length > 0
 
+  useEffect(() => {
+    const dazu = (e: Event) => setAnhaenge((alle) => [...alle, (e as CustomEvent<Anhang>).detail])
+    addEventListener('claude-anhang', dazu)
+    return () => removeEventListener('claude-anhang', dazu)
+  }, [])
   useEffect(() => {
     if (!offen) return
     const daneben = (e: PointerEvent) => {
