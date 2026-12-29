@@ -1,0 +1,254 @@
+// Steuert Rechtschreibung und Grammatik: wann geprüft wird und was die Oberfläche darüber weiß.
+// Lebt außerhalb von React. Geprüft werden nur offene Dateien, eine nach der anderen.
+import { listen } from '@tauri-apps/api/event'
+import type { Text } from '@codemirror/state'
+import { create } from 'zustand'
+import { fragen } from '../../gemeinsam/Frage'
+import { melden } from '../../gemeinsam/meldung'
+import { rust, type Spracheinstellungen } from '../../gemeinsam/rust'
+import { dokument, dokumente, useDokumente, type Dokument } from '../editor/dokumente'
+import { hauptdateiRaten } from '../projekt/index'
+import { projekteinstellungen, useProjekt } from '../projekt/projekt'
+import { texte } from '../projekt/texte'
+import { Ltex, type Bereich, type Diagnose } from './ltex'
+import { imWoerterbuch, istRechtschreibung, LATEX, spracheErkennen, stimmt, vorbereiten, zuPruefen, type Sprachwahl } from './text'
+import { fundBei, fundeIn, fundeSetzen, type Fund } from './unterstreichen'
+
+const PAUSE = 500
+
+type Zustand = {
+  /** Ob LTeX+ eingerichtet ist. `undefined`, solange noch nachgesehen wird. */
+  da: boolean | undefined
+  einrichten: boolean
+  schritt: string
+  anteil: number | null
+  prueft: boolean
+  fehler: string
+  /** Erkannt oder eingestellt, für das offene Projekt. */
+  sprache: Sprachwahl | null
+  /** Nach Pfad, nur geprüfte Dateien. */
+  funde: Record<string, Eintrag[]>
+  listeOffen: boolean
+}
+export type Eintrag = Fund & { zeile: number; stelle: string }
+export const useSprache = create<Zustand>(() => ({ da: undefined, einrichten: false, schritt: '', anteil: null, prueft: false, fehler: '', sprache: null, funde: {}, listeOffen: false }))
+const { getState: jetzt, setState: setzen } = useSprache
+
+const VORGABE: Spracheinstellungen = { an: true, streng: false, woerterbuch: [], regeln: [] }
+export const spracheinstellungen = (): Spracheinstellungen => ({ ...VORGABE, ...useProjekt.getState().einstellungen.sprache })
+
+/** Womit ein Dokument zuletzt geprüft wurde. */
+type Stand = { uri: string; version: number; doc: Text | null; sprache: Sprachwahl; streng: boolean }
+const staende = new Map<Dokument, Stand>()
+let ltex: Ltex | null = null
+/** Zählt hoch, wenn alles bisher Laufende nicht mehr gilt. */
+let runde = 0
+let dateinummer = 0
+let laeuft: Promise<void> | null = null
+let uhr: ReturnType<typeof setTimeout> | undefined
+let abgestuerzt = 0
+
+const eingeschaltet = () => !!useProjekt.getState().projekt && spracheinstellungen().an && projekteinstellungen().sprache !== 'aus'
+
+/** Sprache und Schärfe für die Prüfung, die gerade läuft. */
+let auftrag: { sprache: Sprachwahl; streng: boolean } = { sprache: 'de-DE', streng: false }
+const fuerLtex = () => ({
+  enabled: ['latex'], language: auftrag.sprache, checkFrequency: 'edit', completionEnabled: false, clearDiagnosticsWhenClosingFile: true,
+  additionalRules: { enablePickyRules: auftrag.streng }, latex: LATEX, 'ltex-ls': { logLevel: 'severe' },
+})
+
+export async function spracheErkannt(): Promise<Sprachwahl> {
+  const alle = await texte(), e = projekteinstellungen()
+  const haupt = alle.find((t) => t.pfad === (e.haupt ?? hauptdateiRaten(alle)))?.text ?? ''
+  // Ohne babel zählen die Wörter, und die stehen oft in den Kapiteln.
+  return spracheErkennen([haupt, ...alle.filter((t) => /\.(tex|ltx)$/i.test(t.pfad) && t.text !== haupt).map((t) => t.text.replace(/\\usepackage\b|\\set(main|default)language\b/g, ''))].join('\n'))
+}
+const gilt = async () => (projekteinstellungen().sprache as Sprachwahl | null) ?? spracheErkannt()
+
+function zeigen(d: Dokument, funde: Fund[]) {
+  const { woerterbuch, regeln } = spracheinstellungen(), buch = new Set(woerterbuch), aus = new Set(regeln.map((r) => r.id))
+  const doc = d.view.state.doc
+  const bleiben = funde.filter((f) => !aus.has(f.regel) && !(istRechtschreibung(f.regel) && imWoerterbuch(doc.sliceString(f.von, f.bis), buch)))
+  d.view.dispatch({ effects: fundeSetzen.of(bleiben) })
+  const liste = bleiben.map((f) => ({ ...f, zeile: doc.lineAt(f.von).number, stelle: doc.sliceString(f.von, f.bis) })).sort((a, b) => a.von - b.von)
+  setzen((s) => ({ funde: { ...s.funde, [d.pfad]: liste } }))
+}
+
+function vergessen(d: Dokument) {
+  const s = staende.get(d)
+  if (s) ltex?.schliessen(s.uri)
+  staende.delete(d)
+}
+
+/** Nimmt weg, was zu geschlossenen oder umbenannten Dateien gehört. */
+function aufraeumen() {
+  const offen = new Set(dokumente())
+  for (const d of staende.keys()) if (!offen.has(d)) vergessen(d)
+  const funde = Object.fromEntries(Object.entries(jetzt().funde).filter(([p]) => dokument(p)))
+  if (Object.keys(funde).length !== Object.keys(jetzt().funde).length) setzen({ funde })
+  // Umbenannt: Der Text ist derselbe, nur der Name ist neu.
+  for (const [d, s] of staende) if (s.doc && !(d.pfad in funde)) zeigen(d, fundeIn(d.view.state))
+}
+
+const stelle = (doc: Text, o: Bereich['start']) => {
+  const z = doc.line(Math.min(o.line + 1, doc.lines))
+  return Math.min(z.from + o.character, z.to)
+}
+const auswerten = (doc: Text, text: string, funde: Diagnose[], streng: boolean): Fund[] =>
+  funde.map((d) => ({ von: stelle(doc, d.range.start), bis: stelle(doc, d.range.end), regel: d.code, meldung: d.message.replace(/^'[^']*': /, ''), diagnose: d }))
+    .filter((f) => f.bis > f.von && stimmt(text, f.von, f.bis, f.regel, streng))
+
+const faellig = (d: Dokument, sprache: Sprachwahl, streng: boolean) => {
+  const s = staende.get(d)
+  return !s || s.doc !== d.view.state.doc || s.sprache !== sprache || s.streng !== streng
+}
+
+/** Prüft, bis nichts mehr offen ist. Die Datei vor dem Nutzer kommt zuerst. */
+async function arbeiten() {
+  const nr = runde
+  const noch = () => nr === runde && eingeschaltet()
+  try {
+    while (noch()) {
+      aufraeumen()
+      const sprache = await gilt(), { streng } = spracheinstellungen(), aktiv = useDokumente.getState().aktiv
+      if (!noch()) return
+      setzen({ sprache })
+      const offen = dokumente().filter((d) => /\.(tex|ltx)$/i.test(d.pfad) && faellig(d, sprache, streng)).sort((a, b) => Number(b.pfad === aktiv) - Number(a.pfad === aktiv))
+      const d = offen[0]
+      if (!d) return
+      const doc = d.view.state.doc, text = d.text
+      const s = staende.get(d) ?? { uri: `file:///texwell/${++dateinummer}.tex`, version: 0, doc: null, sprache, streng }
+      if (sprache === 'aus' || !zuPruefen(d.pfad, text)) {
+        staende.set(d, { ...s, doc, sprache, streng })
+        zeigen(d, [])
+        continue
+      }
+      setzen({ prueft: true, fehler: '' })
+      if (!ltex) {
+        let neu: Ltex | null = null
+        neu = await Ltex.starten(fuerLtex, () => { if (neu && ltex === neu) { ltex = null; staende.clear() } })
+        if (!noch()) return neu.beenden()
+        ltex = neu
+      }
+      auftrag = { sprache, streng }
+      staende.set(d, { ...s, version: s.version + 1 })
+      const funde = await ltex.pruefen(s.uri, s.version + 1, vorbereiten(text, sprache))
+      if (!noch()) return
+      abgestuerzt = 0
+      if (d.view.state.doc !== doc) {
+        // Inzwischen wurde weitergeschrieben. Erst eine Pause abwarten, dann noch mal.
+        await new Promise((ok) => setTimeout(ok, PAUSE))
+        continue
+      }
+      staende.set(d, { ...s, version: s.version + 1, doc, sprache, streng })
+      if (dokument(d.pfad) === d) zeigen(d, auswerten(doc, text, funde, streng))
+    }
+  } catch (e) {
+    if (!noch()) return
+    // Einmal von vorn, danach nur auf Klick.
+    if (abgestuerzt++ < 1) return bald(1000)
+    setzen({ fehler: e === 'beendet' ? 'Die Rechtschreibprüfung wurde unerwartet beendet.' : String(e) })
+  } finally {
+    if (nr === runde) setzen({ prueft: false })
+  }
+}
+
+function bald(pause = PAUSE) {
+  clearTimeout(uhr)
+  uhr = setTimeout(() => void anstossen(), pause)
+}
+function anstossen(): Promise<void> {
+  clearTimeout(uhr)
+  if (!jetzt().da || !eingeschaltet() || jetzt().fehler) return Promise.resolve()
+  if (laeuft) return laeuft
+  const neu = arbeiten().finally(() => { if (laeuft === neu) laeuft = null })
+  return (laeuft = neu)
+}
+
+function beenden() {
+  runde++
+  clearTimeout(uhr)
+  const alt = ltex
+  ltex = null
+  staende.clear()
+  alt?.beenden()
+  // Eine Prüfung, die noch läuft, endet jetzt von selbst.
+  laeuft = null
+  abgestuerzt = 0
+  for (const d of dokumente()) if (fundeIn(d.view.state).length) d.view.dispatch({ effects: fundeSetzen.of([]) })
+  setzen({ prueft: false, fehler: '', funde: {}, sprache: null })
+}
+
+export function nochmal() {
+  abgestuerzt = 0
+  setzen({ fehler: '' })
+  void anstossen()
+}
+
+export async function vorschlaege(d: Dokument, f: Fund): Promise<{ von: number; bis: number; neu: string }[]> {
+  const doc = d.view.state.doc
+  // Nur solange LTeX+ genau diesen Text kennt, passen die Stellen.
+  if (staende.get(d)?.doc !== doc) await anstossen()
+  const s = staende.get(d), frisch = fundBei(d.view.state, f.von)
+  if (!ltex || s?.doc !== doc || !frisch) return []
+  const liste = await ltex.vorschlaege(s.uri, frisch.diagnose)
+  return liste.map((v) => ({ von: stelle(doc, v.range.start), bis: stelle(doc, v.range.end), neu: v.newText }))
+}
+
+/** Gilt für alle Projekte. */
+export async function spracheEinstellen(werte: Partial<Spracheinstellungen>) {
+  const neu = { ...spracheinstellungen(), ...werte }
+  useProjekt.setState((s) => ({ einstellungen: { ...s.einstellungen, sprache: neu } }))
+  await rust.spracheMerken(neu)
+}
+export const wortMerken = (wort: string) => {
+  const { woerterbuch } = spracheinstellungen()
+  return woerterbuch.includes(wort) ? Promise.resolve() : spracheEinstellen({ woerterbuch: [...woerterbuch, wort].sort((a, b) => a.localeCompare(b, 'de')) })
+}
+export const regelAbschalten = (id: string, text: string) => {
+  const { regeln } = spracheinstellungen()
+  return regeln.some((r) => r.id === id) ? Promise.resolve() : spracheEinstellen({ regeln: [...regeln, { id, text }] })
+}
+
+export function einrichtenFragen() {
+  fragen({
+    titel: 'Rechtschreibprüfung laden?',
+    text: 'Texwell lädt dafür einmal LTeX+ von GitHub, 318 MB. Danach läuft alles ohne Internet, und kein Text verlässt deinen PC. Während der Prüfung braucht sie rund 1 GB Arbeitsspeicher.',
+    ja: 'Laden',
+    // Nicht warten: Der Fortschritt steht in der Statusleiste.
+    tun: async () => { void einrichten() },
+  })
+}
+async function einrichten() {
+  if (jetzt().einrichten) return
+  setzen({ einrichten: true, schritt: 'Rechtschreibprüfung wird geladen', anteil: null })
+  try {
+    await rust.spracheEinrichten()
+    setzen({ da: true })
+  } catch (e) {
+    melden(e)
+  } finally {
+    setzen({ einrichten: false })
+  }
+  void anstossen()
+}
+
+/** Einmal beim Start der App. */
+export function spracheStarten() {
+  void listen<[string, number | null]>('sprache-stand', ({ payload: [schritt, anteil] }) => setzen({ schritt, anteil }))
+  void rust.spracheDa().then((da) => { setzen({ da }); void anstossen() }, () => setzen({ da: false }))
+  useDokumente.subscribe((s, alt) => { if (s.offen !== alt.offen || s.aktiv !== alt.aktiv) { aufraeumen(); bald() } })
+  useProjekt.subscribe((s, alt) => {
+    if (s.projekt?.pfad !== alt.projekt?.pfad) { beenden(); setzen({ listeOffen: false }); return bald() }
+    if (s.einstellungen === alt.einstellungen) return
+    if (!eingeschaltet()) return beenden()
+    if (s.einstellungen.sprache !== alt.einstellungen.sprache) {
+      // Sofort sichtbar, dann noch mal richtig: Ein gelöschtes Wort muss wieder auftauchen.
+      for (const d of dokumente()) if (staende.has(d)) zeigen(d, fundeIn(d.view.state))
+      for (const [d, st] of staende) staende.set(d, { ...st, doc: null })
+    }
+    bald()
+  })
+}
+/** Vom Editor, bei jeder Änderung. */
+export const textGeaendert = () => bald()

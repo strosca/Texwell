@@ -38,6 +38,8 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .status .kreis { width: 11px; height: 11px; flex: none; border: 1.5px solid var(--linie); border-top-color: var(--akzent); border-radius: 50%; animation: funke 0.9s linear infinite; }
 .status .gut { color: var(--akzent); stroke-width: 2.2; }
 .status .ampel.rot { background: var(--fehler); border-radius: 0; }
+.status .sprachstand { min-width: 104px; }
+.status .ampel.fund { background: var(--fund-grammatik); }
 .status .balken { flex: none; position: relative; width: 150px; height: 5px; border-radius: 3px; background: var(--linie); overflow: hidden; }
 .status .balken i { display: block; height: 100%; border-radius: 3px; background: var(--akzent); transition: width 0.25s ease-out; }
 .status .balken.unbekannt i { width: 35%; animation: balken 1.3s ease-in-out infinite alternate; }
@@ -307,6 +309,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .problem:hover:not(:disabled) { background: var(--zeile-aktiv); }
 .problem:disabled { cursor: default; }
 .problem .marke { width: 8px; height: 8px; border-radius: 50%; background: var(--leise); }
+.problem.schreibfehler .marke { background: var(--fund-schreibung); }
 .problem.fehler .marke { background: var(--fehler); border-radius: 0; }
 .problem.warnung .marke { background: var(--akzent-zwei); }
 .problem .satz { overflow-wrap: anywhere; }
@@ -333,6 +336,12 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .vorschau th, .vorschau td { padding: 3px 12px; border-bottom: 1px solid var(--linie); text-align: left; white-space: pre; }
 .vorschau thead th { position: sticky; top: 0; background: var(--gewaehlt); }
 .vorschau tbody th, .vorschau thead th:first-child { color: var(--leise); font-weight: 400; text-align: right; user-select: none; }
+.fundkarte { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: max-content; max-width: 380px; padding: 12px; font-family: var(--schrift); font-size: var(--text); line-height: 1.45; }
+.fundkarte p { margin: 0; user-select: text; }
+.fundkarte .wahl { display: flex; flex-wrap: wrap; gap: 6px; color: var(--leise); }
+.fundkarte .knopf { height: auto; min-height: 28px; padding: 3px 12px; border-radius: 14px; white-space: normal; text-align: left; }
+.fundkarte .vorschlag { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+.fundkarte .vorschlag:hover:not(:disabled) { background: var(--akzent); filter: brightness(1.12); }
 .pfad-karte { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px; font-family: var(--schrift); }
 .pfad-karte img, .pfad-karte canvas { max-width: 280px; max-height: 220px; margin: 0 auto; background: var(--blatt); border-radius: 4px; }
 .pfad-karte img[src] { min-width: 60px; }
@@ -358,6 +367,14 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .einstellungen small { display: block; color: var(--leise); font-size: var(--text-klein); }
 .einstellungen select { max-width: 50%; height: 32px; padding: 0 8px; font: inherit; color: inherit; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--rund-klein); }
 .einstellungen input[type='checkbox'] { flex: none; width: 18px; height: 18px; accent-color: var(--akzent); }
+.einstellungen h3 { margin: 16px 0 4px; font-size: var(--text); }
+.einstellungen p { margin: 4px 0 8px; }
+.einstellungen .wortfeld { display: flex; gap: 8px; }
+.einstellungen .wortfeld input { flex: 0 1 240px; min-width: 0; height: 32px; padding: 0 10px; font: inherit; color: inherit; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--rund-klein); }
+.einstellungen .woerter { display: flex; flex-wrap: wrap; gap: 6px; max-height: 220px; margin-top: 10px; overflow: auto; }
+.einstellungen .wort { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 12px; background: var(--gewaehlt); }
+.einstellungen .wort:hover { color: var(--fehler); }
+.einstellungen .regel { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 6px 0; }
 .einstellungen code { font: var(--text-klein) var(--schrift-code); user-select: text; overflow-wrap: anywhere; }
 .themen { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
 .themenwahl { display: grid; gap: 6px; padding: 6px 6px 8px; border: 2px solid transparent; border-radius: 12px; text-align: left; }

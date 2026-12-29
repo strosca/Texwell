@@ -174,6 +174,43 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     historie_zurueck: ({ id }) => { const r = herstellen(id); H.kopf = id; return r },
     historie_datei_zurueck: ({ id, pfad, anlass }) => { const r = herstellen(id, pfad); neuerStand(true, null, anlass); return r },
   })
+  // Spielt LTeX+ nach: „Feler“ ist ein Schreibfehler, „dass Haus“ ein Grammatikfehler.
+  window.ltex = { da: sessionStorage.ltex !== 'fehlt', starts: 0, beendet: 0, texte: {}, sprachen: [], dauer: 40, konfig: null }
+  let ltexId = 0, ltexNr = 0
+  const ltexSagt = (n) => rueckrufe[ltexId]?.({ index: ltexNr++, message: JSON.stringify({ jsonrpc: '2.0', ...n }) })
+  const ort = (text, i) => { const z = text.slice(0, i).split('\n'); return { line: z.length - 1, character: z.at(-1).length } }
+  const ltexPruefen = async ({ uri, version }, text) => {
+    window.ltex.texte[uri] = text
+    window.ltex.wartet = [uri, text]
+    await new Promise((ok) => setTimeout(ok, window.ltex.dauer))
+    ltexSagt({ id: 'k' + version, method: 'workspace/configuration', params: { items: [{ section: 'ltex' }] } })
+  }
+  Object.assign(befehle, {
+    sprache_da: () => window.ltex.da,
+    sprache_einrichten: async () => { for (const n of [0.3, 0.7]) { melden('sprache-stand', ['Rechtschreibprüfung wird geladen', n]); await new Promise((ok) => setTimeout(ok, 200)) } window.ltex.da = true; sessionStorage.ltex = '' },
+    sprache_merken: ({ werte }) => { einst.sprache = werte },
+    sprache_starten: ({ ausgabe }) => { ltexId = ausgabe.id; ltexNr = 0; return ++window.ltex.starts },
+    sprache_beenden: () => { window.ltex.beendet++ },
+    sprache_senden: ({ zeile }) => {
+      const n = JSON.parse(zeile), p = n.params
+      if (n.method === 'initialize') ltexSagt({ id: n.id, result: {} })
+      if (n.method === 'textDocument/didOpen') void ltexPruefen(p.textDocument, p.textDocument.text)
+      if (n.method === 'textDocument/didChange') void ltexPruefen(p.textDocument, p.contentChanges[0].text)
+      if (!n.method) {
+        if (window.ltex.stirbt) { window.ltex.stirbt = false; return ltexSagt({ method: 'texwell/ende' }) }
+        window.ltex.konfig = n.result[0]
+        window.ltex.sprachen.push(n.result[0].language)
+        const [uri, text] = window.ltex.wartet
+        const funde = [[/Feler/g, 'GERMAN_SPELLER_RULE', 'Möglicher Tippfehler gefunden.'], [/dass Haus/g, 'DAS_DASS', 'Meinten Sie das Relativpronomen?'], [/wobei/g, 'UPPERCASE_SENTENCE_START', 'Satz beginnt klein.']]
+        ltexSagt({ method: 'textDocument/publishDiagnostics', params: { uri, diagnostics: funde.flatMap(([m, code, message]) => [...text.matchAll(m)].map((t) => ({ range: { start: ort(text, t.index), end: ort(text, t.index + t[0].length) }, severity: 3, code, message }))) } })
+      }
+      if (n.method === 'textDocument/codeAction') {
+        const d = p.context.diagnostics[0]
+        const neu = d.code === 'DAS_DASS' ? ['das Haus'] : ['Fehler', 'Feier']
+        ltexSagt({ id: n.id, result: neu.map((newText) => ({ kind: 'quickfix.ltex.acceptSuggestions', edit: { documentChanges: [{ edits: [{ range: d.range, newText }] }] } })) })
+      }
+    },
+  })
   let nr = 0
   window.vonAussen = (pfad, text) => { if (text === null) delete f[pfad]; else f[pfad] = text; merken(); hoerer['projekt-geaendert'].forEach((h) => rueckrufe[h]({ event: 'projekt-geaendert', payload: P })) }
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} }

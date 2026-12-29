@@ -8,6 +8,8 @@ import { texte } from '../module/projekt/texte'
 import { useProjekt } from '../module/projekt/projekt'
 import { woerter } from '../module/projekt/index'
 import { gliederung, type Punkt } from '../module/editor/gliederung'
+import { Sprachstand } from '../module/sprache/Funde'
+import { useSprache } from '../module/sprache/sprache'
 import { zoomen } from './zoom'
 import { bereichZeigen, werkzeugOeffnen } from './anordnung'
 
@@ -21,7 +23,10 @@ function Balken({ anteil }: { anteil: number | null }) {
 function Kompilierstand() {
   const { tex, laeuft, einrichten, schritt, anteil, resultat, probleme, fehler, problemeOffen, haupt } = useKompilieren()
   if (tex === undefined) return null
-  const umschalten = () => useKompilieren.setState({ problemeOffen: !problemeOffen })
+  const umschalten = () => {
+    useSprache.setState({ listeOffen: false })
+    useKompilieren.setState({ problemeOffen: !problemeOffen })
+  }
   if (einrichten || laeuft) return (
     <span className="teil" title={schritt}>
       <i className="kreis" /><Balken anteil={anteil} />{laeuft && anteil !== null && <b>{Math.round(anteil * 100)} %</b>}<span role="status">{schritt} …</span>
@@ -93,6 +98,7 @@ export function Statusleiste() {
   return (
     <footer className="status" aria-label="Status">
       <Kompilierstand />
+      <Sprachstand />
       <Standort punkte={punkte} />
       <span className="fuellung" />
       {zoom !== 100 && <button className="teil" title="Größe der Oberfläche (Strg und Plus oder Minus). Klick stellt 100 % ein." onClick={() => zoomen(0)}>Größe {zoom} %</button>}

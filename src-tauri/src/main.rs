@@ -5,6 +5,7 @@ mod dateien;
 mod einstellungen;
 mod historie;
 mod kompilieren;
+mod sprache;
 mod vorlagen;
 mod zeichnen;
 mod zuschneiden;
@@ -22,6 +23,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(dateien::befehle::Offen::default())
         .manage(einstellungen::Sperre::default())
+        .manage(sprache::Pruefer::default())
         .manage(historie::Werkbank::default())
         .manage(claude::Sitzung::default())
         .manage(claude::chat::Chat::default())
@@ -45,6 +47,12 @@ fn main() {
             dateien::befehle::entwurf_sichern,
             dateien::befehle::entwurf_lesen,
             dateien::befehle::entwurf_loeschen,
+            sprache::sprache_da,
+            sprache::sprache_einrichten,
+            sprache::sprache_starten,
+            sprache::sprache_senden,
+            sprache::sprache_beenden,
+            einstellungen::sprache_merken,
             historie::historie_lesen,
             historie::historie_sichern,
             historie::historie_benennen,

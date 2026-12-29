@@ -6,6 +6,7 @@ import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/sea
 import { EditorState, Transaction } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, tooltips } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
+import { rechtschreibung } from '../sprache/karte'
 import { pfade } from './pfade'
 import { suchfeld } from './suchfeld'
 import { vorschlaege } from './vorschlaege'
@@ -42,6 +43,8 @@ export const aussehen = EditorView.theme({
   '.cm-completionDetail': { color: 'var(--leise)', fontStyle: 'normal' },
   '.cm-completionMatchedText': { textDecoration: 'none', color: 'var(--akzent)', fontWeight: '600' },
   '.cm-completionInfo': { padding: '6px 10px', maxWidth: '320px' },
+  '.cm-schreibfehler': { textDecoration: 'underline wavy var(--fund-schreibung) 1px', textUnderlineOffset: '3px', textDecorationSkipInk: 'none' },
+  '.cm-grammatik': { textDecoration: 'underline wavy var(--fund-grammatik) 1px', textUnderlineOffset: '3px', textDecorationSkipInk: 'none' },
   '.cm-pfad, .cm-pfad *': { color: 'var(--code-pfad)' },
   '.cm-pfad': { backgroundColor: 'color-mix(in srgb, var(--code-pfad) 13%, transparent)', borderRadius: '4px', boxShadow: '0 0 0 1px color-mix(in srgb, var(--code-pfad) 13%, transparent)' },
 })
@@ -69,6 +72,7 @@ export function editorZustand(text: string, datei: () => string, melden: { geaen
       /\.(tex|sty|cls|ltx|def|tikz)$/i.test(pfad) ? [latex, autocompletion({ override: [vorschlaege], icons: false }), pfade(datei), imPdfZeigen(melden.imPdf)] : [],
       // Am Fenster statt im Slot, sonst schneidet dessen Rand die Vorschau ab.
       tooltips({ parent: document.body }),
+      /\.(tex|ltx)$/i.test(pfad) ? rechtschreibung(datei) : [],
       syntaxHighlighting(farben), aussehen, deutsch,
       EditorView.contentAttributes.of({ 'aria-label': pfad }),
       keymap.of([

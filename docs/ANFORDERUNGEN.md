@@ -22,7 +22,7 @@ Ziel ist der Ablauf eines Online-LaTeX-Editors, aber lokal, schnell und mit eige
 - Nach dem Start erscheint die Startseite: zuletzt geöffnete Projekte und ein neues Projekt aus einer Vorlage.
 - Startanordnung: Dateien mit Gliederung, Editor, PDF.
 - Oben eine schmale Leiste: links das Projekt, in der Mitte Kompilieren und Auto-Kompilieren, rechts Historie, Claude und Einstellungen, später auch Git.
-- Unten eine dünne Statusleiste: links Kompilierstand, Fehler und Standort im Dokument, rechts Cursor, Wörter, Hauptdatei, Speicherstand. Mit Meilenstein 4 links auch die Rechtschreibprüfung: drehender Kreis, solange sie rechnet, grüner Haken, wenn sie fertig ist.
+- Unten eine dünne Statusleiste: links Kompilierstand, Fehler und Standort im Dokument, rechts Cursor, Wörter, Hauptdatei, Speicherstand. Links steht auch die Rechtschreibprüfung: drehender Kreis, solange sie rechnet, danach grüner Haken oder Zahl der Funde.
 - Strg und Plus oder Minus ändern die Größe der ganzen App in 5-%-Schritten.
 - Claude hat keinen eigenen Slot. Der Knopf oben rechts blendet eine halbtransparente Eingabezeile über der App ein, die sich nach dem Absenden zum Chat aufklappt. Ein Klick daneben blendet aus, die Sitzung läuft weiter.
 - Fehler als einklappbare Liste, nie als Popup. Hinweise verschieben nichts und verschwinden von selbst.
@@ -48,7 +48,7 @@ Fertig ist ein Meilenstein, wenn die App startet, die Tests laufen und der Nutze
 
 **Kompilieren und PDF.** Auto-Kompilieren pro Projekt abschaltbar, ein neuer Lauf bricht den alten ab, der Editor blockiert nie. Gezeichnete Diagramme werden wiederverwendet, solange sich nichts daran ändert. Das fertige PDF lässt sich herunterladen. Bei Fehlern bleibt das letzte gute PDF sichtbar, Scrollposition und Zoom bleiben. SyncTeX in beide Richtungen. Fehler auf Deutsch mit Sprung zur Zeile, volles Log einsehbar. Pakete laden mit sichtbarem Fortschritt, ohne Internet kommt eine klare Meldung. Hilfsdateien in einem Unterordner. `shell-escape` ist aus und nur pro Projekt mit Warnung aktivierbar.
 
-**Rechtschreibung und Grammatik (sehr wichtig).** Deutsch und Englisch, pro Projekt und per `babel`. Befehle, Mathe und Zitate sind keine Fehler. Unterstreichen, Vorschläge per Klick, Liste aller Funde, eigenes Wörterbuch, Regeln abschaltbar. Vollständig lokal.
+**Rechtschreibung und Grammatik (sehr wichtig).** Deutsch und Englisch, pro Projekt und per `babel`. Befehle, Mathe und Zitate sind keine Fehler. Unterstreichen, Vorschläge per Klick, Liste aller Funde, ein Wörterbuch für alle Projekte, Regeln abschaltbar, Stilregeln zuerst aus. Vollständig lokal.
 
 **Historie.** Texwell legt nach jedem Arbeitsschritt einen Stand des Projekts an, unabhängig von Git und außerhalb des Projektordners. Die letzten 50 bleiben, benannte für immer. Zeitleiste mit Ästen wie bei GitHub, Vergleich, Wiederherstellen einzelner Dateien oder des Projekts. Wer zurückgeht und weiterarbeitet, beginnt einen neuen Ast, der verlassene bleibt.
 

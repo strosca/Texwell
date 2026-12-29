@@ -12,8 +12,8 @@ Sprich Deutsch, kurz und ohne unnötigen Fachjargon. Auch Oberfläche, Bezeichne
 
 **Zu Beginn jeder Sitzung docs/WEITER.md lesen.** Dort steht, was als Nächstes dran ist. Die Datei aktuell halten.
 
-Meilenstein 1 (Grundgerüst), 2 (Kompilieren) samt Nachträgen und 3 (Historie) sind gebaut, dazu Startseite, Vorlagen, Claude als Chat, Zeichnen und Zuschneiden. Alles wartet auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
-Als Nächstes kommt Meilenstein 4 (Sprache). Diesen Abschnitt nach jedem Meilenstein anpassen.
+Meilenstein 1 (Grundgerüst), 2 (Kompilieren) samt Nachträgen, 3 (Historie) und 4 (Sprache) sind gebaut, dazu Startseite, Vorlagen, Claude als Chat, Zeichnen und Zuschneiden. Alles wartet auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
+Als Nächstes kommt Meilenstein 5 (Claude: Stände, Diff, Zurücksetzen). Diesen Abschnitt nach jedem Meilenstein anpassen.
 
 ## Befehle
 
@@ -24,7 +24,7 @@ Als Nächstes kommt Meilenstein 4 (Sprache). Diesen Abschnitt nach jedem Meilens
 | Typen prüfen und Oberfläche bauen | `npm run build` |
 | Tests Oberfläche | `npm test` |
 | Tests Rust | `cargo test --manifest-path src-tauri/Cargo.toml` (braucht vorher `npm run build`) |
-| Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]`, ebenso `claude.mjs`, `zeichnen.mjs` und `historie.mjs`, auch gleichzeitig, mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
+| Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]`, ebenso `claude.mjs`, `zeichnen.mjs`, `historie.mjs` und `sprache.mjs`, auch gleichzeitig, mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
 
 `tests/fenster/windows.mjs` prüft die installierte App. Er ersetzt die Einstellungen von Texwell und läuft deshalb nur auf GitHub.
 Bei jedem Push auf `main` und `claude/**` baut GitHub die App unter Windows, testet sie und legt den Installer unter Actions als „Texwell-Installer“ ab.
@@ -48,6 +48,9 @@ src/                      Oberfläche (React, TypeScript)
   module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern
   module/suche/           Suche im Projekt, Feld über dem Dateibaum; ersetzen.ts (im ganzen Projekt)
   module/historie/        historie.ts (wann ein Stand entsteht, Zurückgehen), graph.ts (Äste), Zeitleiste, Vergleich
+  module/sprache/         Rechtschreibung und Grammatik: sprache.ts (wann geprüft wird, lebt außerhalb von React),
+                          ltex.ts (Gespräch mit LTeX+), text.ts (Sprache erkennen, falsche Funde verwerfen),
+                          unterstreichen.ts, karte.ts (Vorschläge per Klick), Funde.tsx (Liste, Statusleiste)
   module/zeichnen/        Vektorgrafiken: flaeche.ts (Maus, Auswahl, Formen), geometrie.ts,
                           svg.ts (einlesen, säubern, Seitengröße), zeichnen.ts (Bearbeiten, PDF hin und zurück)
   module/vorschau/        Inhalt eines Datei-Reiters: Editor, Bild, PDF oder Tabelle; ansichten.ts (Ansicht und
@@ -64,6 +67,7 @@ src-tauri/src/            Windows-Teil (Rust)
   kompilieren/            latexmk, TeX Live finden und einrichten, Pakete, SyncTeX,
                           fortschritt.rs (Balken aus den Seitenzahlen von TeX),
                           diagramme.rs und .tex (gezeichnete TikZ-Diagramme wiederverwenden)
+  sprache/                LTeX+ laden, starten, Nachrichten durchreichen
   zeichnen/               PDF-Seite zu SVG (pdftocairo), SVG zu PDF (unsichtbares WebView2-Fenster)
   zuschneiden/            Seiten eines PDFs weglassen, zuschneiden, ersetzen (lopdf)
   vorlagen/               mitgelieferte und eigene Vorlagen, ZIP, neue Projekte
@@ -95,6 +99,9 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Die Zeichenfläche ändert nur über `Dokument.ersetzen`. In die Datei kommt das erst mit `speichern()` durch den Nutzer. Alles Automatische ruft `sichern()` auf, das legt dann nur einen Entwurf an.
 - Zu einer Datei gehört immer nur ein `Dokument`. Was es enthält, sagt `Ablage.kennung`: der Text, eine PDF-Seite als SVG oder ein Zuschnitt. Ansicht und Seite wechselt nur `wechseln()`, das fragt vorher nach Ungespeichertem.
 - Die Historie löscht Inhalte erst, wenn die neue Liste geschrieben ist, und fasst nichts an, was sie nicht sichern konnte. Vor jedem Wiederherstellen entsteht ein Stand mit `zwang`.
+- LTeX+ bekommt den Text aus `vorbereiten`. Dabei darf sich keine Stelle verschieben, also nur gleich lang ersetzen.
+- Falsche Funde gehören in `stimmt` (`text.ts`), mit Test. Wörterbuch und abgeschaltete Regeln filtert Texwell selbst, LTeX+ weiß davon nichts.
+- An LTeX+ geht immer nur eine Prüfung zugleich, und die Ausgabe `stderr` wird verworfen: Darin stehen Teile des Textes.
 - Klassennamen in `app.css` gelten überall. Vor einem neuen Namen nachsehen, ob es ihn schon gibt.
 - Hinweise nur über `melden()`. Nichts einblenden, was die Oberfläche verschiebt.
 - Menüs und Ähnliches mit `position: fixed` gehören per `createPortal` in `document.body`. In einem Reiter werden sie versetzt und abgeschnitten.

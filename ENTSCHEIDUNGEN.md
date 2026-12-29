@@ -2,6 +2,18 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Meilenstein 4, Sprache (29.12.2026)
+
+- **LTeX+ 19.0.0** (MPL-2.0) samt eigenem Java, einmal geladen nach `%LOCALAPPDATA%\de.texwell.app\ltex`. Vorher fragt Texwell, danach vergleicht es die Prüfsumme. Kein Text verlässt den PC.
+- **Ein Wörterbuch für alle Projekte und Sprachen**, Wunsch des Nutzers. Abgeschaltete Regeln gelten ebenso überall. Beides filtert Texwell selbst, dadurch wirkt es sofort und lässt sich in den Einstellungen zurücknehmen.
+- **Erstmal nicht so streng**, Wunsch des Nutzers. Geschmacksfragen kommen erst mit „Auch Stil prüfen“.
+- **`english` heißt US-Englisch**, Wunsch des Nutzers. Britisch, Österreich und Schweiz stehen pro Projekt zur Wahl. Sonst gilt die Hauptsprache aus `babel` oder `polyglossia`, ohne beides zählen häufige Wörter. Dokumente in anderen Sprachen bleiben ungeprüft.
+- **Texwell bestimmt die Sprache, nicht LTeX+.** LTeX+ kennt nur die einzelne Datei, in Kapiteln fehlt `babel`. Die Zeile wird vor der Prüfung durch Leerzeichen ersetzt. Mit `\foreignlanguage` und `otherlanguage` markierte Stellen prüft LTeX+ in ihrer Sprache.
+- **Falsche Funde verwirft Texwell**: kleingeschriebene Wörter nach Formeln und Umgebungen, Tiefgestelltes wie `_\text{max}`, `$n$-te`, Grammatik mitten in Befehlen. Ausprobiert an einem echten Projekt des Nutzers: Vorher 123 Funde in 12 Dateien, viele davon rund um Formeln. Danach blieben in den geöffneten Kapiteln 26, davon 25 von der Rechtschreibprüfung, meist Fachwörter. Der Preis: Ein echter Großschreibfehler direkt nach einem Befehl fällt nicht auf.
+- **1 GB für Java** (`-Xmx1g`, einfache Speicherbereinigung). Gemessen: rund 1,1 GB im Betrieb statt 1,7 GB. Mit 768 MB wird es bei zwei Sprachen langsam, mit 512 MB bricht es ab. Java startet erst mit der ersten LaTeX-Datei und endet, wenn das Projekt geschlossen wird.
+- **Tempo in der fertigen App**: bis zu den ersten Funden rund 20 s, weitere Kapitel 1 bis 2 s, nach dem Tippen etwa eine Sekunde.
+- **Geprüft werden nur offene Dateien**, die vor dem Nutzer zuerst. Vorspann-Dateien ohne Text lässt Texwell aus.
+
 ## Meilenstein 3, Historie (29.12.2026)
 
 - **Zurückgehen ohne neuen Stand, Weiterarbeiten beginnt einen Ast.** Wunsch des Nutzers, dargestellt wie die Äste bei GitHub. Die Linie, auf der man arbeitet, liegt immer links. Der verlassene Stand bleibt und lässt sich genauso wieder holen.

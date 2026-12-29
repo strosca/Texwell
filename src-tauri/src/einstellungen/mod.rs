@@ -20,8 +20,34 @@ pub struct Einstellungen {
     zoom: Option<u32>,
     /// Hier entstehen neue Projekte. Leer heißt: „Texwell“ in den Dokumenten.
     arbeitsordner: Option<String>,
+    /// Gilt für alle Projekte.
+    sprache: Spracheinstellungen,
     layouts: BTreeMap<String, serde_json::Value>,
     projekte: BTreeMap<String, Projekteinstellungen>,
+}
+
+/// Rechtschreibung und Grammatik.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(default)]
+pub struct Spracheinstellungen {
+    an: bool,
+    /// Auch Stilregeln, etwa gegen Füllwörter.
+    streng: bool,
+    woerterbuch: Vec<String>,
+    regeln: Vec<Regel>,
+}
+
+/// Eine abgeschaltete Regel, mit der Erklärung vom Fund, damit man sie wiedererkennt.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct Regel {
+    id: String,
+    text: String,
+}
+
+impl Default for Spracheinstellungen {
+    fn default() -> Self {
+        Self { an: true, streng: false, woerterbuch: Vec::new(), regeln: Vec::new() }
+    }
 }
 
 /// Liegt bewusst nicht im Projektordner: Ein fremdes Projekt darf sich Rechte nicht selbst geben.
@@ -37,11 +63,13 @@ pub struct Projekteinstellungen {
     merken: bool,
     /// Der Nutzer hat zugestimmt, dass Claude in diesem Ordner arbeitet.
     claude: bool,
+    /// Etwa `de-DE`. Leer heißt: aus `babel` erkennen. `aus` heißt: hier nicht prüfen.
+    sprache: Option<String>,
 }
 
 impl Default for Projekteinstellungen {
     fn default() -> Self {
-        Self { haupt: None, engine: None, auto: true, shell_escape: false, merken: true, claude: false }
+        Self { haupt: None, engine: None, auto: true, shell_escape: false, merken: true, claude: false, sprache: None }
     }
 }
 
@@ -124,6 +152,11 @@ pub fn projekt_einstellen(app: AppHandle, sperre: State<Sperre>, pfad: String, w
 }
 
 #[tauri::command(async)]
+pub fn sprache_merken(app: AppHandle, sperre: State<Sperre>, werte: Spracheinstellungen) -> Ergebnis<()> {
+    aendern(&app, &sperre, |e| e.sprache = werte).map(drop)
+}
+
+#[tauri::command(async)]
 pub fn thema_merken(app: AppHandle, sperre: State<Sperre>, thema: Option<String>) -> Ergebnis<()> {
     aendern(&app, &sperre, |e| e.thema = thema).map(drop)
 }
@@ -155,7 +188,7 @@ mod tests {
         let p = &e.projekte["C:\\P"];
         assert!(p.auto && p.merken && !p.shell_escape && !p.claude && p.haupt.as_deref() == Some("a.tex"));
         let ohne: Einstellungen = serde_json::from_str(r#"{"zuletzt":[]}"#).unwrap();
-        assert!(ohne.projekte.is_empty());
+        assert!(ohne.projekte.is_empty() && ohne.sprache.an && !ohne.sprache.streng);
     }
 
     #[test]

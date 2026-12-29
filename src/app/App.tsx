@@ -8,6 +8,8 @@ import { allesAbgleichen, allesSichern, tasten } from '../module/editor/dokument
 import { kompilieren, kompilierenStarten, projektGeaendert } from '../module/kompilieren/kompilieren'
 import { cursorImPdf } from '../module/pdf/PdfReiter'
 import { etwasGeaendert, historieStarten } from '../module/historie/historie'
+import { Funde } from '../module/sprache/Funde'
+import { spracheStarten } from '../module/sprache/sprache'
 import { rust } from '../gemeinsam/rust'
 import { zoomen, zoomStarten } from './zoom'
 import { Probleme } from '../module/kompilieren/Probleme'
@@ -60,6 +62,7 @@ export function App() {
     kompilierenStarten()
     claudeStarten()
     historieStarten()
+    spracheStarten()
     void starten().then(zoomStarten)
     addEventListener('keydown', zoomtaste, true)
     const fenster = getCurrentWindow()
@@ -94,6 +97,7 @@ export function App() {
       {projekt && <Kopfleiste />}
       {projekt ? <Slots key={projekt.pfad} /> : bereit && <Startseite />}
       {projekt && <Probleme />}
+      {projekt && <Funde />}
       {projekt && <Statusleiste />}
       {projekt && <ClaudeEbene key={`claude ${projekt.pfad}`} />}
       <Hinweis />

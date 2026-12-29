@@ -1,5 +1,16 @@
 # Testliste
 
+## Rechtschreibung und Grammatik
+
+- [ ] Projekt öffnen, unten links „Rechtschreibprüfung laden“ anklicken. Das lädt einmal 318 MB, der Fortschritt steht daneben.
+- [ ] Danach dreht sich dort ein Kreis, beim ersten Mal rund 20 Sekunden. Dann steht die Zahl der Funde oder ein grüner Haken da.
+- [ ] Auf ein unterstrichenes Wort klicken: Stimmen Erklärung und Vorschläge? Einen Vorschlag anklicken, Strg+Z holt das alte Wort zurück.
+- [ ] Fachwörter mit „Zum Wörterbuch hinzufügen“ aufnehmen. In einem anderen Projekt sind sie auch bekannt.
+- [ ] Unten auf die Funde klicken, in der Liste zu einer Stelle springen.
+- [ ] **Durch ein paar Kapitel gehen: Was wird zu Unrecht gemeldet?** Diese Stellen bitte sammeln.
+- [ ] Ein englisches Projekt öffnen: Steht in den Einstellungen „Automatisch (Englisch (USA))“?
+- [ ] In einem langen Kapitel schreiben: Bleibt das Tippen flüssig?
+
 ## Historie
 
 - [ ] Oben rechts „Historie“: Es gibt einen ersten Stand. Etwas schreiben, 5 Minuten Pause machen: Ein neuer Stand ist da.

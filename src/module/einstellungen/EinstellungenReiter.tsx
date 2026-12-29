@@ -6,6 +6,7 @@ import { THEMEN } from '../../theme/themen'
 import { projektEinstellen, useKompilieren, zielBestimmen } from '../kompilieren/kompilieren'
 import { projekteinstellungen, themaWaehlen, useProjekt } from '../projekt/projekt'
 import { hauptdateiRaten } from '../projekt/index'
+import { Spracheinstellungen } from '../sprache/Spracheinstellungen'
 import { texte } from '../projekt/texte'
 
 const ENGINES: Record<Engine, string> = { pdflatex: 'pdfLaTeX', xelatex: 'XeLaTeX', lualatex: 'LuaLaTeX' }
@@ -88,6 +89,7 @@ export function EinstellungenReiter() {
           <input type="checkbox" checked={e.shellEscape} onChange={shell} />
         </label>
       </section>
+      <Spracheinstellungen />
       <section>
         <h2>LaTeX</h2>
         <p>{tex ? <>Texwell benutzt TeX Live unter <code>{tex}</code>. Fehlende Pakete kommen dort hinein.</> : tex === null ? 'LaTeX ist noch nicht eingerichtet. Den Knopf dafür findest du im Reiter „PDF“.' : 'Texwell sucht TeX Live …'}</p>
