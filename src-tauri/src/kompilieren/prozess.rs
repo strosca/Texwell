@@ -9,7 +9,7 @@ use std::{
 };
 
 #[cfg(windows)]
-mod job {
+pub mod job {
     use std::{io, os::windows::io::AsRawHandle, process::Child};
     use windows_sys::Win32::{
         Foundation::{CloseHandle, HANDLE},
@@ -56,7 +56,7 @@ mod job {
 }
 
 #[cfg(not(windows))]
-mod job {
+pub mod job {
     pub struct Job;
     impl Job {
         pub fn neu(_: &std::process::Child, _: bool) -> std::io::Result<Self> {
@@ -122,16 +122,22 @@ pub struct Ende {
     pub zeit_um: bool,
 }
 
-/// Führt ein Programm aus. Mit `abbruch` lässt es sich beenden. Ohne läuft es zu Ende,
-/// auch wenn Texwell schließt: Eine halbe Paketinstallation würde TeX Live beschädigen.
-pub fn ausfuehren(befehl: &mut Command, abbruch: Option<&Abbruch>, hoechstens: Duration, mut zeile: impl FnMut(&str)) -> io::Result<Ende> {
-    let (leser, schreiber) = io::pipe()?;
-    befehl.stdin(Stdio::null()).stdout(schreiber.try_clone()?).stderr(schreiber);
+pub fn ohne_fenster(befehl: &mut Command) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         befehl.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
+    #[cfg(not(windows))]
+    let _ = befehl;
+}
+
+/// Führt ein Programm aus. Mit `abbruch` lässt es sich beenden. Ohne läuft es zu Ende,
+/// auch wenn Texwell schließt: Eine halbe Paketinstallation würde TeX Live beschädigen.
+pub fn ausfuehren(befehl: &mut Command, abbruch: Option<&Abbruch>, hoechstens: Duration, mut zeile: impl FnMut(&str)) -> io::Result<Ende> {
+    let (leser, schreiber) = io::pipe()?;
+    befehl.stdin(Stdio::null()).stdout(schreiber.try_clone()?).stderr(schreiber);
+    ohne_fenster(befehl);
     let mut kind = befehl.spawn()?;
     // Der Befehl hält sonst das Schreibende offen, und das Lesen endet nie.
     befehl.stdout(Stdio::null()).stderr(Stdio::null());

@@ -1,0 +1,63 @@
+\documentclass[a4paper, 10pt, twocolumn]{scrartcl}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper, margin=2cm, columnsep=0.7cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{csquotes}
+\usepackage[backend=biber, style=numeric-comp, sorting=none]{biblatex}
+\usepackage[hidelinks]{hyperref}
+\addbibresource{literatur.bib}
+
+\title{Titel des Papers}
+\author{Vorname Nachname\\\normalsize Universität Musterstadt}
+\date{\today}
+
+\begin{document}
+
+\twocolumn[
+  \maketitle
+  \begin{center}
+    \begin{minipage}{0.85\textwidth}
+      \textbf{Zusammenfassung.} Worum geht es, wie wurde vorgegangen und was kam heraus? Drei bis fünf Sätze genügen.
+    \end{minipage}
+    \vspace{1.5em}
+  \end{center}
+]
+
+\section{Einleitung}
+Warum ist die Frage wichtig, und was ist schon bekannt? Quellen zitierst du so~\cite{lamport1994}.
+
+\section{Methode}
+Eine nummerierte Gleichung:
+\begin{equation}
+  E = mc^2
+  \label{eq:energie}
+\end{equation}
+
+\section{Ergebnisse}
+Tabelle~\ref{tab:werte} zeigt ein Beispiel, Gleichung~\eqref{eq:energie} einen Verweis.
+
+\begin{table}[ht]
+  \centering
+  \caption{Beispielwerte}
+  \label{tab:werte}
+  \begin{tabular}{lrr}
+    \toprule
+    Messung & Wert & Fehler \\
+    \midrule
+    A & 1,20 & 0,05 \\
+    B & 1,35 & 0,04 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Fazit}
+Was folgt daraus?
+
+\printbibliography
+
+\end{document}

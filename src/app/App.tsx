@@ -3,14 +3,17 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useEffect } from 'react'
 import { FrageDialog } from '../gemeinsam/Frage'
 import { melden, useMeldung } from '../gemeinsam/meldung'
-import { Logo, Symbol } from '../gemeinsam/Symbol'
+import { Symbol } from '../gemeinsam/Symbol'
 import { allesAbgleichen, allesSichern, tasten } from '../module/editor/dokumente'
 import { kompilieren, kompilierenStarten, projektGeaendert } from '../module/kompilieren/kompilieren'
 import { cursorImPdf } from '../module/pdf/PdfReiter'
 import { werkzeugOeffnen } from './anordnung'
-import { baumLaden, projektOeffnen, projektVergessen, projektWaehlen, starten, useProjekt } from '../module/projekt/projekt'
+import { ClaudeEbene } from '../module/claude/ClaudeEbene'
+import { claudeStarten, zeigen } from '../module/claude/chat'
+import { baumLaden, starten, useProjekt } from '../module/projekt/projekt'
 import { Slots } from './Slots'
-import { Kopfleiste, ordnername } from './Kopfleiste'
+import { Kopfleiste } from './Kopfleiste'
+import { Startseite } from './Startseite'
 
 const abgleichen = () => {
   void baumLaden().catch(() => {})
@@ -23,37 +26,21 @@ tasten.imPdf = (leise) => void cursorImPdf(leise).catch(melden)
 const taste = (e: KeyboardEvent) => {
   if (!e.ctrlKey || !useProjekt.getState().projekt) return
   if (e.shiftKey && e.key.toLowerCase() === 'f') werkzeugOeffnen('suche')
+  else if (!e.shiftKey && e.key.toLowerCase() === 'k') zeigen()
   else if (e.key === 'Enter' && !e.defaultPrevented) void kompilieren()
   else return
   e.preventDefault()
 }
 
-function Startseite() {
-  const zuletzt = useProjekt((s) => s.einstellungen.zuletzt)
-  return (
-    <main className="start">
-      <Logo groesse={56} />
-      <h1>Texwell</h1>
-      <button className="knopf haupt" onClick={() => void projektWaehlen()}>Ordner öffnen</button>
-      {zuletzt.length > 0 && (
-        <section className="zuletzt" aria-label="Zuletzt geöffnet">
-          {zuletzt.map((p) => (
-            <div className="eintrag" key={p}>
-              <button onClick={() => void projektOeffnen(p).catch(melden)}><b>{ordnername(p)}</b><small>{p}</small></button>
-              <button className="knopf" title="Aus der Liste entfernen" aria-label={`${ordnername(p)} aus der Liste entfernen`} onClick={() => void projektVergessen(p)}><Symbol name="zu" groesse={12} /></button>
-            </div>
-          ))}
-        </section>
-      )}
-    </main>
-  )
-}
+/** Eine danebengezogene Datei würde das Fenster sonst wie im Browser zu dieser Datei schicken. */
+const keineDatei = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault() }
 
 export function App() {
   const { bereit, projekt } = useProjekt()
   const meldung = useMeldung((s) => s.text)
   useEffect(() => {
     kompilierenStarten()
+    claudeStarten()
     void starten()
     const fenster = getCurrentWindow()
     const abmelden = [
@@ -67,8 +54,12 @@ export function App() {
     ]
     addEventListener('focus', abgleichen)
     addEventListener('keydown', taste)
+    addEventListener('dragover', keineDatei)
+    addEventListener('drop', keineDatei)
     return () => {
       removeEventListener('keydown', taste)
+      removeEventListener('dragover', keineDatei)
+      removeEventListener('drop', keineDatei)
       removeEventListener('focus', abgleichen)
       abmelden.forEach((a) => void a.then((f) => f()))
     }
@@ -83,6 +74,7 @@ export function App() {
         </div>
       )}
       {projekt ? <Slots key={projekt.pfad} /> : bereit && <Startseite />}
+      {projekt && <ClaudeEbene key={`claude ${projekt.pfad}`} />}
       <FrageDialog />
     </div>
   )

@@ -15,8 +15,16 @@ export const useProjekt = create<Zustand>(() => ({
 }))
 const { getState: jetzt, setState: setzen } = useProjekt
 
-const VORGABE: Projekteinstellungen = { haupt: null, engine: null, auto: true, shellEscape: false, merken: true }
+const VORGABE: Projekteinstellungen = { haupt: null, engine: null, auto: true, shellEscape: false, merken: true, claude: false }
 export const projekteinstellungen = (): Projekteinstellungen => ({ ...VORGABE, ...jetzt().einstellungen.projekte[jetzt().projekt?.pfad ?? ''] })
+
+export async function projekteinstellungenMerken(werte: Partial<Projekteinstellungen>) {
+  const projekt = jetzt().projekt?.pfad
+  if (!projekt) return
+  const neu = { ...projekteinstellungen(), ...werte }
+  setzen((s) => ({ einstellungen: { ...s.einstellungen, projekte: { ...s.einstellungen.projekte, [projekt]: neu } } }))
+  await rust.projektEinstellen(projekt, neu)
+}
 
 export function themaWaehlen(thema: string | null) {
   themaAnwenden(thema)
@@ -24,13 +32,12 @@ export function themaWaehlen(thema: string | null) {
   void rust.themaMerken(thema).catch(melden)
 }
 
-/** Lädt die Einstellungen und öffnet das zuletzt benutzte Projekt. */
+/** Lädt die Einstellungen. Danach erscheint die Startseite. */
 export async function starten() {
   try {
     const einstellungen = await rust.einstellungen()
     themaAnwenden(einstellungen.thema)
     setzen({ einstellungen })
-    if (einstellungen.zuletzt[0]) await projektOeffnen(einstellungen.zuletzt[0])
   } catch (e) {
     melden(e)
   }

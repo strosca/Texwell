@@ -4,6 +4,7 @@ mod claude;
 mod dateien;
 mod einstellungen;
 mod kompilieren;
+mod vorlagen;
 
 use tauri::Manager;
 
@@ -19,6 +20,7 @@ fn main() {
         .manage(dateien::befehle::Offen::default())
         .manage(einstellungen::Sperre::default())
         .manage(claude::Sitzung::default())
+        .manage(claude::chat::Chat::default())
         .manage(kompilieren::Werkstatt::default())
         .manage(kompilieren::befehle::Einrichtung::default())
         .invoke_handler(tauri::generate_handler![
@@ -39,6 +41,8 @@ fn main() {
             dateien::befehle::entwurf_lesen,
             dateien::befehle::entwurf_loeschen,
             einstellungen::einstellungen_lesen,
+            einstellungen::arbeitsordner_lesen,
+            einstellungen::arbeitsordner_merken,
             einstellungen::projekt_merken,
             einstellungen::projekt_vergessen,
             einstellungen::layout_merken,
@@ -57,6 +61,15 @@ fn main() {
             claude::claude_eingabe,
             claude::claude_groesse,
             claude::claude_beenden,
+            claude::chat::claude_chat_starten,
+            claude::chat::claude_chat_senden,
+            claude::chat::claude_chat_beenden,
+            claude::chat::claude_anhang,
+            vorlagen::vorlagen_lesen,
+            vorlagen::vorlage_speichern,
+            vorlagen::vorlage_importieren,
+            vorlagen::vorlage_loeschen,
+            vorlagen::projekt_anlegen,
         ])
         .run(tauri::generate_context!())
         .expect("Texwell konnte nicht starten");

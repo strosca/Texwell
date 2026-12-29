@@ -1,4 +1,4 @@
-//! Einstellungen der App: zuletzt geöffnete Projekte, Anordnung pro Projekt, Hell oder Dunkel.
+//! Einstellungen der App: Arbeitsordner, zuletzt geöffnete Projekte, Anordnung pro Projekt, Hell oder Dunkel.
 
 use crate::dateien::{Ergebnis, atomar, fehler};
 use serde::{Deserialize, Serialize};
@@ -16,6 +16,8 @@ pub struct Einstellungen {
     /// Volle Pfade, das neueste Projekt zuerst.
     zuletzt: Vec<String>,
     thema: Option<String>,
+    /// Hier entstehen neue Projekte. Leer heißt: „Texwell“ in den Dokumenten.
+    arbeitsordner: Option<String>,
     layouts: BTreeMap<String, serde_json::Value>,
     projekte: BTreeMap<String, Projekteinstellungen>,
 }
@@ -31,11 +33,13 @@ pub struct Projekteinstellungen {
     shell_escape: bool,
     /// Fertige Diagramme wiederverwenden.
     merken: bool,
+    /// Der Nutzer hat zugestimmt, dass Claude in diesem Ordner arbeitet.
+    claude: bool,
 }
 
 impl Default for Projekteinstellungen {
     fn default() -> Self {
-        Self { haupt: None, engine: None, auto: true, shell_escape: false, merken: true }
+        Self { haupt: None, engine: None, auto: true, shell_escape: false, merken: true, claude: false }
     }
 }
 
@@ -75,6 +79,20 @@ fn aendern(app: &AppHandle, sperre: &State<Sperre>, tun: impl FnOnce(&mut Einste
 #[tauri::command(async)]
 pub fn einstellungen_lesen(app: AppHandle, sperre: State<Sperre>) -> Ergebnis<Einstellungen> {
     aendern(&app, &sperre, |_| {})
+}
+
+#[tauri::command(async)]
+pub fn arbeitsordner_lesen(app: AppHandle, sperre: State<Sperre>) -> Ergebnis<String> {
+    if let Some(ordner) = aendern(&app, &sperre, |_| {})?.arbeitsordner {
+        return Ok(ordner);
+    }
+    let dokumente = app.path().document_dir().map_err(|e| fehler("Kein Ordner für Dokumente", e))?;
+    Ok(dokumente.join("Texwell").to_string_lossy().into_owned())
+}
+
+#[tauri::command(async)]
+pub fn arbeitsordner_merken(app: AppHandle, sperre: State<Sperre>, pfad: String) -> Ergebnis<()> {
+    aendern(&app, &sperre, |e| e.arbeitsordner = Some(pfad)).map(drop)
 }
 
 #[tauri::command(async)]
@@ -128,7 +146,7 @@ mod tests {
         let alt = r#"{"zuletzt":["C:\\P"],"thema":"dunkel","layouts":{},"projekte":{"C:\\P":{"haupt":"a.tex"}}}"#;
         let e: Einstellungen = serde_json::from_str(alt).unwrap();
         let p = &e.projekte["C:\\P"];
-        assert!(p.auto && p.merken && !p.shell_escape && p.haupt.as_deref() == Some("a.tex"));
+        assert!(p.auto && p.merken && !p.shell_escape && !p.claude && p.haupt.as_deref() == Some("a.tex"));
         let ohne: Einstellungen = serde_json::from_str(r#"{"zuletzt":[]}"#).unwrap();
         assert!(ohne.projekte.is_empty());
     }

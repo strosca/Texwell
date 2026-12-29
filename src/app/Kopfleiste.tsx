@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Logo, Symbol, type SymbolName } from '../gemeinsam/Symbol'
+import { ordnername } from '../gemeinsam/ordnername'
+import { ClaudeKnopf } from '../module/claude/ClaudeEbene'
+import { alsVorlageSpeichern } from '../module/vorlagen/vorlagen'
 import { useDokumente } from '../module/editor/dokumente'
 import { abbrechen, kompilieren, projektEinstellen, useKompilieren } from '../module/kompilieren/kompilieren'
 import { zusammenfassung } from '../module/kompilieren/Probleme'
@@ -7,8 +10,7 @@ import { projekteinstellungen, projektOeffnen, projektSchliessen, projektWaehlen
 import { melden } from '../gemeinsam/meldung'
 import { BEREICHE, anordnungZuruecksetzen, bereichUmschalten, bereichZeigen, useSichtbar, werkzeugOeffnen, type Bereich } from './anordnung'
 
-const SYMBOLE: Record<Bereich, SymbolName> = { dateien: 'ordner', gliederung: 'gliederung', pdf: 'datei', claude: 'chat' }
-export const ordnername = (pfad: string) => pfad.split(/[\\/]/).filter(Boolean).pop() ?? pfad
+const SYMBOLE: Record<Bereich, SymbolName> = { dateien: 'ordner', gliederung: 'gliederung', pdf: 'datei' }
 
 function Speicherstand() {
   const offen = useDokumente((s) => s.offen)
@@ -58,27 +60,30 @@ export function Kopfleiste() {
     if (!menue) return
     const weg = () => setMenue(false)
     const taste = (e: KeyboardEvent) => e.key === 'Escape' && weg()
-    addEventListener('click', weg)
+    // Der Klick, der das Menü öffnet, kommt hier auch noch an und würde es gleich wieder schließen.
+    const klick = (e: MouseEvent) => !(e.target as Element).closest('.projekt') && weg()
+    addEventListener('click', klick)
     addEventListener('keydown', taste)
     return () => {
-      removeEventListener('click', weg)
+      removeEventListener('click', klick)
       removeEventListener('keydown', taste)
     }
   }, [menue])
   return (
     <header className="kopf">
-      <Logo />
+      <button className="knopf startknopf" title="Zur Startseite" aria-label="Zur Startseite" onClick={() => void projektSchliessen().catch(melden)}><Logo /></button>
       <button className="knopf projekt" title={projekt.pfad} aria-haspopup="menu" aria-expanded={menue} onClick={() => setMenue(!menue)}>
         <h1>{projekt.name}</h1>
         <Symbol name="klappe" groesse={13} />
       </button>
       {menue && (
-        <div className="menue" role="menu" style={{ left: 44, top: 46, maxWidth: 420 }}>
+        <div className="menue" role="menu" style={{ left: 56, top: 46, maxWidth: 420 }}>
           {zuletzt.filter((p) => p !== projekt.pfad).slice(0, 6).map((p) => (
             <button key={p} role="menuitem" title={p} onClick={() => void projektOeffnen(p).catch(melden)}>{ordnername(p)} <small>{p}</small></button>
           ))}
           <button role="menuitem" onClick={() => void projektWaehlen()}>Anderen Ordner öffnen …</button>
-          <button role="menuitem" onClick={() => void projektSchliessen()}>Projekt schließen</button>
+          <button role="menuitem" onClick={alsVorlageSpeichern}>Als Vorlage speichern …</button>
+          <button role="menuitem" onClick={() => void projektSchliessen().catch(melden)}>Zur Startseite</button>
         </div>
       )}
       <Speicherstand />
@@ -93,6 +98,7 @@ export function Kopfleiste() {
       ))}
       <button className="knopf" title="Anordnung zurücksetzen" aria-label="Anordnung zurücksetzen" onClick={anordnungZuruecksetzen}><Symbol name="slots" /></button>
       <button className="knopf" title="Einstellungen" aria-label="Einstellungen" onClick={() => werkzeugOeffnen('einstellungen')}><Symbol name="regler" /></button>
+      <ClaudeKnopf />
     </header>
   )
 }

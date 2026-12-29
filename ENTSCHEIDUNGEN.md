@@ -2,6 +2,21 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Startseite, Vorlagen und Chat (29.12.2026)
+
+Alles Wünsche des Nutzers. Chat und Vorlagen sind dafür aus Meilenstein 5 und 7 vorgezogen.
+
+- **Claude als Chat statt nur als Terminal.** Texwell startet das unveränderte Claude Code mit `-p` und JSON-Zeilen in beide Richtungen. Ausprobiert mit Version 2.1.358 und dem Abo: Bilder, PDFs, Rückfragen, Freigaben, Abbrechen, Zwischenrufe, Modell- und Moduswechsel, Fortsetzen.
+- **Zwei Vorbehalte.** Wie Freigaben über `--permission-prompt-tool stdio` laufen, steht nicht in der Anleitung von Anthropic. Ein Update kann es ändern, dann hilft das Terminal. Und die Regeln (code.claude.com/docs/en/legal-and-compliance) verbieten Produkten, das Abo ihrer Nutzer mitzubenutzen. Die eigene Nutzung des unveränderten Programms erlauben sie, zu einer selbst gebauten App nur für sich sagen sie nichts ausdrücklich. **Texwell mit diesem Chat deshalb nicht an andere weitergeben, ohne das zu klären.**
+- **Das Terminal bleibt als zweite Ansicht**, mit `--resume` für dieselbe Unterhaltung. Nur dort gehen `/login` und einige andere Befehle.
+- **Texwell fragt einmal pro Projekt**, ob Claude dort arbeiten darf. Mit `-p` entfällt die Vertrauensfrage von Claude Code, und ein Ordner kann Einstellungen enthalten, die Programme starten. Die Antwort liegt in den Einstellungen der App.
+- **„Immer erlauben“ gilt nur für die Sitzung.** Claude Code schlägt vor, die Regel ins Projekt zu schreiben. Das ändert Texwell ab.
+- **Antworten werden aus einzelnen Elementen aufgebaut, nie als HTML.** So kann nichts darin ein Skript starten. Zerlegt wird der Text mit `marked` 18 (MIT).
+- **Word und andere Formate** liegen als Kopie unter `%LOCALAPPDATA%\de.texwell.app\anhaenge`, Claude bekommt den Pfad. Nach einer Woche räumt Texwell sie weg.
+- **Eigenes Zeichen statt des Logos von Anthropic**, weil das Repository öffentlich ist.
+- **Die Gliederung zeigt immer das ganze Dokument**, auch wenn ein Kapitel offen ist. Sonst wechselte sie bei jedem Sprung. Was in anderen Dateien steht, ist blasser.
+- **Vorlagen sind normale Ordner** unter `%APPDATA%\de.texwell.app\vorlagen`. ZIP-Dateien liest `zip` 9 (MIT). Pfade, die aus dem Zielordner führen, lehnt Texwell ab.
+
 ## Nachträge zu Meilenstein 2 (29.12.2026)
 
 - **Texwell merkt sich gezeichnete Diagramme.** Gemessen an einem Projekt des Nutzers mit 69 Seiten und 45 Diagrammen: Ein Durchgang dauerte 51 s, davon 46 s für TikZ und pgfplots. Jetzt dauert ein geändertes Wort 8 s, der allererste Lauf 90 s. Die Seiten sehen gleich aus, nur Schraffuren können minimal versetzt sein. Das PDF wurde in diesem Projekt größer (7,2 statt 5,2 MB).
@@ -58,7 +73,7 @@ Ausgeführt auf Windows-Rechnern von GitHub, Quelltext unter `versuche/`.
 
 **Startzeit auf dem PC des Nutzers: bestanden.** Startseite ohne Projekt, fertig gebaute App: erster Start 1,2 s, danach 0,5 bis 0,8 s. Ziel sind 2 s. Die 6 bis 33 s auf den Rechnern von GitHub traten hier nicht auf.
 
-**Claude im schmalen Panel: offen.** Braucht die Anmeldung des Nutzers, siehe docs/TESTLISTE.md.
+**Claude im schmalen Panel: erledigt.** Der Chat ersetzt das Terminal als Hauptansicht und passt sich jeder Breite an.
 
 ## Aus der Machbarkeitsprüfung (28.12.2026)
 

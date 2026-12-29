@@ -4,7 +4,7 @@
 
 pub mod befehle;
 mod diagramme;
-mod prozess;
+pub mod prozess;
 mod synctex;
 #[cfg(test)]
 mod tests;

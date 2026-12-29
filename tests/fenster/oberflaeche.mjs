@@ -1,43 +1,19 @@
 // Prüft die Oberfläche im Browser mit der Attrappe. Aufruf: node tests/fenster/oberflaeche.mjs [Bilderordner]
 import assert from 'node:assert/strict'
-import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
-import { preview } from 'vite'
+import { bild, datei, kasten, oeffnen, pruefen, reiter, schritt, seite, slot, zeile, ziehen, zuSehen } from './browser.mjs'
 
-const bilder = process.argv[2]
-const server = await preview({ preview: { port: 4179 } })
-const browser = await chromium.launch({ executablePath: process.env.BROWSER_PFAD || undefined })
-const seite = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-seite.setDefaultTimeout(5000)
-const pannen = []
-seite.on('pageerror', (e) => pannen.push(String(e)))
-seite.on('console', (m) => m.type() === 'error' && pannen.push(m.text()))
-await seite.addInitScript({ path: fileURLToPath(new URL('attrappe.js', import.meta.url)) })
-const bild = (name) => bilder && seite.screenshot({ path: `${bilder}/${name}.png` })
-const reiter = (text) => seite.locator('.dv-tab', { hasText: text })
-const zeile = (text) => seite.locator('.baum .zeile', { hasText: text }).first()
-const kasten = async (l) => (await l.boundingBox()) ?? assert.fail('nicht sichtbar')
-const slot = (text) => seite.locator('.dv-groupview', { has: reiter(text) })
-const zuSehen = async (text) => { await seite.waitForTimeout(150); const b = await slot(text).boundingBox(); return !!b && b.width > 50 && b.height > 50 }
-const datei = (pfad) => seite.evaluate((p) => window.dateien[p], pfad)
-const schritt = async (name, tun) => { await tun(); console.log('ok  ' + name) }
-const ziehen = async (von, x, y) => {
-  const a = await kasten(von)
-  await seite.mouse.move(a.x + a.width / 3, a.y + a.height / 2)
-  await seite.mouse.down()
-  await seite.mouse.move(a.x + a.width / 3 + 12, a.y + a.height / 2 + 6, { steps: 4 })
-  await seite.mouse.move(x, y, { steps: 12 })
-  await seite.waitForTimeout(150)
-  if (bilder) await bild('ziehen')
-  await seite.mouse.up()
-  await seite.waitForTimeout(300)
-}
-
-try {
-  await seite.goto('http://localhost:4179')
-  await schritt('Start öffnet Projekt und main.tex', async () => {
+await pruefen(async () => {
+  await schritt('Projekt öffnen zeigt main.tex', async () => {
+    await oeffnen()
     await reiter('main.tex').waitFor()
-    for (const n of ['Dateien', 'Gliederung', 'PDF', 'Claude']) assert(await reiter(n).isVisible(), n)
+    for (const n of ['Dateien', 'Gliederung', 'PDF']) assert(await reiter(n).isVisible(), n)
+  })
+  await schritt('Gliederung enthält eingebundene Dateien und springt dorthin', async () => {
+    await zeile('Eindringtiefe').click()
+    await seite.locator('.dv-active-tab', { hasText: '03-theorie.tex' }).waitFor()
+    await seite.locator('.cm-activeLine:visible', { hasText: 'Eindringtiefe' }).waitFor()
+    await zeile('Randbedingungen').waitFor()
+    await reiter('03-theorie.tex').locator('.zu').click()
   })
   await schritt('Datei öffnen, Gliederung springt', async () => {
     await zeile('03-theorie.tex').click()
@@ -297,10 +273,10 @@ try {
     const [a, c] = [await kasten(slot('main.tex')), await kasten(slot('03-theorie.tex'))]
     assert(a.x > c.x + c.width - 2 && Math.abs(a.y - c.y) < 2, 'nebeneinander')
   })
-  await schritt('Claude unter das PDF ziehen', async () => {
+  await schritt('Datei unter das PDF ziehen', async () => {
     const b = await kasten(slot('PDF'))
-    await ziehen(reiter('Claude'), b.x + b.width / 2, b.y + b.height - 12)
-    const [p, c] = [await kasten(slot('PDF')), await kasten(slot('Claude'))]
+    await ziehen(reiter('main.tex'), b.x + b.width / 2, b.y + b.height - 12)
+    const [p, c] = [await kasten(slot('PDF')), await kasten(slot('main.tex'))]
     assert(c.y > p.y + p.height - 2 && Math.abs(c.x - p.x) < 2, 'untereinander')
   })
   await schritt('Gliederung zu Dateien in denselben Slot', async () => {
@@ -326,6 +302,7 @@ try {
     const vorher = await kasten(slot('Dateien'))
     await seite.waitForTimeout(600)
     await seite.reload()
+    await oeffnen()
     await reiter('main.tex').waitFor()
     await seite.waitForTimeout(300)
     assert(!(await zuSehen('PDF')), 'PDF bleibt eingeklappt')
@@ -380,6 +357,7 @@ try {
   await schritt('Ohne LaTeX: Einrichtung mit Fortschritt', async () => {
     await seite.evaluate(() => { sessionStorage.tex = '' })
     await seite.reload()
+    await oeffnen()
     await seite.getByText('LaTeX einrichten').waitFor()
     await bild('ohne-latex')
     await seite.getByText('LaTeX einrichten').click()
@@ -388,13 +366,4 @@ try {
     await stelle('Nicht kompiliert').click()
     await seite.getByText('Texwell findet keine Datei mit').waitFor()
   })
-  assert.deepEqual(pannen, [])
-  console.log('Alles bestanden')
-} catch (e) {
-  await bild('fehler')
-  console.error(e, pannen)
-  process.exitCode = 1
-} finally {
-  await browser.close()
-  server.httpServer.close()
-}
+})

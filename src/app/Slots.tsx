@@ -1,7 +1,6 @@
 import { DockviewReact, type DockviewTheme, type IDockviewPanelHeaderProps, type IDockviewPanelProps } from 'dockview-react'
 import { useEffect, useState } from 'react'
 import { Symbol } from '../gemeinsam/Symbol'
-import { ClaudeReiter } from '../module/claude/ClaudeReiter'
 import { Dateibaum } from '../module/dateien/Dateibaum'
 import { useDokumente } from '../module/editor/dokumente'
 import { GliederungReiter } from '../module/editor/GliederungReiter'
@@ -15,7 +14,7 @@ const inhalte: Record<string, React.FunctionComponent<IDockviewPanelProps<any>>>
   dateien: Dateibaum,
   gliederung: GliederungReiter,
   pdf: PdfReiter,
-  claude: ClaudeReiter,
+  claude: () => null, // nur für früher gemerkte Anordnungen
   datei: DateiReiter,
   suche: SuchReiter,
   einstellungen: EinstellungenReiter,

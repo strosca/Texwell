@@ -77,7 +77,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     zum_text: (a) => { window.geklickt = a; return { pfad: 'kapitel/03-theorie.tex', zeile: 7 } },
     einstellungen_lesen: () => einst, projekt_merken: () => einst, thema_merken: ({ thema }) => { einst.thema = thema },
     layout_merken: ({ pfad, layout }) => { einst.layouts[pfad] = layout },
-    projekt_oeffnen: ({ pfad }) => ({ pfad, name: 'Masterarbeit', beobachtet: true }), projekt_schliessen: () => null, baum_lesen: () => baum(),
+    projekt_oeffnen: ({ pfad }) => ({ pfad, name: pfad.split('\\').pop(), beobachtet: true }), projekt_schliessen: () => null, baum_lesen: () => baum(),
     datei_lesen: ({ pfad }) => { if (!(pfad in f)) throw 'Die Datei ist nicht lesbar'; if (f[pfad] === '\0') throw 'Das ist keine Textdatei.'; return { text: f[pfad], stand: stand(pfad), format } },
     datei_roh: ({ pfad }) => { if (!(pfad in f)) throw 'Die Datei ist nicht lesbar'; return pfad.endsWith('.pdf') ? pdf('Bild', 1) : new TextEncoder().encode(f[pfad]) },
     pdf_exportieren: ({ ziel }) => { window.exportiert = ziel }, 'plugin:dialog|save': ({ options }) => { window.gefragtNach = options.defaultPath; return 'D:\\Abgabe.pdf' }, 'plugin:path|resolve_directory': () => 'C:\\Downloads',
@@ -90,12 +90,55 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     'plugin:event|listen': ({ event, handler }) => { (hoerer[event] ??= []).push(handler); return handler },
   }
   window.zwischenstand = (text) => { bild = pdf(text); melden('pdf-zwischenstand', P) }
+  // Spielt Claude Code nach: antwortet auf jede Zeile so wie das echte Programm im Modus stream-json.
+  let claude = 0
+  const claudeSagt = (z) => { const k = claude; rueckrufe[k.id]?.({ index: k.n++, message: JSON.stringify(z) }) }
+  const text = (t) => { claudeSagt({ type: 'stream_event', event: { type: 'content_block_start', content_block: { type: 'text', text: '' } } }); for (const s of t.match(/[^]{1,9}/g)) claudeSagt({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: s } } }) }
+  const satz = (t) => { text(t); claudeSagt({ type: 'assistant', message: { model: 'claude-probe', content: [{ type: 'text', text: t }] } }) }
+  const fertig = () => claudeSagt({ type: 'result', subtype: 'success', is_error: false, result: '', session_id: 'sitzung-1' })
+  const frage = (name, input, id) => { claudeSagt({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } }); claudeSagt({ type: 'control_request', request_id: 'r-' + id, request: { subtype: 'can_use_tool', tool_name: name, input, permission_suggestions: name === 'Edit' ? [{ type: 'setMode', mode: 'acceptEdits', destination: 'session' }] : [] } }) }
+  window.claude = { starts: [], zeilen: [], beendet: 0, terminal: [] }
+  Object.assign(befehle, {
+    claude_chat_starten: ({ ausgabe, fortsetzen }) => { claude = { id: ausgabe.id, n: 0 }; window.claude.starts.push(fortsetzen) },
+    claude_chat_beenden: () => { window.claude.beendet++; claude = 0 },
+    claude_chat_senden: ({ zeile }) => {
+      const z = JSON.parse(zeile)
+      window.claude.zeilen.push(z)
+      if (z.request?.subtype === 'initialize') return claudeSagt({ type: 'control_response', response: { subtype: 'success', request_id: 'init', response: { commands: [{ name: 'compact', description: 'Fasst zusammen' }, { name: 'context', description: 'Zeigt den Platz' }], models: [{ value: 'default', displayName: 'Default' }, { value: 'sonnet', displayName: 'Sonnet' }], current_permission_mode: 'default' } } })
+      if (z.request?.subtype === 'set_permission_mode') return claudeSagt({ type: 'control_response', response: { subtype: 'success', response: { mode: z.request.mode } } })
+      if (z.request?.subtype === 'interrupt') { claudeSagt({ type: 'user', message: { content: [{ type: 'text', text: '[Request interrupted by user]' }] } }); return fertig() }
+      if (z.type === 'control_response') {
+        const { request_id, response } = z.response
+        claudeSagt({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: request_id.slice(2), content: response.behavior, is_error: response.behavior !== 'allow' }] } })
+        satz(response.behavior === 'allow' ? 'Erledigt, siehe `kapitel/03-theorie.tex:7`.' : 'Gut, dann nicht.')
+        return fertig()
+      }
+      if (z.type !== 'user') return
+      claudeSagt({ type: 'system', subtype: 'init', session_id: 'sitzung-1', permissionMode: 'default' })
+      claudeSagt({ type: 'stream_event', event: { type: 'message_start' } })
+      const t = z.message.content.map((b) => b.text ?? '').join('')
+      if (t.includes('ändere')) return frage('Edit', { file_path: P + '\\kapitel\\03-theorie.tex', old_string: 'eins\nzwei', new_string: 'eins\ndrei' }, 'w1')
+      if (t.includes('frag mich')) return frage('AskUserQuestion', { questions: [{ question: 'Welche Farbe?', options: [{ label: 'Rot' }, { label: 'Blau', description: 'wie der Himmel' }] }] }, 'w2')
+      if (t.includes('lange')) return text('Es war einmal ')
+      satz('**Fett** und `code`:\n\n```tex\n\\section{Neu}\n```\n\n- eins\n- zwei\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n<img src=x onerror="window.boese=1"> [weg](javascript:window.boese=1)')
+      fertig()
+    },
+    claude_anhang: (inhalt, { headers }) => { window.claude.anhang = [decodeURIComponent(headers.name), inhalt.length]; return 'C:\\Anhänge\\' + decodeURIComponent(headers.name) },
+    claude_starten: ({ ausgabe, fortsetzen, spalten }) => { window.claude.terminal.push([fortsetzen, spalten]); rueckrufe[ausgabe.id]({ index: 0, message: [...new TextEncoder().encode('Claude im Terminal')] }) },
+    arbeitsordner_lesen: () => einst.arbeitsordner ?? 'C:\\Dokumente\\Texwell', arbeitsordner_merken: ({ pfad }) => { einst.arbeitsordner = pfad },
+    vorlagen_lesen: () => [{ name: 'Leeres Projekt', beschreibung: 'Nur eine main.tex', eigene: false }, { name: 'Paper', beschreibung: 'Zweispaltig', eigene: false }, ...(einst.vorlagen ?? []).map((name) => ({ name, beschreibung: 'Eigene Vorlage', eigene: true }))],
+    vorlage_speichern: ({ name }) => { if (einst.vorlagen?.includes(name)) throw 'Diesen Namen gibt es schon.'; (einst.vorlagen ??= []).push(name) },
+    vorlage_importieren: ({ quelle, name }) => { window.importiert = quelle; (einst.vorlagen ??= []).push(name) },
+    vorlage_loeschen: ({ name }) => { einst.vorlagen = einst.vorlagen.filter((v) => v !== name) },
+    projekt_anlegen: (a) => { if (a.name === 'Schon da') throw 'Diesen Namen gibt es schon.'; window.angelegt = a; return a.arbeitsordner + '\\' + a.name },
+    'plugin:dialog|open': ({ options }) => (options.directory ? 'D:\\Uni ß' : 'D:\\Vorlage ü.zip'),
+  })
   let nr = 0
   window.vonAussen = (pfad, text) => { if (text === null) delete f[pfad]; else f[pfad] = text; merken(); hoerer['projekt-geaendert'].forEach((h) => rueckrufe[h]({ event: 'projekt-geaendert', payload: P })) }
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} }
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main', windowLabel: 'main' } },
     transformCallback: (f) => { rueckrufe[++nr] = f; return nr }, unregisterCallback() {},
-    invoke: async (name, a) => { const e = await befehle[name]?.(a ?? {}); merken(); return e === undefined ? null : structuredClone(e) },
+    invoke: async (name, a, wie) => { const e = await befehle[name]?.(a ?? {}, wie); merken(); return e === undefined ? null : structuredClone(e) },
   }
 })()

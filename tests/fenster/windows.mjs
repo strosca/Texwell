@@ -44,8 +44,12 @@ async function starten() {
   await bis(async () => (browser = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(() => null)), 'WebView2', 60000)
   await bis(() => (seite = browser.contexts()[0]?.pages()[0]), 'Fenster', 20000)
   seite.setDefaultTimeout(8000)
+  const eintrag = seite.locator('.eintrag button').first()
+  await eintrag.waitFor({ timeout: 30000 })
+  const dauer = Date.now() - t
+  await eintrag.click()
   await seite.locator('.cm-content:visible').first().waitFor({ timeout: 30000 })
-  return Date.now() - t
+  return dauer
 }
 async function schliessen() {
   const zu = new Promise((ok) => app.once('exit', ok))
@@ -57,7 +61,7 @@ const reiter = (text) => seite.locator('.dv-tab', { hasText: text })
 const zeile = (text) => seite.locator('.baum .zeile', { hasText: text }).first()
 
 try {
-  await schritt('Startet und öffnet das letzte Projekt', async () => `erster Start ${await starten()} ms`)
+  await schritt('Startet mit der Startseite und öffnet das letzte Projekt', async () => `erster Start ${await starten()} ms`)
   await schritt('Autosave behält Windows-Zeilenenden', async () => {
     await seite.locator('.cm-content:visible').click()
     await seite.keyboard.press('Control+Home')
@@ -125,16 +129,25 @@ try {
     return `Mitte ${mitte.toFixed(0)} ms, 95 % unter ${fast.toFixed(0)} ms`
   })
   await schritt('Terminal über ConPTY, ohne API-Schlüssel', async () => {
-    await seite.getByText('Claude testweise starten').click()
+    // Die Eingabeaufforderung versteht den Chat nicht. Hier geht es nur um das Terminal.
+    await seite.getByTitle('Claude ein- oder ausblenden').click()
+    await seite.getByLabel('Nachricht an Claude').fill('/login')
+    await seite.keyboard.press('Enter')
     const text = () => seite.locator('.xterm-rows').innerText()
     await bis(async () => (await text()).includes('>'), 'Eingabeaufforderung', 15000)
     await seite.keyboard.type('echo Schluessel:%ANTHROPIC_API_KEY%:Ende\r')
     await bis(async () => (await text()).includes('Schluessel:%ANTHROPIC_API_KEY%:Ende\n') || /^Schluessel:%/m.test(await text()), 'Ausgabe')
     assert(!(await text()).includes('geheim'))
-    const breite = await seite.locator('.claude .leiste').innerText()
     await seite.keyboard.type('exit\r')
-    await seite.getByText('Claude testweise starten').waitFor()
-    return breite.split('\n')[0]
+    await seite.getByLabel('Nachricht an Claude').waitFor()
+    await seite.keyboard.press('Escape')
+  })
+  await schritt('Neues Projekt aus eigener Vorlage', async () => {
+    const rufen = (name, a) => seite.evaluate(([n, a]) => window.__TAURI_INTERNALS__.invoke(n, a), [name, a])
+    await rufen('vorlage_speichern', { projekt, name: 'Größe ß' })
+    const neu = await rufen('projekt_anlegen', { arbeitsordner: join(basis, 'Arbeit ü'), name: 'Neu', vorlage: 'Größe ß', eigene: true })
+    assert(existsSync(join(neu, 'main.tex')) && !existsSync(join(neu, '.texwell')))
+    await rufen('vorlage_loeschen', { name: 'Größe ß' })
   })
   await schritt('Schließen direkt nach dem Tippen verliert nichts', async () => {
     await reiter('lang.tex').click()

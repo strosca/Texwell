@@ -4,13 +4,13 @@
 
 ## Wo wir stehen (29.12.2026)
 
-Meilenstein 1 und 2 sind gebaut. Meilenstein 2 und die Nachträge liegen auf dem Zweig `claude/meilenstein-2`, noch nicht auf GitHub. Die automatischen Prüfungen sind auf dem PC des Nutzers bestanden, auch die echte App mit echtem TeX Live. Der Nutzer hat Meilenstein 2 ausprobiert und Nachträge gewünscht: schnelleres Kompilieren, Vorschau für Bilder und CSV, Pfade im Text, PDF herunterladen, Terminal ohne eigene Farben. Sie sind gebaut, aber von ihm noch nicht geprüft.
+Meilenstein 1 und 2 sind gebaut. Meilenstein 2 und die Nachträge liegen auf dem Zweig `claude/meilenstein-2`, noch nicht auf GitHub. Die automatischen Prüfungen sind auf dem PC des Nutzers bestanden, auch die echte App mit echtem TeX Live. Der Nutzer hat Meilenstein 2 ausprobiert und Nachträge gewünscht: schnelleres Kompilieren, Vorschau für Bilder und CSV, Pfade im Text, PDF herunterladen, Terminal ohne eigene Farben. Danach kamen dazu: Gliederung über eingebundene Dateien, Startseite mit Vorlagen und Arbeitsordner, Claude als Chat in einer Ebene oben rechts. Alles ist gebaut, aber von ihm noch nicht geprüft.
 
 ## Als Erstes
 
 1. Mit dem Nutzer docs/TESTLISTE.md durchgehen und Fehler beheben. Besonders wichtig:
    - **Blockiger Hintergrund:** Hilft das neue Standard-Theme oder „Neutral“? Wenn nicht, die Grafikbeschleunigung von WebView2 als Ursache prüfen.
-   - **Claude im schmalen Slot:** Bleibt es bei etwa 50, 65 und 80 Zeichen lesbar? Davon hängt das Claude-Panel in Meilenstein 5 ab. Ergebnis in ENTSCHEIDUNGEN.md eintragen.
+   - **Claude als Chat:** Fehlt etwas, das im Terminal ging? Vorbehalte stehen in ENTSCHEIDUNGEN.md.
 2. Danach Meilenstein 3 (Historie) bauen. Der Plan ist besprochen:
    - Stände des ganzen Projekts als Kopie unter `%LOCALAPPDATA%`, unabhängig von Git. Unveränderte Dateien liegen nur einmal da.
    - Beim Öffnen und Schließen und beim Arbeiten alle 5 Minuten, nur bei Änderungen. Aufgehoben 48 Stunden, benannte Stände für immer.
@@ -31,5 +31,6 @@ Meilenstein 1 und 2 sind gebaut. Meilenstein 2 und die Nachträge liegen auf dem
 - Vitest braucht den Laufwerksbuchstaben groß geschrieben (`S:\…`), sonst findet es seine Tests nicht.
 - Die Rust-Tests kompilieren mit echtem TeX Live, wenn eines da ist. Einrichtung und Nachladen testet `einrichten_und_paket_nachladen`, Aufruf steht über dem Test. Nie auf das TeX Live des Nutzers richten, der Test verändert es.
 - Zum Prüfen der echten App auf dem PC mit eigener Kennung bauen: `npm run tauri build -- --no-bundle --config '{"identifier":"de.texwell.probe"}'`. So bleiben die Einstellungen des Nutzers unberührt.
-- Der Claude-Reiter ist noch ein Versuch. Er arbeitet mit echten Dateien und ohne Snapshots.
+- Der Chat arbeitet mit echten Dateien und ohne Snapshots. Die kommen mit Meilenstein 3 und 5, dazu „Auswahl an Claude“ und „Fehler an Claude“.
+- Beim Starten von Texwell aus Claude Code heraus alle Variablen mit `CLAUDE` am Anfang entfernen, sonst hält sich das gestartete Claude für eine Untersitzung.
 - Das Repository ist öffentlich: keine Zugangsdaten und keine privaten Texte einchecken.

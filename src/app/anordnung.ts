@@ -5,14 +5,14 @@ import { rust } from '../gemeinsam/rust'
 import { dokument, dokumente, useDokumente } from '../module/editor/dokumente'
 import { useProjekt } from '../module/projekt/projekt'
 
-export const BEREICHE = { dateien: 'Dateien', gliederung: 'Gliederung', pdf: 'PDF', claude: 'Claude' } as const
+export const BEREICHE = { dateien: 'Dateien', gliederung: 'Gliederung', pdf: 'PDF' } as const
 export type Bereich = keyof typeof BEREICHE
 /** Reiter, die nur bei Bedarf da sind und sich schließen lassen. */
 export const WERKZEUGE = { suche: 'Suche', einstellungen: 'Einstellungen' } as const
 export type Werkzeug = keyof typeof WERKZEUGE
 const LEER = 'leer'
 
-export const useSichtbar = create<Record<Bereich, boolean>>(() => ({ dateien: true, gliederung: true, pdf: true, claude: true }))
+export const useSichtbar = create<Record<Bereich, boolean>>(() => ({ dateien: true, gliederung: true, pdf: true }))
 
 let api: DockviewApi | null = null
 let letzteDatei: string | null = null
@@ -37,14 +37,12 @@ function standard(a: DockviewApi) {
   const dazu = (id: Bereich, referencePanel: string, direction: 'left' | 'right' | 'below') =>
     a.addPanel({ id, component: id, tabComponent: 'reiter', title: BEREICHE[id], minimumWidth: 140, position: { referencePanel, direction } })
   dazu('pdf', LEER, 'right')
-  dazu('claude', 'pdf', 'right')
   dazu('dateien', LEER, 'left')
   dazu('gliederung', 'dateien', 'below')
   // Jedes Einfügen verschiebt die Nachbarn, deshalb die Breiten zum Schluss festlegen.
   const breite = (id: Bereich, width: number) => a.getPanel(id)!.group.api.setSize({ width })
   breite('dateien', Math.min(230, breit * 0.18))
-  breite('pdf', breit * 0.25)
-  breite('claude', breit * 0.27)
+  breite('pdf', breit * 0.42)
 }
 
 const sichtbarkeitLesen = () => {
@@ -53,7 +51,7 @@ const sichtbarkeitLesen = () => {
     const p = api!.getPanel(id)
     return !!p && p.group.api.isVisible && p.group.activePanel === p
   }
-  useSichtbar.setState({ dateien: lesen('dateien'), gliederung: lesen('gliederung'), pdf: lesen('pdf'), claude: lesen('claude') })
+  useSichtbar.setState({ dateien: lesen('dateien'), gliederung: lesen('gliederung'), pdf: lesen('pdf') })
 }
 
 export function anordnungBereit(a: DockviewApi) {
@@ -63,6 +61,9 @@ export function anordnungBereit(a: DockviewApi) {
   try {
     if (!gemerkt) throw 0
     a.fromJSON(gemerkt as Parameters<DockviewApi['fromJSON']>[0])
+    // Früher war Claude ein eigener Reiter.
+    const claude = a.getPanel('claude')
+    if (claude) a.removePanel(claude)
     if ((Object.keys(BEREICHE) as Bereich[]).some((id) => !a.getPanel(id))) throw 0
   } catch {
     standard(a)

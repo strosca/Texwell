@@ -16,6 +16,11 @@ const FORMEN = {
   slots: 'M2 3h12v10H2zM6 3v10M6 8h8',
   start: 'M5 3l8 5-8 5z',
   gliederung: 'M3 4h10M5 8h8M5 12h6',
+  senden: 'M8 13.5v-11M3.5 7L8 2.5 12.5 7',
+  klammer: 'M13.2 7.2L7.6 12.8a3 3 0 01-4.3-4.3l6-6a2 2 0 012.9 2.9l-5.8 5.8a1 1 0 01-1.5-1.5l5.2-5.2',
+  terminal: 'M2 3h12v10H2zM4.5 6l2 2-2 2M8 10h3.5',
+  funke: 'M8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4M3.4 3.4l2.7 2.7M9.9 9.9l2.7 2.7M12.6 3.4L9.9 6.1M6.1 9.9l-2.7 2.7',
+  haus: 'M2.5 7.5L8 2.5l5.5 5M4 6.5v7h8v-7',
   chat: 'M2 3h12v8H8l-3 3v-3H2z',
 } as const
 

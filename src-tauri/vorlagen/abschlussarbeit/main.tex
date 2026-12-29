@@ -1,0 +1,35 @@
+\documentclass[
+  a4paper,
+  11pt,
+  oneside,            % twoside für doppelseitigen Druck
+  numbers=noenddot,
+  bibliography=totoc, % Literatur im Inhaltsverzeichnis
+  listof=totoc
+]{scrreprt}
+
+\input{vorspann}
+
+% Angaben für die Titelseite
+\newcommand{\titel}{Titel der Arbeit}
+\newcommand{\art}{Bachelorarbeit}
+\newcommand{\verfasser}{Vorname Nachname}
+\newcommand{\matrikel}{1234567}
+\newcommand{\hochschule}{Universität Musterstadt}
+\newcommand{\pruefer}{Prof. Dr. Erste Person}
+
+\begin{document}
+
+\input{titelseite}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\input{kapitel/01_einleitung}
+\input{kapitel/02_grundlagen}
+\input{kapitel/03_fazit}
+
+\printbibliography
+
+\end{document}

@@ -1,5 +1,7 @@
-//! Risikotest 2: das echte Claude Code in einem eingebetteten Terminal (unter Windows ConPTY).
-//! Die Ausgabe geht unverändert an die Oberfläche. Zugangsdaten liest oder speichert die App nie.
+//! Claude Code in zwei Ansichten: als Chat (chat.rs) und hier im eingebetteten Terminal (ConPTY),
+//! für alles, was nur dort geht, etwa die Anmeldung. Die Ausgabe des Terminals geht unverändert an die Oberfläche. Zugangsdaten liest oder speichert die App nie.
+
+pub mod chat;
 
 use crate::dateien::{Ergebnis, fehler};
 use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
@@ -30,6 +32,11 @@ fn programm() -> PathBuf {
         .unwrap_or_else(|| "claude".into())
 }
 
+/// Nur das Abo benutzen, nie über die API abrechnen.
+fn abo_erzwingen(mut entfernen: impl FnMut(&str)) {
+    ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"].into_iter().for_each(&mut entfernen);
+}
+
 fn groesse(spalten: u16, zeilen: u16) -> PtySize {
     PtySize { cols: spalten.max(20), rows: zeilen.max(5), pixel_width: 0, pixel_height: 0 }
 }
@@ -38,6 +45,7 @@ fn groesse(spalten: u16, zeilen: u16) -> PtySize {
 pub fn claude_starten(
     sitzung: State<Sitzung>,
     ordner: String,
+    fortsetzen: Option<String>,
     spalten: u16,
     zeilen: u16,
     ausgabe: Channel<InvokeResponseBody>,
@@ -49,9 +57,10 @@ pub fn claude_starten(
     let pty = native_pty_system().openpty(groesse(spalten, zeilen)).map_err(|e| fehler("Terminal", e))?;
     let mut befehl = CommandBuilder::new(programm());
     befehl.cwd(ordner);
-    // Nur das Abo benutzen, nie über die API abrechnen.
-    befehl.env_remove("ANTHROPIC_API_KEY");
-    befehl.env_remove("ANTHROPIC_AUTH_TOKEN");
+    if let Some(id) = fortsetzen {
+        befehl.args(["--resume", &id]);
+    }
+    abo_erzwingen(|name| befehl.env_remove(name));
     befehl.env("TERM", "xterm-256color");
     befehl.env("COLORTERM", "truecolor");
     // Festes Eingabefeld unten und vollständiges Neuzeichnen gegen Textreste unter ConPTY.

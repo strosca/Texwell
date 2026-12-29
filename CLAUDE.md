@@ -12,7 +12,7 @@ Sprich Deutsch, kurz und ohne unnötigen Fachjargon. Auch Oberfläche, Bezeichne
 
 **Zu Beginn jeder Sitzung docs/WEITER.md lesen.** Dort steht, was als Nächstes dran ist. Die Datei aktuell halten.
 
-Meilenstein 1 (Grundgerüst) und 2 (Kompilieren) samt Nachträgen sind gebaut und warten auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
+Meilenstein 1 (Grundgerüst) und 2 (Kompilieren) samt Nachträgen, dazu Startseite, Vorlagen und Claude als Chat sind gebaut und warten auf die Prüfung durch den Nutzer (docs/TESTLISTE.md).
 Als Nächstes kommt Meilenstein 3 (Historie). Diesen Abschnitt nach jedem Meilenstein anpassen.
 
 ## Befehle
@@ -24,7 +24,7 @@ Als Nächstes kommt Meilenstein 3 (Historie). Diesen Abschnitt nach jedem Meilen
 | Typen prüfen und Oberfläche bauen | `npm run build` |
 | Tests Oberfläche | `npm test` |
 | Tests Rust | `cargo test --manifest-path src-tauri/Cargo.toml` (braucht vorher `npm run build`) |
-| Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]` mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
+| Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]` und `node tests/fenster/claude.mjs [Bilderordner]`, auch gleichzeitig, mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
 
 `tests/fenster/windows.mjs` prüft die installierte App. Er ersetzt die Einstellungen von Texwell und läuft deshalb nur auf GitHub.
 Bei jedem Push auf `main` und `claude/**` baut GitHub die App unter Windows, testet sie und legt den Installer unter Actions als „Texwell-Installer“ ab.
@@ -35,7 +35,7 @@ Bei jedem Push auf `main` und `claude/**` baut GitHub die App unter Windows, tes
 src/                      Oberfläche (React, TypeScript)
   theme/theme.css         alle Farben, Abstände, Schriften, ein Block pro Theme
   theme/themen.ts         Liste der wählbaren Themes
-  app/                    Fenster, Kopfleiste, Startseite
+  app/                    Fenster, Kopfleiste, Startseite.tsx
     anordnung.ts          Reiter und Slots: öffnen, schließen, einklappen, merken
     Slots.tsx             Dockview mit den Inhalten der Reiter
   gemeinsam/rust.ts       einzige Verbindung zum Rust-Teil
@@ -48,14 +48,18 @@ src/                      Oberfläche (React, TypeScript)
   module/suche/           Suche im Projekt
   module/vorschau/        Inhalt eines Datei-Reiters: Editor, Bild, PDF oder Tabelle
   module/einstellungen/   Reiter mit Themes und Projekteinstellungen
-  module/claude/          Versuch: Claude Code im Terminal
+  module/vorlagen/        eigene Vorlagen speichern, importieren, löschen
+  module/claude/          Ebene über der App: chat.ts (Sitzung, lebt außerhalb von React),
+                          verlauf.ts (JSON-Zeilen verstehen), anhang.ts, Markdown, Terminal
 src-tauri/src/            Windows-Teil (Rust)
   dateien/                lesen, atomar schreiben, Papierkorb, beobachten, Entwürfe
   einstellungen/          zuletzt geöffnet, Anordnung pro Projekt, Hell/Dunkel
   kompilieren/            latexmk, TeX Live finden und einrichten, Pakete, SyncTeX,
                           diagramme.rs und .tex (gezeichnete TikZ-Diagramme wiederverwenden)
-  claude/                 Terminal über ConPTY
-tests/fenster/            Bedientests, attrappe.js ersetzt Rust im Browser
+  vorlagen/               mitgelieferte und eigene Vorlagen, ZIP, neue Projekte
+  claude/                 chat.rs (Claude Code mit JSON-Zeilen), mod.rs (Terminal über ConPTY)
+src-tauri/vorlagen/       Texte der mitgelieferten Vorlagen
+tests/fenster/            Bedientests, attrappe.js ersetzt Rust und Claude im Browser
 versuche/                 Risikotests für TeX Live und LTeX+
 ```
 
@@ -81,4 +85,6 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Automatische Läufe speichern nicht selbst. Sonst löst jedes Tippen über den Fingerabdruck den nächsten Lauf aus.
 - Gemerkte Diagramme dürfen nie falsch sein. Im Zweifel in `diagramme.rs` als unsicher einstufen, dann wird jedes Mal gezeichnet. `diagramme.tex` muss mit pdfLaTeX, XeLaTeX und LuaLaTeX laufen.
 - Eine Paketinstallation nie abbrechen, sonst ist TeX Live beschädigt.
+- Die Sitzung mit Claude gehört in `chat.ts`, nie in eine Komponente. Sonst beendet sie jeder Umbau der Oberfläche.
+- Claude startet nur in Projekten, denen der Nutzer zugestimmt hat (`erlaubt` in `chat.ts`). Antworten nie als HTML einsetzen.
 - Claude läuft nur über das unveränderte Claude Code mit dem Abo des Nutzers. Keine API, kein Agent SDK, keine Zugangsdaten lesen.

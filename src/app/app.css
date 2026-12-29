@@ -84,6 +84,7 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .zeile .symbol { color: var(--leise); }
 .zeile.ordner > .symbol:nth-of-type(2) { color: var(--akzent); }
 .zeile:hover { background: var(--zeile-aktiv); }
+.zeile.woanders { color: var(--leise); }
 .zeile.aktiv { background: var(--gewaehlt); font-weight: 600; }
 .zeile.ziel, .liste.ziel { background: color-mix(in srgb, var(--akzent) 22%, transparent); }
 .zu-klappe { transform: rotate(-90deg); }
@@ -109,20 +110,138 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .editor .halter { flex: 1; min-height: 0; }
 .cm-editor { height: 100%; user-select: text; }
 
-/* Claude */
-.claude { height: 100%; display: flex; flex-direction: column; background: var(--flaeche-chat); }
-.claude .leiste { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 16px; color: var(--leise); font-size: var(--text-klein); }
-.claude .terminal { flex: 1; min-height: 0; padding: 8px 4px 8px 12px; overflow: hidden; background: var(--terminal-grund); }
-.claude .terminal .xterm-viewport, .claude .terminal .xterm-scrollable-element { background-color: var(--terminal-grund) !important; }
+/* Claude: Ebene über der App */
+.claude-knopf { margin-left: 4px; font-weight: 600; }
+.claude-knopf .symbol { color: var(--akzent-zwei); stroke-width: 1.8; }
+.claude-knopf[aria-expanded='true'] { background: var(--gewaehlt); }
+.claude-knopf.laeuft .symbol { animation: funke 2.4s linear infinite; }
+.claude-knopf .punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--akzent-zwei); }
+@keyframes funke { to { transform: rotate(360deg); } }
 
-.start { flex: 1; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; }
+.claude-ebene { --hoch: min(74vh, 780px); position: fixed; z-index: 40; top: calc(var(--hoehe-kopf) + 2px); right: 12px; max-height: calc(100vh - var(--hoehe-kopf) - 14px); width: min(480px, calc(100vw - 24px)); display: flex; flex-direction: column; border: 1px solid color-mix(in srgb, var(--linie) 70%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--flaeche) var(--ebene-klar), transparent); backdrop-filter: blur(22px) saturate(1.4); box-shadow: var(--schatten); transform-origin: calc(100% - 40px) 0; transition: opacity 0.16s, transform 0.16s ease-out, visibility 0.16s, width var(--ebene-dauer) cubic-bezier(0.2, 0.8, 0.2, 1), background var(--ebene-dauer); }
+.claude-ebene[data-offen='false'] { visibility: hidden; opacity: 0; transform: translateY(-8px) scale(0.97); }
+.claude-ebene.gross { background: color-mix(in srgb, var(--flaeche-chat) var(--ebene-chat), transparent); }
+.claude-ebene.breit { width: min(860px, calc(100vw - 24px)); }
+.claude-ebene.ziel { border-color: var(--akzent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 35%, transparent), var(--schatten); }
+.claude-ebene > * { flex: none; }
+.claude-ebene .klappe { flex: 0 1 auto; min-height: 0; height: 0; overflow: hidden; border-radius: 18px 18px 0 0; transition: height var(--ebene-dauer) cubic-bezier(0.2, 0.8, 0.2, 1); }
+.claude-ebene.gross .klappe { height: var(--hoch); }
+.claude-ebene .inhalt { height: 100%; }
+.claude-ebene .terminal { height: 100%; padding: 10px 4px 8px 12px; overflow: hidden; background: var(--terminal-grund); }
+.claude-ebene .terminal .xterm-viewport, .claude-ebene .terminal .xterm-scrollable-element { background-color: var(--terminal-grund) !important; }
+
+.verlauf { height: 100%; overflow: auto; padding: 16px 18px 8px; display: flex; flex-direction: column; gap: 10px; user-select: text; outline: none; }
+.verlauf > * { flex: none; max-width: 100%; }
+.verlauf .frage { align-self: flex-end; max-width: 88%; padding: 8px 14px; border-radius: 16px 16px 4px 16px; background: var(--gewaehlt); white-space: pre-wrap; overflow-wrap: anywhere; }
+.verlauf .frage .anlagen { padding: 2px 0 6px; }
+.verlauf .frage img { max-width: 100%; max-height: 160px; border-radius: 8px; background: var(--blatt); }
+.verlauf .hinweis { margin: 0; padding: 8px 12px; border-radius: var(--rund-klein); background: var(--hinweis); overflow-wrap: anywhere; }
+.verlauf .hinweis .knopf { margin: 8px 0 0; background: var(--flaeche); }
+.antwort { line-height: 1.55; overflow-wrap: anywhere; }
+.antwort > :first-child { margin-top: 0; }
+.antwort > :last-child { margin-bottom: 0; }
+.antwort p, .antwort ul, .antwort ol, .antwort blockquote { margin: 0 0 8px; }
+.antwort ul, .antwort ol { padding-left: 22px; }
+.antwort li { margin: 2px 0; }
+.antwort h3 { margin: 14px 0 6px; font-size: 1.08em; }
+.antwort blockquote { padding-left: 12px; border-left: 3px solid var(--linie); color: var(--leise); }
+.antwort hr { border: 0; border-top: 1px solid var(--linie); margin: 12px 0; }
+.antwort code { font: 0.92em var(--schrift-code); padding: 1px 5px; border-radius: 5px; background: var(--gewaehlt); }
+.antwort .verweis { display: inline; padding: 0; text-align: left; color: var(--akzent); text-decoration: underline; text-underline-offset: 2px; user-select: text; }
+.antwort .verweis code { color: inherit; }
+.antwort .tabelle { overflow-x: auto; margin-bottom: 8px; }
+.antwort table { border-collapse: collapse; }
+.antwort th, .antwort td { padding: 4px 10px; border: 1px solid var(--linie); text-align: left; }
+.codeblock { position: relative; margin: 0 0 8px; }
+.codeblock pre { margin: 0; padding: 10px 12px; overflow-x: auto; border-radius: var(--rund-klein); background: var(--grund); }
+.antwort .codeblock code { padding: 0; background: none; white-space: pre; }
+.codeblock .kopieren { position: absolute; top: 4px; right: 4px; height: 26px; font-size: var(--text-klein); background: var(--flaeche); opacity: 0; }
+.codeblock:hover .kopieren, .codeblock .kopieren:focus-visible { opacity: 1; }
+.werkzeug { color: var(--leise); font-size: var(--text-klein); }
+.werkzeug summary { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none; }
+.werkzeug summary::marker { color: var(--linie); }
+.werkzeug code { font: 12px var(--schrift-code); }
+.werkzeug.offen summary { color: var(--tinte); }
+.werkzeug.schlecht summary { color: var(--fehler); }
+.aenderung { max-height: 260px; overflow: auto; margin: 6px 0; padding: 8px 10px; border-radius: var(--rund-klein); background: var(--grund); color: var(--tinte); font: 12px / 1.5 var(--schrift-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+.aenderung .weg, .aenderung .neu { display: block; margin: 0 -10px; padding: 0 10px; }
+.aenderung .weg { background: color-mix(in srgb, var(--fehler) 16%, transparent); }
+.aenderung .neu { background: color-mix(in srgb, var(--akzent) 18%, transparent); }
+.aenderung .gleich { color: var(--leise); }
+.anfrage { padding: 12px 14px; border: 1px solid var(--akzent-zwei); border-radius: var(--rund); background: var(--flaeche); }
+.anfrage b { overflow-wrap: anywhere; }
+.anfrage .antwort { max-height: 45vh; overflow: auto; margin-top: 8px; }
+.anfrage [role='group'] { display: grid; gap: 6px; margin-bottom: 12px; }
+.anfrage .wahl { padding: 7px 12px; border: 1px solid var(--linie); border-radius: var(--rund-klein); text-align: left; }
+.anfrage .wahl:hover { background: var(--zeile-aktiv); }
+.anfrage .wahl[aria-pressed='true'] { border-color: var(--akzent); background: var(--gewaehlt); font-weight: 600; }
+.anfrage .wahl small { display: block; color: var(--leise); font-size: var(--text-klein); font-weight: 400; }
+.anfrage input { height: 32px; padding: 0 12px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--grund); }
+.anfrage .knoepfe { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.arbeitet { margin: 0; color: var(--leise); }
+.arbeitet i { display: inline-block; width: 4px; height: 4px; margin-left: 3px; border-radius: 50%; background: currentColor; animation: warten 1.2s infinite; }
+.arbeitet i:nth-child(2) { animation-delay: 0.2s; }
+.arbeitet i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes warten { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+
+.eingabe { position: relative; padding: 8px; }
+.eingabe .reihe { display: flex; align-items: flex-end; gap: 4px; }
+.gross .eingabe .reihe { padding: 3px; border: 1px solid var(--linie); border-radius: 16px; background: var(--flaeche); }
+.eingabe textarea { flex: 1; min-width: 0; min-height: 36px; max-height: 32vh; padding: 7px 6px; border: 0; outline: none; resize: none; background: none; color: inherit; font: 15px / 22px var(--schrift); user-select: text; }
+.eingabe textarea::placeholder { color: var(--leise); }
+.eingabe .reihe .knopf { width: 36px; height: 36px; padding: 0; flex: none; }
+.eingabe .reihe .rund { border-radius: 50%; }
+.eingabe .falsch { padding: 0 8px 6px; color: var(--fehler); }
+.anlagen { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 4px 8px; }
+.anlage { display: inline-flex; align-items: center; gap: 6px; max-width: 200px; height: 34px; padding: 0 8px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); font-size: var(--text-klein); }
+.anlage > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anlage img { width: 24px; height: 24px; object-fit: cover; border-radius: 4px; background: var(--blatt); }
+.anlage button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border-radius: 5px; }
+.anlage button:hover { background: var(--gewaehlt); }
+.befehle { display: grid; margin-bottom: 6px; padding: 4px; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche); }
+.befehle button { display: flex; align-items: baseline; gap: 10px; min-width: 0; padding: 5px 10px; border-radius: var(--rund-klein); text-align: left; white-space: nowrap; }
+.befehle button:hover, .befehle [aria-selected='true'] { background: var(--gewaehlt); }
+.befehle small { overflow: hidden; text-overflow: ellipsis; color: var(--leise); }
+.fuss { display: flex; align-items: center; gap: 2px; padding: 0 8px 6px; color: var(--leise); font-size: var(--text-klein); }
+.terminal + .fuss, .klappe + .fuss { padding-top: 6px; }
+.fuss select { height: 26px; min-width: 0; padding: 0 4px; border: 0; border-radius: var(--rund-klein); background: transparent; color: inherit; font: inherit; }
+.fuss select:hover { background: var(--gewaehlt); }
+.fuss option { background: var(--flaeche); color: var(--tinte); }
+.fuss .knopf { height: 26px; min-width: 28px; padding: 0 7px; }
+
+/* Startseite */
+.start { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: max(24px, 7vh) 24px 24px; }
+.start header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
 .start h1 { margin: 0; font-size: 30px; }
-.start .zuletzt { width: min(520px, 86vw); max-height: 46vh; overflow: auto; background: var(--flaeche); border-radius: var(--rund); padding: 8px; }
+.start h2 { margin: 0 0 14px; font-size: var(--text-gross); }
+.start .spalten { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 14px; width: min(980px, 100%); align-items: stretch; }
+@media (max-width: 860px) { .start .spalten { grid-template-columns: minmax(0, 1fr); } }
+.start .karte { display: flex; flex-direction: column; align-items: stretch; padding: 20px; border-radius: var(--rund); background: var(--flaeche); }
+.start .zuletzt > .knopf { align-self: flex-start; margin-top: 12px; }
+.start .eintraege { flex: 1 1 260px; min-height: 120px; max-height: 420px; overflow: auto; margin: 0 -10px; }
+.start .nichts { margin: 0; padding: 8px 10px; color: var(--leise); }
 .start .eintrag { display: flex; align-items: center; }
-.start .eintrag > button:first-child { flex: 1; min-width: 0; display: block; padding: 8px 12px; border-radius: var(--rund-klein); text-align: left; }
+.start .eintrag > button:first-child { flex: 1; min-width: 0; padding: 8px 10px; border-radius: var(--rund-klein); text-align: left; }
 .start .eintrag > button:first-child:hover { background: var(--zeile-aktiv); }
-.start b, .start small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.start .karte button b, .start .karte button small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .start small { color: var(--leise); font-size: var(--text-klein); }
+.start form { display: flex; gap: 8px; }
+.start input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--grund); user-select: text; }
+.start form .knopf { height: 36px; border-radius: 18px; }
+.start .falsch { min-height: 20px; margin: 4px 0; color: var(--fehler); }
+.start .vorlagen { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; max-height: 300px; overflow: auto; }
+.start .vorlage { position: relative; }
+.start .vorlage > [role='radio'] { width: 100%; height: 100%; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 12px; text-align: left; }
+.start .vorlage > [role='radio']:hover { background: var(--zeile-aktiv); }
+.start .vorlage > [aria-checked='true'] { border-color: var(--akzent); background: var(--gewaehlt); }
+.start .vorlage .weg { position: absolute; top: 6px; right: 6px; min-width: 24px; height: 24px; padding: 0; color: var(--leise); }
+.start .vorlage:has(.weg) > [role='radio'] { padding-right: 32px; }
+.start .zeile-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; color: var(--leise); }
+.start .ort { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--linie); color: var(--leise); }
+.start .ort span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.start .ort b { font-weight: 600; color: var(--tinte); }
+.kopf .startknopf { padding: 0 6px; margin-left: -8px; }
+@media (prefers-reduced-motion: reduce) { .claude-ebene, .claude-ebene .klappe, .claude-knopf .symbol { transition: none; animation: none !important; } }
 
 /* Reiterinhalte liegen bei Dockview in einer eigenen Ebene über den Slots. */
 .dv-render-overlay { border-radius: 0 0 var(--rund) var(--rund); overflow: hidden; }

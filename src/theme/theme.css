@@ -21,6 +21,10 @@
   --hoehe-zeile: 28px;
   --hoehe-kopf: 54px;
 
+  --ebene-klar: 60%; /* Claude als schmale Leiste: wie viel Fläche durchkommt */
+  --ebene-chat: 93%; /* als Chat, zum Lesen fast deckend */
+  --ebene-dauer: 0.32s;
+
   --blatt: #ffffff; /* unter Bildern, wie Papier */
   /* Das Terminal sieht in jedem Theme aus wie das von Windows. */
   --schrift-terminal: 'Cascadia Mono', Consolas, monospace;

@@ -4,7 +4,7 @@ import { create } from 'zustand'
 import { rust, type Engine, type Projekteinstellungen, type Resultat } from '../../gemeinsam/rust'
 import { allesSichern, useDokumente } from '../editor/dokumente'
 import { engineRaten, hauptdateiRaten } from '../projekt/index'
-import { projekteinstellungen, useProjekt } from '../projekt/projekt'
+import { projekteinstellungen, projekteinstellungenMerken, useProjekt } from '../projekt/projekt'
 import { texte, texteVeraltet } from '../projekt/texte'
 import { auswerten, type Problem } from './log'
 
@@ -101,12 +101,8 @@ export async function projektGeaendert() {
 
 /** Ändert die Einstellungen des offenen Projekts und kompiliert damit neu. */
 export async function projektEinstellen(werte: Partial<Projekteinstellungen>) {
-  const projekt = projektPfad()
-  if (!projekt) return
-  const neu = { ...projekteinstellungen(), ...werte }
-  useProjekt.setState((s) => ({ einstellungen: { ...s.einstellungen, projekte: { ...s.einstellungen.projekte, [projekt]: neu } } }))
-  await rust.projektEinstellen(projekt, neu)
-  if (neu.auto) void kompilieren()
+  await projekteinstellungenMerken(werte)
+  if (projekteinstellungen().auto) void kompilieren()
 }
 
 export async function einrichten() {

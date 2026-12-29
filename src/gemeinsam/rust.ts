@@ -9,9 +9,10 @@ export type Projekt = { pfad: string; name: string; beobachtet: boolean }
 export type Projekttext = { pfad: string; text: string }
 export type Engine = 'pdflatex' | 'xelatex' | 'lualatex'
 /** `haupt` und `engine` leer: automatisch erkennen. */
-export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean; merken: boolean }
+export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean; merken: boolean; claude: boolean }
 /** `thema` ist ein Name aus theme/themen.ts, leer heißt: wie Windows. */
 export type Einstellungen = { zuletzt: string[]; thema: string | null; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
+export type Vorlage = { name: string; beschreibung: string; eigene: boolean }
 export type Auftrag = { haupt: string; engine: Engine; shellEscape: boolean; neu: boolean; merken: boolean }
 export type Resultat = { art: 'gut' | 'fehler' | 'abgebrochen'; log: string; literatur: string; hinweis: string | null; pdfTrotzdem: boolean; dauerMs: number }
 /** Kasten in Punkten ab der oberen linken Ecke der Seite. */
@@ -52,10 +53,27 @@ export const rust = {
   zumText: (projekt: string, haupt: string, seite: number, x: number, y: number) =>
     invoke<{ pfad: string; zeile: number } | null>('zum_text', { projekt, haupt, seite, x, y }),
   themaMerken: (thema: string | null) => invoke<void>('thema_merken', { thema }),
-  claudeStarten: (ordner: string, spalten: number, zeilen: number, beiAusgabe: (b: Uint8Array) => void) => {
+  arbeitsordner: () => invoke<string>('arbeitsordner_lesen'),
+  arbeitsordnerMerken: (pfad: string) => invoke<void>('arbeitsordner_merken', { pfad }),
+  vorlagen: () => invoke<Vorlage[]>('vorlagen_lesen'),
+  vorlageSpeichern: (projekt: string, name: string) => invoke<void>('vorlage_speichern', { projekt, name }),
+  vorlageImportieren: (quelle: string, name: string) => invoke<void>('vorlage_importieren', { quelle, name }),
+  vorlageLoeschen: (name: string) => invoke<void>('vorlage_loeschen', { name }),
+  projektAnlegen: (arbeitsordner: string, name: string, vorlage: string, eigene: boolean) => invoke<string>('projekt_anlegen', { arbeitsordner, name, vorlage, eigene }),
+  /** `fortsetzen`: Nummer einer früheren Unterhaltung. */
+  claudeChatStarten: (projekt: string, fortsetzen: string | null, beiZeile: (zeile: string) => void) => {
+    const ausgabe = new Channel<string>()
+    ausgabe.onmessage = beiZeile
+    return invoke<void>('claude_chat_starten', { projekt, fortsetzen, ausgabe })
+  },
+  claudeChatSenden: (zeile: string) => invoke<void>('claude_chat_senden', { zeile }),
+  claudeChatBeenden: () => invoke<void>('claude_chat_beenden'),
+  /** Legt eine Datei für Claude ab und nennt den Pfad. */
+  claudeAnhang: (name: string, inhalt: Uint8Array) => invoke<string>('claude_anhang', inhalt, { headers: { name: encodeURIComponent(name) } }),
+  claudeStarten: (ordner: string, fortsetzen: string | null, spalten: number, zeilen: number, beiAusgabe: (b: Uint8Array) => void) => {
     const ausgabe = new Channel<ArrayBuffer | number[]>()
     ausgabe.onmessage = (b) => beiAusgabe(new Uint8Array(b))
-    return invoke<void>('claude_starten', { ordner, spalten, zeilen, ausgabe })
+    return invoke<void>('claude_starten', { ordner, fortsetzen, spalten, zeilen, ausgabe })
   },
   claudeEingabe: (text: string) => invoke<void>('claude_eingabe', { text }),
   claudeGroesse: (spalten: number, zeilen: number) => invoke<void>('claude_groesse', { spalten, zeilen }),

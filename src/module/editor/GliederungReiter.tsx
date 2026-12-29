@@ -1,28 +1,42 @@
-import { EditorView } from '@codemirror/view'
-import { useDeferredValue, useMemo } from 'react'
-import { dateiOeffnen } from '../../app/anordnung'
-import { dokument, useDokumente } from './dokumente'
-import { gliederung } from './gliederung'
+import { useDeferredValue, useEffect, useState } from 'react'
+import { melden } from '../../gemeinsam/meldung'
+import { useKompilieren, zielBestimmen } from '../kompilieren/kompilieren'
+import { useProjekt } from '../projekt/projekt'
+import { texte } from '../projekt/texte'
+import { useDokumente } from './dokumente'
+import { gliederung, type Punkt } from './gliederung'
+import { springen } from './springen'
+
+/** Gehört die offene Datei zum Dokument, steht hier das ganze Dokument. So bleibt die Gliederung beim Springen stehen. */
+async function berechnen(aktiv: string): Promise<Punkt[]> {
+  const [alle, { haupt }] = await Promise.all([texte(), zielBestimmen()])
+  if (haupt) {
+    const ganz = gliederung(haupt, alle)
+    if (!aktiv || !/\.(tex|ltx)$/i.test(aktiv) || ganz.dateien.has(aktiv)) return ganz.punkte
+  }
+  return gliederung(aktiv, alle).punkte
+}
 
 export function GliederungReiter() {
   const aktiv = useDokumente((s) => s.aktiv)
   // Jeder Schnappschuss ist ein neues Objekt, auch direkt nach dem Laden.
-  const stand = useDeferredValue(useDokumente((s) => s.offen[s.aktiv]))
-  const punkte = useMemo(() => gliederung(dokument(aktiv)?.text ?? ''), [aktiv, stand])
-  if (!punkte.length) return <div className="leer"><p>{aktiv ? 'Diese Datei hat keine Überschriften.' : 'Hier erscheinen die Überschriften der geöffneten Datei.'}</p></div>
-  const springen = (zeile: number) => {
-    const view = dokument(aktiv)?.view
-    if (!view) return
-    dateiOeffnen(aktiv)
-    const anker = view.state.doc.line(Math.min(zeile, view.state.doc.lines)).from
-    view.dispatch({ selection: { anchor: anker }, effects: EditorView.scrollIntoView(anker, { y: 'start', yMargin: 40 }) })
-    view.focus()
-  }
+  const stand = useDeferredValue(useDokumente((s) => s.offen))
+  const gespeichert = useDokumente((s) => s.gespeichertUm)
+  const baum = useProjekt((s) => s.baum)
+  const haupt = useKompilieren((s) => s.haupt)
+  const [punkte, setPunkte] = useState<Punkt[] | null>(null)
+  useEffect(() => {
+    let weg = false
+    const uhr = setTimeout(() => void berechnen(aktiv).then((p) => !weg && setPunkte(p)).catch(() => {}), punkte ? 150 : 0)
+    return () => { weg = true; clearTimeout(uhr) }
+  }, [aktiv, stand, gespeichert, baum, haupt])
+  if (!punkte) return null
+  if (!punkte.length) return <div className="leer"><p>Hier erscheinen die Überschriften deines Dokuments.</p></div>
   return (
     <nav className="baum" aria-label="Gliederung">
       <div className="liste">
         {punkte.map((p, i) => (
-          <button key={i} className="zeile" style={{ paddingLeft: 10 + p.tiefe * 14 }} title={p.titel} onClick={() => springen(p.zeile)}>
+          <button key={i} className={`zeile ${p.pfad === aktiv ? '' : 'woanders'}`} style={{ paddingLeft: 10 + p.tiefe * 14 }} title={`${p.titel}\n${p.pfad}`} onClick={() => void springen(p.pfad, p.zeile).catch(melden)}>
             <span>{p.titel}</span>
           </button>
         ))}

@@ -1,3 +1,16 @@
+# Testliste Startseite, Vorlagen und Claude
+
+- [ ] Texwell starten: Die Startseite erscheint. „Ändern …“ wählt den Ordner für neue Projekte.
+- [ ] Aus jeder Vorlage ein Projekt anlegen: Es öffnet sich, und das PDF erscheint.
+- [ ] Im Menü am Projektnamen „Als Vorlage speichern …“, dann auf der Startseite daraus ein Projekt anlegen.
+- [ ] Eine Vorlage aus einem Ordner und aus einer ZIP-Datei importieren, etwa einem Export aus Overleaf.
+- [ ] Dein großes Projekt öffnen: Stehen alle Kapitel in der Gliederung? Springt ein Klick in die richtige Datei?
+- [ ] Oben rechts auf „Claude“ klicken oder Strg+K: Eine schmale Leiste erscheint. Nach der ersten Frage klappt sie auf.
+- [ ] Daneben klicken, Anordnung zurücksetzen, wieder öffnen: Die Unterhaltung ist noch da.
+- [ ] Einen Screenshot mit Strg+V einfügen, ein PDF und ein Word-Dokument hineinziehen: Versteht Claude sie?
+- [ ] Claude etwas ändern lassen: Texwell zeigt vorher und nachher und fragt. „Nein“ lässt die Datei, wie sie ist.
+- [ ] Terminal-Knopf unten im Chat: Dieselbe Unterhaltung geht dort weiter, „Zurück zum Chat“ ebenso.
+
 # Testliste Nachträge zu Meilenstein 2
 
 - [ ] Dein großes Projekt öffnen und kompilieren. Der erste Lauf zeichnet alle Diagramme und dauert noch etwa anderthalb Minuten. Danach ein Wort ändern: Ist das PDF nach etwa 8 Sekunden da?
@@ -6,7 +19,6 @@
 - [ ] Pfeil-Knopf über dem PDF: speichern und die Datei öffnen.
 - [ ] Bild, SVG, PDF und CSV im Dateibaum anklicken. Bei SVG und CSV zwischen „Vorschau“ und „Text“ wechseln.
 - [ ] Auf einen Pfad wie `kapitel/01_einleitung` oder ein Bild zeigen: Eine kleine Karte erscheint. Strg+Klick öffnet die Datei.
-- [ ] Claude starten: Sieht es aus wie in deinem normalen Terminal?
 
 # Testliste Meilenstein 2
 
@@ -32,4 +44,3 @@ Am besten mit einer Kopie eines echten Projekts, gern in OneDrive.
 - [ ] Trenner ziehen, Bereiche oben ein- und ausklappen, Texwell schließen und neu starten: Die Anordnung ist noch da.
 - [ ] Im Dateibaum mit der rechten Maustaste anlegen, umbenennen, löschen. Eine Datei auf einen Ordner ziehen.
 - [ ] Dieselbe Datei in einem anderen Editor ändern: Texwell zeigt die Änderung.
-- [ ] Claude testweise starten, den Slot auf etwa 50, 65 und 80 Zeichen Breite ziehen und eine längere Antwort erzeugen. Bleibt alles lesbar, auch nach dem Ziehen?

@@ -25,6 +25,8 @@ jobs:
       - run: npm run build
       - run: node tests/fenster/oberflaeche.mjs
         env: { BROWSER_PFAD: /usr/bin/google-chrome }
+      - run: node tests/fenster/claude.mjs
+        env: { BROWSER_PFAD: /usr/bin/google-chrome }
   windows:
     name: Bauen und testen
     runs-on: windows-latest
