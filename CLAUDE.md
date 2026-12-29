@@ -24,7 +24,7 @@ Version 0.7.0 ist noch nicht die endgültige: Der Nutzer bringt weitere Wünsche
 | Typen prüfen und Oberfläche bauen | `npm run build` |
 | Tests Oberfläche | `npm test` |
 | Tests Rust | `cargo test --manifest-path src-tauri/Cargo.toml` (braucht vorher `npm run build`) |
-| Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]`, ebenso `claude.mjs`, `zeichnen.mjs`, `historie.mjs`, `sprache.mjs` und `git.mjs`, auch gleichzeitig, mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
+| Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]`, ebenso `claude.mjs`, `zeichnen.mjs`, `historie.mjs`, `sprache.mjs`, `git.mjs` und `editor.mjs`, auch gleichzeitig, mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
 
 `tests/fenster/windows.mjs` prüft die installierte App. Er ersetzt die Einstellungen von Texwell und läuft deshalb nur auf GitHub.
 Bei jedem Push auf `main` und `claude/**` baut GitHub die App unter Windows, testet sie und legt den Installer unter Actions als „Texwell-Installer“ ab.
@@ -42,7 +42,7 @@ src/                      Oberfläche (React, TypeScript)
     zoom.ts               Größe der ganzen Oberfläche (Strg und Plus oder Minus)
   gemeinsam/rust.ts       einzige Verbindung zum Rust-Teil
   module/dateien/         Dateibaum
-  module/editor/          CodeMirror, suchfeld.ts (Strg+F), Gliederung, dokumente.ts (Autosave, Konflikte),
+  module/editor/          CodeMirror, struktur.ts und uebersicht.ts (Linien, Klammerfarben, Einklappen), suchfeld.ts (Strg+F), Gliederung, dokumente.ts (Autosave, Konflikte),
                           pfade.ts (Dateipfade im Text: Farbe, Vorschau, Strg+Klick),
                           vorschlaege.ts (\ref, Dateien, \cite nach Autor, Titel und Jahr)
   module/formatieren/     Strg+Alt+F: ordnen.ts (Einzüge, Umbrüche, bündige Tabellen), formatieren.ts
@@ -114,6 +114,7 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Git läuft ohne Job-Objekt, weil die Anmeldung einen Browser öffnen kann. Pfade gehen über die Standardeingabe, nie in die Befehlszeile.
 - Texwell macht nie von selbst einen Commit oder Push und löst keinen Konflikt ungefragt.
 - An LTeX+ geht immer nur eine Prüfung zugleich, und die Ausgabe `stderr` wird verworfen: Darin stehen Teile des Textes.
+- Lesehilfen im Editor nur malen (`uebersicht.ts`), nie Zeichen einfügen. So bleiben Datei und Kopiertes reiner LaTeX-Text.
 - Klassennamen in `app.css` gelten überall. Vor einem neuen Namen nachsehen, ob es ihn schon gibt.
 - Hinweise nur über `melden()`. Nichts einblenden, was die Oberfläche verschiebt.
 - Menüs und Ähnliches mit `position: fixed` gehören per `createPortal` in `document.body`. In einem Reiter werden sie versetzt und abgeschnitten.

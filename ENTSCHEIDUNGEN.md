@@ -2,6 +2,17 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Übersicht im Editor (30.12.2026)
+
+Wunsch des Nutzers: Der Code soll leichter zusammenzuhalten sein, wie in VS Code.
+
+- **Feine Linien verbinden Anfang und Ende** von Umgebungen, mehrzeiligen Klammern und Formeln. Die um den Cursor ist kräftiger, ihr `\begin` und `\end` sind hinterlegt.
+- **Klammern haben je nach Tiefe eine andere Farbe**, die äußersten sind blasser als der Text.
+- **Umbrochene Zeilen bleiben eingerückt**, Überschriften sind fett, vor `\section` und höher steht eine feine Linie.
+- **Umgebungen und Abschnitte lassen sich einklappen**, mit dem Pfeil neben der Zeilennummer.
+- **Alles ist nur gemalt.** Datei, Syntaxfarben und Kopiertes bleiben, wie sie sind. In die Zwischenablage kommt reiner Text, auch der aus eingeklappten Stellen.
+- **Eigene Lösung** statt eines Zusatzpakets: Fertige Linien richten sich nach dem Einzug, bei LaTeX zählen aber `\begin` und `\end`.
+
 ## Git-Reiter mit Graph (30.12.2026)
 
 Wünsche des Nutzers.

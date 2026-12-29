@@ -35,6 +35,14 @@
   --ast-3: var(--code-argument);
   --ast-4: var(--leise);
 
+  /* Editor: Linien zwischen Anfang und Ende, die um den Cursor kräftiger. Klammern nach Tiefe. */
+  --fuehrung: color-mix(in srgb, var(--leise) 32%, transparent);
+  --fuehrung-aktiv: color-mix(in srgb, var(--akzent) 75%, transparent);
+  --fuehrung-paar: color-mix(in srgb, var(--akzent) 16%, transparent);
+  --klammer-1: var(--akzent-zwei);
+  --klammer-2: var(--code-mathe);
+  --klammer-3: var(--akzent);
+
   /* Unterstreichungen im Editor */
   --fund-schreibung: var(--fehler);
   --fund-grammatik: var(--akzent-zwei);

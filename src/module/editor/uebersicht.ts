@@ -1,0 +1,86 @@
+// Hilfen beim Lesen: Linien zwischen Anfang und Ende, Farben für Klammern, eingerückte Umbrüche, Einklappen.
+// Alles davon ist nur gemalt. Am Text ändert sich nichts, und beim Kopieren kommt nichts davon mit.
+import { codeFolding, foldGutter, foldService } from '@codemirror/language'
+import { EditorState, StateField, type Range } from '@codemirror/state'
+import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
+import { einzug, faltbar, struktur, TAB, umgebend, type Struktur } from './struktur'
+
+const feld = StateField.define<Struktur>({
+  create: (s) => struktur(s.doc.toString()),
+  update: (alt, tr) => (tr.docChanged ? struktur(tr.newDoc.toString()) : alt),
+})
+
+/** Tiefer eingerückt wird ein Umbruch nicht, sonst bleibt in schmalen Slots kein Platz. */
+const MAX_EINZUG = 24
+const PAAR = Decoration.mark({ class: 'cm-paar' })
+const KLAMMERN = [0, 1, 2, 3].map((i) => Decoration.mark({ class: `cm-klammer-${i}` }))
+
+function malen(view: EditorView): DecorationSet {
+  const { state } = view, { doc } = state, s = state.field(feld), liste: Range<Decoration>[] = []
+  const hier = umgebend(s, doc.lineAt(state.selection.main.head).number)
+  const titel = new Map(s.titel.map((t) => [t.zeile, t.ebene]))
+  if (hier && !/^[{$\\]/.test(hier.name)) liste.push(PAAR.range(hier.auf, hier.aufEnde), PAAR.range(hier.zu, hier.zuEnde))
+  let fertig = 0
+  for (const { from, to } of view.visibleRanges) {
+    const erste = Math.max(fertig + 1, doc.lineAt(from).number), letzte = doc.lineAt(to).number
+    const nah = s.bloecke.filter((b) => b.name !== 'document' && b.zeile < letzte && b.bis > erste)
+    for (let n = erste; n <= letzte; n++) {
+      const zeile = doc.line(n), spalten = new Map<number, boolean>()
+      for (const b of nah) if (b.zeile < n && b.bis > n) spalten.set(b.spalte, spalten.get(b.spalte) || b === hier)
+      const striche = [...spalten].map(([spalte, aktiv]) => [`var(--fuehrung${aktiv ? '-aktiv' : ''})`, `calc(5px + ${spalte}ch) 0`, aktiv ? '2px 100%' : '1px 100%'])
+      const ebene = titel.get(n)
+      // Teil, Kapitel und Abschnitt beginnen mit einer feinen Linie.
+      if (ebene !== undefined && ebene <= 2 && n > 1) striche.push(['var(--fuehrung)', '0 0', '100% 1px'])
+      const tiefe = Math.min(MAX_EINZUG, zeile.length > 40 ? einzug(zeile.text) : 0)
+      const stil = [
+        tiefe && `--einzug:${tiefe}ch`,
+        // Einzeln statt als `background`, sonst verlöre die aktive Zeile ihre Farbe.
+        striche.length && `background-image:${striche.map(([farbe]) => `linear-gradient(${farbe},${farbe})`).join(',')};background-position:${striche.map((x) => x[1]).join(',')};background-size:${striche.map((x) => x[2]).join(',')};background-repeat:no-repeat`,
+      ].filter(Boolean).join(';')
+      if (stil || ebene !== undefined) liste.push(Decoration.line({ class: ebene === undefined ? '' : 'cm-titel', attributes: stil ? { style: stil } : {} }).range(zeile.from))
+    }
+    fertig = letzte
+    for (const k of s.klammern) if (k.ort >= from && k.ort < to) liste.push(KLAMMERN[k.tiefe ? 1 + ((k.tiefe - 1) % 3) : 0].range(k.ort, k.ort + 1))
+  }
+  return Decoration.set(liste, true)
+}
+
+const linien = ViewPlugin.fromClass(class {
+  decorations: DecorationSet
+  constructor(view: EditorView) { this.decorations = malen(view) }
+  update(u: ViewUpdate) { if (u.docChanged || u.viewportChanged || u.selectionSet) this.decorations = malen(u.view) }
+}, { decorations: (p) => p.decorations })
+
+const pfeil = (offen: boolean) => {
+  const p = document.createElement('span')
+  p.className = offen ? 'cm-klappe' : 'cm-klappe zu'
+  p.textContent = '›'
+  p.title = offen ? 'Einklappen' : 'Ausklappen'
+  return p
+}
+
+export const uebersicht = [
+  feld,
+  linien,
+  EditorState.tabSize.of(TAB),
+  foldService.of((state, von, bis) => faltbar(state.field(feld), state.doc, von, bis)),
+  codeFolding({ placeholderText: '…' }),
+  foldGutter({ markerDOM: pfeil }),
+  EditorState.phrases.of({ unfold: 'Ausklappen', 'folded code': 'eingeklappter Text' }),
+  EditorView.theme({
+    // Umbrochene Zeilen gehen dort weiter, wo die Zeile beginnt.
+    '.cm-line': { paddingLeft: 'calc(10px + var(--einzug, 0ch))', textIndent: 'calc(-1 * var(--einzug, 0ch))' },
+    '.cm-titel': { fontWeight: '700' },
+    '.cm-paar': { backgroundColor: 'var(--fuehrung-paar)', borderRadius: '3px' },
+    '.cm-klammer-0': { color: 'var(--leise)' },
+    '.cm-klammer-1': { color: 'var(--klammer-1)' },
+    '.cm-klammer-2': { color: 'var(--klammer-2)' },
+    '.cm-klammer-3': { color: 'var(--klammer-3)' },
+    '.cm-lineNumbers .cm-gutterElement': { padding: '0 2px 0 14px' },
+    '.cm-foldGutter .cm-gutterElement': { width: '14px', cursor: 'pointer' },
+    '.cm-klappe': { display: 'block', textAlign: 'center', transform: 'rotate(90deg)', opacity: '0', transition: 'opacity 0.15s' },
+    '.cm-klappe.zu': { transform: 'none', opacity: '1', color: 'var(--akzent)' },
+    '.cm-gutters:hover .cm-klappe': { opacity: '1' },
+    '.cm-foldPlaceholder': { margin: '0 4px', padding: '0 8px', color: 'var(--leise)', backgroundColor: 'var(--gewaehlt)', border: 'none', borderRadius: '6px' },
+  }),
+]

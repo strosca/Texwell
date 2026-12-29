@@ -8,6 +8,12 @@
 - [ ] Zweimal ein Wort ändern: Ab dem zweiten Mal ist das PDF nach etwa 5 Sekunden da.
 - [ ] Im Vorspann ein Paket oder eine Farbe ändern: Kommt es im PDF an?
 
+## Übersicht im Editor
+
+- [ ] Eine Datei mit Abbildungen und Formeln öffnen: Linien verbinden `\begin` und `\end`, die um den Cursor ist kräftiger. Sind sie zu stark oder zu blass?
+- [ ] Mit der Maus neben die Zeilennummern: Pfeile klappen Umgebungen und Abschnitte ein.
+- [ ] Etwas Eingeklapptes markieren, kopieren und in Word oder den Texteditor einfügen: Es kommt der ganze Text, ohne Farben.
+
 ## Git, ZIP und Formatieren
 
 - [ ] Oben „Git“, „Git einrichten“, eine Nachricht schreiben, „Commit“. „Auf GitHub anlegen …“ öffnet den Browser. Die Adresse eintragen, dann „Push“. **Klappt die Anmeldung bei GitHub?** Das konnte nur gegen ein lokales Repository geprüft werden.
