@@ -17,6 +17,7 @@ type Zustand = {
   ab: string[]
   mitPdf: boolean
   nachricht: string
+  /** Datei, deren Änderung rechts steht. Leer: der Graph der Commits. */
   gewaehlt: string
 }
 const LEER: Zustand = { u: null, fehler: '', laeuft: '', ab: [], mitPdf: true, nachricht: '', gewaehlt: '' }
@@ -99,7 +100,7 @@ export function commit(pdfErsetzen = false) {
       })
     }
     await rust.gitCommit(projekt, nachricht, pfade, pdf ? haupt() : null, pdfErsetzen)
-    setzen({ nachricht: '', ab: [] })
+    setzen({ nachricht: '', ab: [], gewaehlt: '' })
     melden((u.adresse ? 'Commit fertig. Mit „Push“ kommt er auf GitHub.' : 'Commit fertig.') + zusatz)
   }))
 }

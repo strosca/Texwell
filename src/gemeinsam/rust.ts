@@ -45,7 +45,8 @@ export type GitUebersicht = {
   zusammenfuehren: boolean
   person: boolean
   aenderungen: GitAenderung[]
-  commits: { titel: string; zeit: number; oben: boolean }[]
+  /** Neueste zuerst. `oben`: liegt auf GitHub, `hier`: ist schon in diesem Projekt. */
+  commits: { id: string; eltern: string[]; titel: string; zeit: number; oben: boolean; hier: boolean }[]
   /** `neu`: anders als das eingecheckte. `fremd`: Dort liegt etwas, das in keinem Commit steckt. */
   pdf: { pfad: string; neu: boolean; fremd: boolean } | null
 }

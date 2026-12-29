@@ -30,3 +30,11 @@ test('mehrere Äste teilen sich keine Spur, freie Spuren werden wieder benutzt',
 test('ein gelöschter Vorgänger stört nicht', () => {
   expect(graph(k([3, 99], [2, null]), 3)).toEqual({ spuren: [0, 1], kanten: [], breite: 2 })
 })
+
+test('beim Zusammenführen läuft der zweite Ast in einer eigenen Spur', () => {
+  // 1, danach getrennt 2 (hier) und 3 (GitHub), 4 führt beide zusammen.
+  const g = graph([{ id: 4, eltern: 2, weitere: [3] }, { id: 3, eltern: 1 }, { id: 2, eltern: 1 }, { id: 1, eltern: null }], 4)
+  expect(g.spuren).toEqual([0, 1, 0, 0])
+  expect(g.kanten).toContainEqual({ von: 0, bis: 1, spur: 0, ziel: 1, frueh: true })
+  expect(g.kanten).toContainEqual({ von: 1, bis: 3, spur: 1, ziel: 0 })
+})

@@ -40,11 +40,16 @@ pub struct Aenderung {
 
 #[derive(Serialize, Debug, PartialEq)]
 pub struct Commit {
+    id: String,
+    /// Mehrere nach dem Zusammenführen.
+    eltern: Vec<String>,
     titel: String,
     /// Millisekunden seit 1970.
     zeit: u64,
     /// Liegt schon auf GitHub.
     oben: bool,
+    /// Steckt im Projekt. Sonst liegt er nur auf GitHub und fehlt hier noch.
+    hier: bool,
 }
 
 #[derive(Serialize, Debug, Default)]
@@ -324,13 +329,29 @@ impl Git {
             aenderungen.retain(|a| a.pfad != p.pfad || a.art == "konflikt");
         }
         let oben = self.oben();
-        let offen: Option<Vec<String>> = oben.as_ref().and_then(|o| Some(self.tun(&["rev-list", "-n", "1000", &format!("{o}..HEAD")]).ok()?.text().lines().map(str::to_string).collect()));
-        let log = self.fragen(&["log", "-n", "15", "--format=%H%x1f%ct%x1f%s", "--", "."])?;
+        let liste = |bereich: String| -> Option<Vec<String>> { Some(self.tun(&["rev-list", "-n", "1000", &bereich]).ok()?.text().lines().map(str::to_string).collect()) };
+        let offen = oben.as_ref().and_then(|o| liste(format!("{o}..HEAD")));
+        let fremd = oben.as_ref().and_then(|o| liste(format!("HEAD..{o}"))).unwrap_or_default();
+        // `--parents` verbindet Commits auch dann, wenn dazwischen welche ohne Dateien des Projekts fehlen.
+        let mut args = vec!["log", "-n", "100", "--date-order", "--parents", "--format=%H%x1f%P%x1f%ct%x1f%s", "HEAD"];
+        args.extend(oben.as_deref());
+        args.push("--");
+        if !vorsatz.is_empty() {
+            args.push(".");
+        }
+        let log = self.fragen(&args)?;
         let commits: Vec<Commit> = if log.ok { log.text() } else { String::new() }
             .lines()
             .filter_map(|z| {
-                let t: Vec<&str> = z.splitn(3, '\u{1f}').collect();
-                Some(Commit { oben: offen.as_ref().is_some_and(|o| !o.iter().any(|h| h == t[0])), zeit: t.get(1)?.parse::<u64>().ok()? * 1000, titel: t.get(2)?.to_string() })
+                let t: Vec<&str> = z.splitn(4, '\u{1f}').collect();
+                Some(Commit {
+                    id: t[0].into(),
+                    eltern: t.get(1)?.split_whitespace().map(str::to_string).collect(),
+                    zeit: t.get(2)?.parse::<u64>().ok()? * 1000,
+                    titel: t.get(3)?.to_string(),
+                    oben: offen.as_ref().is_some_and(|o| !o.iter().any(|h| h == t[0])),
+                    hier: !fremd.iter().any(|h| h == t[0]),
+                })
             })
             .collect();
         // Noch nie hochgeladen: Dann fehlt oben alles.

@@ -599,13 +599,11 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .git .commit { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .git .lauf { display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 6px 4px 0; color: var(--leise); font-size: var(--text-klein); }
 .git .lauf i { flex: none; width: 11px; height: 11px; border: 1.5px solid var(--linie); border-top-color: var(--akzent); border-radius: 50%; animation: funke 0.9s linear infinite; }
-.git h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; margin: 10px 4px 4px; font-size: var(--text); }
-.git h3 small { color: var(--leise); font-size: var(--text-klein); font-weight: 400; }
-.git ul { margin: 0; padding: 0 4px; list-style: none; }
-.git li { padding: 4px 0; }
-.git li b { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.git li small { color: var(--leise); font-size: var(--text-klein); }
-.git h2.dateiname { flex: none; padding: 8px 14px; font-size: var(--text); }
+.git ul { margin: 0; padding: 0; list-style: none; }
+.git .stand:hover { background: none; }
+.git .commitkopf { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; min-height: 40px; padding: 4px 10px 4px 14px; }
+.git .commitkopf small { color: var(--leise); font-size: var(--text-klein); }
+.git .commitkopf h2 { min-width: 0; font-size: var(--text); }
 .git h2.dateiname::first-letter { text-transform: none; }
 .konflikt { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .konflikt .ganz { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }

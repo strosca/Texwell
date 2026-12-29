@@ -1,17 +1,16 @@
-// Links Push, Pull, Commit und darunter die Änderungen, rechts der Vergleich mit dem letzten Commit oder ein Konflikt.
+// Links Push, Pull, Commit und darunter die Änderungen, rechts der Graph der Commits, nach einem Klick auf eine Datei ihre Änderung.
 import { useEffect, useState } from 'react'
 import { melden } from '../../gemeinsam/meldung'
 import { rust, type GitAenderung, type GitUebersicht } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { allesSichern, useDokumente } from '../editor/dokumente'
-import { wann } from '../historie/historie'
 import { Vergleich } from '../historie/Vergleich'
 import { useProjekt } from '../projekt/projekt'
+import { Commits } from './Commits'
 import { adresseAendern, commit, einrichten, imBrowser, laden, pull, push, useGit, verbinden, zuruecknehmen } from './git'
 import { Konflikt } from './Konflikt'
 
 const ART = { neu: 'neu', geaendert: 'geändert', weg: 'gelöscht', konflikt: 'Konflikt' }
-const commits = (n: number) => `${n} ${n === 1 ? 'Commit' : 'Commits'}`
 
 function Verbinden() {
   const [adresse, setAdresse] = useState('')
@@ -57,7 +56,7 @@ function Auswahl({ u, aktiv }: { u: GitUebersicht; aktiv?: GitAenderung }) {
       {u.aenderungen.map((a) => (
         <div key={a.pfad} className="posten">
           {!u.zusammenfuehren && <input type="checkbox" aria-label={`${a.pfad} mitnehmen`} checked={!ab.includes(a.pfad)} onChange={() => setAb(ab.includes(a.pfad) ? ab.filter((p) => p !== a.pfad) : [...ab, a.pfad])} />}
-          <button className={`zeile ${a === aktiv ? 'aktiv' : ''}`} title={a.pfad} onClick={() => useGit.setState({ gewaehlt: a.pfad })}><span>{a.pfad}</span><small className={a.art}>{ART[a.art]}</small></button>
+          <button className={`zeile ${a === aktiv ? 'aktiv' : ''}`} title={a.pfad} aria-pressed={a === aktiv} onClick={() => useGit.setState({ gewaehlt: a === aktiv ? '' : a.pfad })}><span>{a.pfad}</span><small className={a.art}>{ART[a.art]}</small></button>
         </div>
       ))}
       {u.pdf && (u.pdf.neu || u.aenderungen.length > 0) && (
@@ -94,7 +93,7 @@ export function GitReiter() {
       {fehler && <p className="schlecht" role="alert">{fehler}</p>}
     </div>
   )
-  const datei = u.aenderungen.find((a) => a.pfad === gewaehlt) ?? u.aenderungen[0]
+  const datei = u.aenderungen.find((a) => a.pfad === gewaehlt) ?? u.aenderungen.find((a) => a.art === 'konflikt')
   const offen = u.aenderungen.filter((a) => a.art === 'konflikt').length
   const etwas = u.zusammenfuehren || u.aenderungen.some((a) => !ab.includes(a.pfad)) || (mitPdf && !!u.pdf?.neu)
   const kannCommit = !laeuft && !offen && etwas && !!nachricht.trim()
@@ -118,18 +117,16 @@ export function GitReiter() {
           </form>
           <div className="lauf" role="status">{laeuft && <><i />{laeuft} …</>}</div>
           <Auswahl u={u} aktiv={datei} />
-          {u.commits.length > 0 && (
-            <>
-              <h3>Letzte Commits{u.voraus > 0 && u.adresse && <small>{commits(u.voraus)} noch nicht auf GitHub</small>}</h3>
-              <ul>
-                {u.commits.map((c, i) => <li key={i}><b title={c.titel}>{c.titel}</b><small>{wann(c.zeit)}{u.adresse && (c.oben ? ', auf GitHub' : ', nur hier')}</small></li>)}
-              </ul>
-            </>
-          )}
         </div>
       </div>
       <div className="einzelheiten">
-        {datei && <h2 className="dateiname">{datei.pfad}</h2>}
+        {!datei && <Commits u={u} />}
+        {datei && (
+          <div className="commitkopf">
+            <h2 className="dateiname">{datei.pfad}</h2>
+            {datei.art !== 'konflikt' && <button className="knopf" onClick={() => useGit.setState({ gewaehlt: '' })}>Zurück zu den Commits</button>}
+          </div>
+        )}
         {datei && (datei.art === 'konflikt' ? <Konflikt key={datei.pfad} pfad={datei.pfad} /> : <Geaendert key={datei.pfad} a={datei} frisch={gespeichert ?? u} />)}
       </div>
     </section>

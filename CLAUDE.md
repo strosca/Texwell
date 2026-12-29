@@ -46,12 +46,12 @@ src/                      Oberfläche (React, TypeScript)
                           pfade.ts (Dateipfade im Text: Farbe, Vorschau, Strg+Klick),
                           vorschlaege.ts (\ref, Dateien, \cite nach Autor, Titel und Jahr)
   module/formatieren/     Strg+Alt+F: ordnen.ts (Einzüge, Umbrüche, bündige Tabellen), formatieren.ts
-  module/git/             git.ts (Commit, Push, Pull), GitReiter, Konflikt, stellen.ts (Konfliktzeichen zerlegen)
+  module/git/             git.ts (Commit, Push, Pull), GitReiter, Commits.tsx (Graph), Konflikt, stellen.ts (Konfliktzeichen zerlegen)
   module/projekt/         Projekt öffnen, index.ts (Hauptdatei, Labels, Quellen), texte.ts
   module/kompilieren/     wann kompiliert wird, pausen.ts (Schreibpause, Halbfertiges), log.ts (Fehler auf Deutsch), Fehlerliste
   module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern
   module/suche/           Suche im Projekt, Feld über dem Dateibaum; ersetzen.ts (im ganzen Projekt)
-  module/historie/        historie.ts (wann ein Stand entsteht, Zurückgehen), graph.ts (Äste), Zeitleiste, Vergleich
+  module/historie/        historie.ts (wann ein Stand entsteht, Zurückgehen), graph.ts und Aeste.tsx (Äste, auch für Git), Vergleich
   module/sprache/         Rechtschreibung und Grammatik: sprache.ts (wann geprüft wird, lebt außerhalb von React),
                           ltex.ts (Gespräch mit LTeX+), text.ts (Sprache erkennen, falsche Funde verwerfen),
                           fachwoerter.ts (Namen und Fachwörter, die LTeX+ nicht kennt),

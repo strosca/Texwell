@@ -5,15 +5,14 @@ import { rust, type Aenderung, type Stand, type Uebersicht } from '../../gemeins
 import { Symbol } from '../../gemeinsam/Symbol'
 import { allesSichern, useDokumente } from '../editor/dokumente'
 import { useProjekt } from '../projekt/projekt'
+import { Aeste, platz, ZEILE } from './Aeste'
 import { graph } from './graph'
 import { benennen, dateiZurueck, heisst, laden, standSichern, useHistorie, wann, zurueck, zuschauen } from './historie'
 import { Vergleich, type Fassung } from './Vergleich'
 
-const ZEILE = 48, SPUR = 16, RAND = 14
 /** Steht für das, was gerade im Ordner liegt und noch in keinem Stand ist. */
 const JETZT = -1
 const ART = { neu: 'neu', geaendert: 'geändert', weg: 'gelöscht' }
-const farbe = (spur: number) => `var(--ast-${spur % 5})`
 const dateien = (n: number) => `${n} ${n === 1 ? 'Datei' : 'Dateien'}`
 
 const kurz = (liste: Aenderung[]) => {
@@ -26,20 +25,11 @@ function Zeitleiste({ u, gewaehlt, waehlen }: { u: Uebersicht; gewaehlt: number;
     ...(u.jetzt.length ? [{ id: JETZT, eltern: u.kopf }] : []),
     ...u.staende.map((s) => ({ id: s.id, eltern: s.eltern, stand: s })),
   ]
-  const { spuren, kanten, breite } = graph(zeilen, u.jetzt.length ? JETZT : u.kopf)
-  const x = (spur: number) => RAND + spur * SPUR, y = (zeile: number) => zeile * ZEILE + ZEILE / 2
-  const links = x(breite - 1) + RAND
+  const g = graph(zeilen, u.jetzt.length ? JETZT : u.kopf)
+  const links = platz(g)
   return (
     <div className="zeitleiste" role="listbox" aria-label="Stände">
-      <svg width={links} height={zeilen.length * ZEILE} aria-hidden="true">
-        {kanten.map((k) => (
-          <path key={`${k.von}-${k.bis}`} style={{ stroke: farbe(k.spur) }} className={zeilen[k.von].id === JETZT ? 'offen' : ''}
-            d={k.spur === k.ziel ? `M${x(k.spur)} ${y(k.von)}V${y(k.bis)}` : `M${x(k.spur)} ${y(k.von)}V${y(k.bis) - ZEILE * 0.75}C${x(k.spur)} ${y(k.bis) - ZEILE * 0.25} ${x(k.ziel)} ${y(k.bis) - ZEILE * 0.5} ${x(k.ziel)} ${y(k.bis)}`} />
-        ))}
-        {zeilen.map((z, i) => (
-          <circle key={z.id} cx={x(spuren[i])} cy={y(i)} r={z.id === u.kopf && !u.jetzt.length ? 6 : 4.5} style={{ stroke: farbe(spuren[i]), fill: z.id === JETZT ? 'var(--flaeche)' : farbe(spuren[i]) }} />
-        ))}
-      </svg>
+      <Aeste g={g} jetzt={u.jetzt.length ? 0 : -1} kopf={u.jetzt.length ? -1 : zeilen.findIndex((z) => z.id === u.kopf)} />
       {zeilen.map(({ id, stand: s }) => (
         <button key={id} role="option" aria-selected={id === gewaehlt} className="stand" style={{ paddingLeft: links, height: ZEILE }} onClick={() => waehlen(id)}>
           {s

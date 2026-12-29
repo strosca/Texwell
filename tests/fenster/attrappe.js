@@ -186,7 +186,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     git_lesen: () => ({
       git: G.da, repository: G.repository, groesser: null, zweig: 'main', adresse: G.adresse, voraus: G.commits.length - G.oben, zusammenfuehren: !!G.konflikte, person: G.person,
       aenderungen: G.repository ? [...(G.konflikte ?? []).map((pfad) => ({ pfad, art: 'konflikt' })), ...anders(G.basis, f).filter((a) => a.pfad !== 'main.pdf' && !G.konflikte?.includes(a.pfad))] : [],
-      commits: G.commits.map((c, i) => ({ ...c, oben: i < G.oben })).reverse(),
+      commits: G.commits.map((c, i) => ({ id: 'c' + i, eltern: i ? ['c' + (i - 1)] : [], hier: true, ...c, oben: i < G.oben })).reverse(),
       pdf: bild.length ? { pfad: 'main.pdf', neu: G.pdf !== bild, fremd: 'main.pdf' in f && !('main.pdf' in G.basis) } : null,
     }),
     git_einrichten: () => { G.repository = true; f['.gitignore'] ??= '.texwell/\n' },
@@ -206,6 +206,9 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
       G.neuesOben = null
       if (neu.konflikt) { G.vorher = { ...f }; G.konflikte = Object.keys(neu.konflikt); for (const [p, [m, a]] of Object.entries(neu.konflikt)) f[p] = konfliktText(m, a); return 'konflikt' }
       Object.assign(f, neu); Object.assign(G.basis, neu)
+      // Dort und hier ging es vom vorletzten Commit aus getrennt weiter.
+      const n = G.commits.length
+      G.commits.push({ id: 'laptop', titel: 'Vom Laptop', zeit: Date.now(), eltern: ['c' + (n - 2)] }, { titel: 'Zusammengeführt', zeit: Date.now(), eltern: ['c' + (n - 1), 'laptop'] })
       return 'neu'
     },
     git_zuruecknehmen: () => { G.konflikte = null; for (const p of Object.keys(f)) delete f[p]; Object.assign(f, G.vorher) },

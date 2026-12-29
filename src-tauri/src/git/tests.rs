@@ -140,8 +140,15 @@ fn hin_und_her_ueber_github() {
     assert!(e.contains("Größe.tex") && e.contains("Commit"), "{e}");
     assert_eq!(inhalt(a, "Größe.tex"), "nur hier\n");
     a.tun(&["checkout", "--quiet", "--", "Größe.tex"]).unwrap();
+    // Der fehlgeschlagene Pull hat den fremden Commit schon geladen.
+    let u = a.lesen(None).unwrap();
+    let c = |titel: &str| u.commits.iter().find(|c| c.titel == titel).unwrap();
+    assert_eq!((c("B").hier, c("B").oben, c("A2").hier, c("A2").oben), (false, true, true, false));
+    assert_eq!((&c("B").eltern, &c("A2").eltern), (&vec![c("A").id.clone()], &vec![c("A").id.clone()]));
     assert_eq!(a.pull().unwrap(), "neu");
     a.push().unwrap();
+    let u = a.lesen(None).unwrap();
+    assert!(u.commits.len() == 4 && u.commits[0].eltern.len() == 2 && u.commits.iter().all(|c| c.hier && c.oben));
     assert_eq!(inhalt(a, "Größe.tex"), "G2\n");
 }
 
@@ -204,6 +211,13 @@ fn projekt_in_einem_groesseren_repository() {
     assert!(arten(&teil).is_empty());
     assert_eq!(teil.fassung("main.tex", "basis").unwrap().unwrap(), b"M\n");
     assert!(arten(g).iter().any(|a| a.0 == "daneben.txt"));
+    // Commits ohne Dateien des Projekts fehlen, die Kette bleibt trotzdem ganz.
+    g.commit("Daneben", pfade(&["daneben.txt"]), None, false).unwrap();
+    schreiben(&teil, "main.tex", "M2\n");
+    teil.commit("Zweiter", pfade(&["main.tex"]), None, false).unwrap();
+    let u = teil.lesen(None).unwrap();
+    assert_eq!(u.commits.iter().map(|c| c.titel.as_str()).collect::<Vec<_>>(), ["Zweiter", "Nur das Projekt"]);
+    assert_eq!(u.commits[0].eltern, [u.commits[1].id.clone()]);
     // Ein weiteres Repository darin legt Texwell nicht an.
     teil.einrichten(None).unwrap();
     assert!(!teil.projekt.join(".git").exists());

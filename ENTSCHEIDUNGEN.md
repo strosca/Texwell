@@ -2,6 +2,14 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Git-Reiter mit Graph (30.12.2026)
+
+Wünsche des Nutzers.
+
+- **Der Commit steht oben**, über der Dateiliste. Bei vielen Dateien war er vorher nicht zu sehen.
+- **Rechts steht der Graph der Commits**, die Änderung einer Datei erst nach einem Klick auf sie. Vorher stand dort ungefragt die erste Datei, meist die `.gitignore`. Nur Konflikte öffnen sich weiter von selbst.
+- **Der Graph zeigt den jetzigen Zweig und sein Gegenstück auf GitHub**, höchstens 100 Commits. Gezeichnet wird er wie in der Historie. Was auf GitHub neu ist, erscheint erst nach einem Pull, Texwell fragt dort nicht von selbst nach.
+
 ## Kompilieren: Zeitpunkt und Tempo (29.12.2026)
 
 Wunsch des Nutzers: nicht sofort loslaufen, und ein geändertes Wort soll schneller im PDF sein.

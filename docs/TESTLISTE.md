@@ -11,6 +11,7 @@
 ## Git, ZIP und Formatieren
 
 - [ ] Oben „Git“, „Git einrichten“, eine Nachricht schreiben, „Commit“. „Auf GitHub anlegen …“ öffnet den Browser. Die Adresse eintragen, dann „Push“. **Klappt die Anmeldung bei GitHub?** Das konnte nur gegen ein lokales Repository geprüft werden.
+- [ ] Im Git-Reiter steht rechts der Graph der Commits. Ein Klick auf eine Datei zeigt ihre Änderung, ein zweiter Klick wieder den Graphen.
 - [ ] Auf GitHub eine Datei ändern, in Texwell „Pull“: Die Änderung ist da.
 - [ ] Dieselbe Zeile auf GitHub und in Texwell ändern, Commit, dann „Pull“: Texwell zeigt beide Fassungen zur Wahl.
 - [ ] Startseite, „ZIP-Datei öffnen …“ mit einem Export aus Overleaf. Danach im Menü am Projektnamen „Als ZIP exportieren …“.
