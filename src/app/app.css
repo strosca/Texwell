@@ -596,7 +596,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .git .posten.pdf { height: var(--hoehe-zeile); padding-right: 8px; }
 .git .posten.pdf span { padding-left: 6px; }
 .git .rollend .nichts { padding: 8px 4px; }
-.git .commit { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.git .commit { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .git .lauf { display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 6px 4px 0; color: var(--leise); font-size: var(--text-klein); }
 .git .lauf i { flex: none; width: 11px; height: 11px; border: 1.5px solid var(--linie); border-top-color: var(--akzent); border-radius: 50%; animation: funke 0.9s linear infinite; }
 .git h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; margin: 10px 4px 4px; font-size: var(--text); }

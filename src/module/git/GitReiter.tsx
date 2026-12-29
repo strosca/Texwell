@@ -1,4 +1,4 @@
-// Links Änderungen, Commit, Push und Pull, rechts der Vergleich mit dem letzten Commit oder ein Konflikt.
+// Links Push, Pull, Commit und darunter die Änderungen, rechts der Vergleich mit dem letzten Commit oder ein Konflikt.
 import { useEffect, useState } from 'react'
 import { melden } from '../../gemeinsam/meldung'
 import { rust, type GitAenderung, type GitUebersicht } from '../../gemeinsam/rust'
@@ -111,13 +111,13 @@ export function GitReiter() {
               <button className="knopf" disabled={!!laeuft} onClick={zuruecknehmen}>Pull zurücknehmen</button>
             </div>
           )}
-          <Auswahl u={u} aktiv={datei} />
           <form className="commit" onSubmit={(e) => { e.preventDefault(); commit() }}>
             <textarea rows={2} aria-label="Nachricht zum Commit" placeholder="Was hast du geändert?" value={nachricht} onChange={(e) => useGit.setState({ nachricht: e.target.value })}
               onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); if (kannCommit) commit() } }} />
             <button className="knopf haupt" disabled={!kannCommit} title="Hält die ausgewählten Änderungen fest (Strg+Eingabe)">Commit</button>
           </form>
           <div className="lauf" role="status">{laeuft && <><i />{laeuft} …</>}</div>
+          <Auswahl u={u} aktiv={datei} />
           {u.commits.length > 0 && (
             <>
               <h3>Letzte Commits{u.voraus > 0 && u.adresse && <small>{commits(u.voraus)} noch nicht auf GitHub</small>}</h3>
