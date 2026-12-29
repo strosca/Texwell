@@ -9,10 +9,10 @@ import { rust } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { dokument, useDokumente } from '../editor/dokumente'
 import { springen } from '../editor/springen'
-import { Probleme } from '../kompilieren/Probleme'
 import { einrichten, useKompilieren } from '../kompilieren/kompilieren'
 import { useProjekt } from '../projekt/projekt'
-import { Ansicht } from './ansicht'
+import { Ansicht, KEIN_FUND } from './ansicht'
+import { PdfSuche, suchtaste } from './PdfSuche'
 
 let ansicht: Ansicht | null = null
 const useStand = create(() => ({ seite: 0, seiten: 0, prozent: 100 }))
@@ -68,10 +68,12 @@ export function PdfReiter() {
   const halter = useRef<HTMLDivElement>(null)
   const { pdfNr, haupt, laeuft } = useKompilieren()
   const { seite, seiten, prozent } = useStand()
+  const [suche, setSuche] = useState(false)
+  const [fund, setFund] = useState(KEIN_FUND)
   const [eingabe, setEingabe] = useState<string | null>(null)
 
   useEffect(() => {
-    ansicht = new Ansicht(halter.current!, { stand: (s) => useStand.setState(s), doppelklick: (...a) => void klickImPdf(...a).catch(melden) })
+    ansicht = new Ansicht(halter.current!, { stand: (s) => useStand.setState(s), doppelklick: (...a) => void klickImPdf(...a).catch(melden), fund: setFund })
     return () => {
       ansicht?.schliessen()
       ansicht = null
@@ -91,12 +93,13 @@ export function PdfReiter() {
     setEingabe(null)
   }
   return (
-    <div className="pdf-reiter">
+    <div className="pdf-reiter" onKeyDown={suchtaste(() => setSuche(true))}>
       {seiten > 0 && (
         <div className="leiste">
           <input aria-label="Seite" value={eingabe ?? seite} onChange={(e) => setEingabe(e.target.value)} onBlur={blaettern} onKeyDown={(e) => e.key === 'Enter' && blaettern()} />
           <span>von {seiten}</span>
           <span className="fuellung" />
+          <button className="knopf" aria-expanded={suche} title="Im PDF suchen (Strg+F)" aria-label="Im PDF suchen" onClick={() => setSuche(!suche)}><Symbol name="lupe" /></button>
           <button className="knopf" title="Zeile mit dem Cursor im PDF zeigen (Alt+Eingabe oder Doppelklick im Text). Ein Doppelklick im PDF springt zurück." aria-label="Cursor im PDF zeigen" onClick={() => void cursorImPdf().catch(melden)}><Symbol name="ziel" /></button>
           <button className="knopf" disabled={laeuft} title={laeuft ? 'Das PDF entsteht gerade neu' : 'PDF herunterladen'} aria-label="PDF herunterladen" onClick={() => void herunterladen().catch(melden)}><Symbol name="laden" /></button>
           <button className="knopf" title="Kleiner (Strg und Mausrad)" aria-label="Kleiner" onClick={() => ansicht?.zoomen(1 / 1.15)}><Symbol name="minus" groesse={13} /></button>
@@ -105,11 +108,11 @@ export function PdfReiter() {
           <button className="knopf" title="An die Breite anpassen" aria-label="An die Breite anpassen" onClick={() => ansicht?.breite()}><Symbol name="breite" /></button>
         </div>
       )}
+      {suche && seiten > 0 && <PdfSuche ansicht={() => ansicht} fund={fund} schliessen={() => setSuche(false)} />}
       <div className="blatt">
         <div className="halter" ref={halter} />
         {!seiten && <Leer />}
       </div>
-      <Probleme />
     </div>
   )
 }

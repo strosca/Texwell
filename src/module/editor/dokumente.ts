@@ -1,5 +1,6 @@
 // Geöffnete Dateien: laden, automatisch speichern, Änderungen von außen abgleichen.
 // Ein Dokument lebt unabhängig von React, damit beim Verschieben von Reitern nichts verloren geht.
+import { isolateHistory, redo, undo } from '@codemirror/commands'
 import { Transaction, type ChangeSpec } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { create } from 'zustand'
@@ -18,6 +19,9 @@ export const useDokumente = create<{ offen: Record<string, Schnappschuss>; aktiv
   aktiv: '',
   gespeichertUm: null,
 }))
+
+/** Wo der Cursor im zuletzt benutzten Editor steht. */
+export const useCursor = create(() => ({ pfad: '', zeile: 0, spalte: 0, markiert: 0 }))
 
 /** Tastenkürzel des Editors, die andere Module ausführen. Belegt in App.tsx. */
 export const tasten = { kompilieren: () => {}, imPdf: (_leise?: boolean) => {} }
@@ -47,6 +51,8 @@ export class Dokument {
   private uhr: ReturnType<typeof setTimeout> | undefined
   private laeuft: Promise<void> | null = null
   private zu = false
+  /** Andere Ansichten derselben Datei, etwa die Zeichenfläche. */
+  readonly beobachter = new Set<() => void>()
 
   private constructor(readonly projekt: string, public pfad: string, text: string, private stand: string, private format: Format) {
     this.view = new EditorView({
@@ -55,6 +61,8 @@ export class Dokument {
         speichern: () => void this.sichern(),
         kompilieren: () => tasten.kompilieren(),
         imPdf: (leise) => tasten.imPdf(leise),
+        cursor: (zeile, spalte, markiert) => useCursor.setState({ pfad: this.pfad, zeile, spalte, markiert }),
+        text: () => this.beobachter.forEach((b) => b()),
       }),
     })
   }
@@ -76,6 +84,14 @@ export class Dokument {
   get text() {
     return this.view.state.doc.toString()
   }
+
+  /** Ersetzt den Text von einer anderen Ansicht aus, als ein eigener Schritt für „Rückgängig“. */
+  ersetzen(text: string) {
+    const changes = unterschied(this.text, text)
+    if (changes) this.view.dispatch({ changes, annotations: isolateHistory.of('full') })
+  }
+  rueckgaengig = () => undo(this.view)
+  wiederholen = () => redo(this.view)
 
   private zeigen(zustand = this.zustand, fehler = '') {
     this.zustand = zustand

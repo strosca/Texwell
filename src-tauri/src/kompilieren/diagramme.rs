@@ -8,7 +8,8 @@
 
 use super::{
     Orte,
-    prozess::{Abbruch, Ende, ausfuehren},
+    fortschritt::Balken,
+    prozess::{Abbruch, Ende, ausfuehren, ausfuehren_mit},
     texlive::Tex,
 };
 use crate::dateien::{Eintrag, Ergebnis, atomar, baum, fehler, lesen};
@@ -352,7 +353,7 @@ impl Gedaechtnis<'_> {
     }
 
     /// Schreibt die Liste der gemerkten Diagramme und nimmt vorher neue auf, wenn es sich lohnt.
-    pub fn vorbereiten(&self, abbruch: &Abbruch, hoechstens: Duration, melden: &dyn Fn(String)) -> Ergebnis<Vorbereitet> {
+    pub fn vorbereiten(&self, abbruch: &Abbruch, hoechstens: Duration, melden: &dyn Fn(String), balken: &Balken) -> Ergebnis<Vorbereitet> {
         let diagramme = self.finden()?;
         if diagramme.is_empty() {
             return Ok(Vorbereitet::Ohne);
@@ -366,7 +367,7 @@ impl Gedaechtnis<'_> {
                 abbruch.schonen(true);
                 melden(format!("Zeichnet {} Diagramme, danach geht es schneller", neu.len()));
             }
-            let fertig = self.aufnehmen(&mut v, &diagramme, &neu, abbruch, hoechstens);
+            let fertig = balken.zusaetzlich(neu.len(), || self.aufnehmen(&mut v, &diagramme, &neu, abbruch, hoechstens, balken));
             abbruch.schonen(false);
             if let Some(ende) = fertig? {
                 return Ok(Vorbereitet::Gescheitert(ende));
@@ -415,7 +416,7 @@ impl Gedaechtnis<'_> {
     }
 
     /// Ein Lauf, der jedes neue Diagramm zusätzlich als eigene Seite ausgibt. `Some`: TeX brach ab.
-    fn aufnehmen(&self, v: &mut Verzeichnis, alle: &[Diagramm], neu: &[Diagramm], abbruch: &Abbruch, hoechstens: Duration) -> Ergebnis<Option<Ende>> {
+    fn aufnehmen(&self, v: &mut Verzeichnis, alle: &[Diagramm], neu: &[Diagramm], abbruch: &Abbruch, hoechstens: Duration, balken: &Balken) -> Ergebnis<Option<Ende>> {
         let io = |e| fehler("Die Diagramme ließen sich nicht vorbereiten", e);
         let ordner = self.ordner();
         fs::create_dir_all(&ordner).map_err(io)?;
@@ -439,7 +440,7 @@ impl Gedaechtnis<'_> {
         super::umgebung(&mut befehl, self.orte);
         befehl.args(["-no-shell-escape", "-interaction=nonstopmode", "-file-line-error", "-output-directory=.texwell"]);
         befehl.arg(format!("-jobname={}", self.orte.stamm)).arg(format!("{}\\input{{{}}}", self.anweisung("aufnahme.tex"), self.orte.name));
-        let mut ende = ausfuehren(&mut befehl, Some(abbruch), hoechstens, |_| {}).map_err(|e| fehler("LaTeX ließ sich nicht starten", e))?;
+        let mut ende = ausfuehren_mit(&mut befehl, Some(abbruch), hoechstens, |_| {}, |s| balken.lesen(s)).map_err(|e| fehler("LaTeX ließ sich nicht starten", e))?;
         let log = super::text(&self.orte.hilfs("log"));
         if !pdf.is_file() || !log.contains("Output written on") {
             ende.ok = false;

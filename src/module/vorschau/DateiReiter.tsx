@@ -4,24 +4,17 @@ import { useEffect, useRef, useState } from 'react'
 import { melden } from '../../gemeinsam/meldung'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { EditorReiter } from '../editor/EditorReiter'
-import { Ansicht } from '../pdf/ansicht'
+import { Ansicht, KEIN_FUND } from '../pdf/ansicht'
+import { PdfSuche, suchtaste } from '../pdf/PdfSuche'
 import { useProjekt } from '../projekt/projekt'
+import { ZeichenReiter } from '../zeichnen/ZeichenReiter'
+import { pdfBearbeiten, useAnsicht, zeigenAls, type Ansichtsart } from '../zeichnen/zeichnen'
 import { auchText, bildAdresse, inhalt, vorschauArt } from './art'
 import { csvLesen } from './csv'
+import { Zoom } from './Zoom'
 
 const ZEILEN = 2000
 const projektPfad = () => useProjekt.getState().projekt!.pfad
-
-function Zoom({ prozent, zoomen, breite }: { prozent: number; zoomen: (f: number) => void; breite: () => void }) {
-  return (
-    <>
-      <button className="knopf" title="Kleiner (Strg und Mausrad)" aria-label="Kleiner" onClick={() => zoomen(1 / 1.15)}><Symbol name="minus" groesse={13} /></button>
-      <span className="zahl">{prozent} %</span>
-      <button className="knopf" title="Größer (Strg und Mausrad)" aria-label="Größer" onClick={() => zoomen(1.15)}><Symbol name="neu" groesse={13} /></button>
-      <button className="knopf" title="Einpassen" aria-label="Einpassen" onClick={breite}><Symbol name="breite" /></button>
-    </>
-  )
-}
 
 function Bild({ pfad, umschalter }: { pfad: string; umschalter: React.ReactNode }) {
   const baum = useProjekt((s) => s.baum) // wird bei jeder Änderung im Projekt neu geladen
@@ -82,9 +75,13 @@ function Pdf({ pfad }: { pfad: string }) {
   const ansicht = useRef<Ansicht | null>(null)
   const [stand, setStand] = useState({ seite: 0, seiten: 0, prozent: 100 })
   const [fehler, setFehler] = useState('')
+  const [suche, setSuche] = useState(false)
+  const [fund, setFund] = useState(KEIN_FUND)
+  const [wandelt, setWandelt] = useState(false)
+  const bearbeiten = () => { setWandelt(true); void pdfBearbeiten(pfad, stand.seite, stand.seiten).catch(melden).finally(() => setWandelt(false)) }
   const zuletzt = useRef<Uint8Array | null>(null)
   useEffect(() => {
-    ansicht.current = new Ansicht(halter.current!, { stand: setStand, doppelklick: () => {} })
+    ansicht.current = new Ansicht(halter.current!, { stand: setStand, doppelklick: () => {}, fund: setFund })
     return () => { ansicht.current?.schliessen(); zuletzt.current = null }
   }, [])
   useEffect(() => {
@@ -100,12 +97,15 @@ function Pdf({ pfad }: { pfad: string }) {
     return () => { weg = true }
   }, [pfad, baum])
   return (
-    <div className="vorschau">
+    <div className="vorschau" onKeyDown={suchtaste(() => setSuche(true))}>
       <div className="leiste">
+        {stand.seiten > 0 && <button className="knopf bearbeiten" disabled={wandelt} title="Zerlegt diese Seite in Formen und öffnet sie zum Zeichnen. Das PDF bleibt, wie es ist." onClick={bearbeiten}><Symbol name="stift" />{wandelt ? 'Wird zerlegt …' : stand.seiten > 1 ? `Seite ${stand.seite} bearbeiten` : 'Bearbeiten'}</button>}
         {stand.seiten > 0 && <span>Seite {stand.seite} von {stand.seiten}</span>}
         <span className="fuellung" />
+        <button className="knopf" aria-expanded={suche} title="Im PDF suchen (Strg+F)" aria-label="Im PDF suchen" onClick={() => setSuche(!suche)}><Symbol name="lupe" /></button>
         <Zoom prozent={stand.prozent} zoomen={(f) => ansicht.current?.zoomen(f)} breite={() => ansicht.current?.breite()} />
       </div>
+      {suche && stand.seiten > 0 && <PdfSuche ansicht={() => ansicht.current} fund={fund} schliessen={() => setSuche(false)} />}
       <div className="flaeche pdf"><div className="halter" ref={halter} />{fehler && <p className="schlecht" role="alert">{fehler}</p>}</div>
     </div>
   )
@@ -142,18 +142,21 @@ function Tabelle({ pfad, umschalter }: { pfad: string; umschalter: React.ReactNo
   )
 }
 
+const NAMEN: Record<Ansichtsart, string> = { vorschau: 'Vorschau', zeichnen: 'Zeichnen', text: 'Text' }
+
 export function DateiReiter(props: IDockviewPanelProps<{ pfad: string }>) {
   const { pfad } = props.params
-  const [alsText, setAlsText] = useState(false)
+  const ansicht = useAnsicht((s) => s[pfad]) ?? 'vorschau'
   const art = vorschauArt(pfad)
+  const arten: Ansichtsart[] = /\.svg$/i.test(pfad) ? ['vorschau', 'zeichnen', 'text'] : ['vorschau', 'text']
   const umschalter = auchText(pfad) && (
     <span className="umschalter" role="group" aria-label="Ansicht">
-      <button className="knopf" aria-pressed={!alsText} onClick={() => setAlsText(false)}>Vorschau</button>
-      <button className="knopf" aria-pressed={alsText} onClick={() => setAlsText(true)}>Text</button>
+      {arten.map((a) => <button key={a} className="knopf" aria-pressed={ansicht === a} onClick={() => zeigenAls(pfad, a)}>{NAMEN[a]}</button>)}
     </span>
   )
   if (art === 'pdf') return <Pdf pfad={pfad} />
-  if (art && !alsText) return art === 'bild' ? <Bild pfad={pfad} umschalter={umschalter} /> : <Tabelle pfad={pfad} umschalter={umschalter} />
   if (!art) return <EditorReiter {...props} />
+  if (ansicht === 'zeichnen' && arten.includes('zeichnen')) return <ZeichenReiter key={pfad} {...props} umschalter={umschalter} />
+  if (ansicht !== 'text') return art === 'bild' ? <Bild pfad={pfad} umschalter={umschalter} /> : <Tabelle pfad={pfad} umschalter={umschalter} />
   return <div className="vorschau"><div className="leiste">{umschalter}</div><div className="flaeche text"><EditorReiter {...props} /></div></div>
 }

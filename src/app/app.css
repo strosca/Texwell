@@ -18,11 +18,35 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .knopf.haupt:hover:not(:disabled) { background: var(--akzent); filter: brightness(1.12); }
 .knopf.zweit { background: var(--gewaehlt); padding: 0 14px; border-radius: calc(var(--hoehe-knopf) / 2); }
 
-.kopf { flex: none; height: var(--hoehe-kopf); display: flex; align-items: center; gap: 4px; padding: 0 12px 0 16px; }
+.kopf { flex: none; height: var(--hoehe-kopf); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 12px 0 16px; }
+.kopf .links, .kopf .mitte, .kopf .rechts { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.kopf .rechts { justify-content: flex-end; }
+.kopf .auto { color: var(--leise); }
+.kopf .auto i { position: relative; width: 26px; height: 15px; border-radius: 8px; background: var(--linie); transition: background 0.15s; }
+.kopf .auto i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--flaeche); transition: transform 0.15s; }
+.kopf .auto[aria-checked='true'] i { background: var(--akzent); }
+.kopf .auto[aria-checked='true'] i::after { transform: translateX(11px); }
+.mit-menue { position: relative; }
+.mit-menue .menue { position: absolute; top: calc(100% + 6px); right: 0; width: 320px; max-height: 60vh; overflow: auto; }
+.zeichnen-knopf[aria-expanded='true'] { background: var(--gewaehlt); }
+
+/* Statusleiste */
+.status { flex: none; display: flex; align-items: center; gap: 2px; height: var(--hoehe-status); margin-top: -8px; padding: 0 10px 2px; color: var(--leise); font-size: var(--text-winzig); white-space: nowrap; overflow: hidden; }
+.status .teil { display: inline-flex; align-items: center; gap: 8px; height: 20px; padding: 0 8px; border-radius: 6px; font-variant-numeric: tabular-nums; min-width: 0; }
+.status button.teil:hover { background: var(--gewaehlt); color: var(--tinte); }
+.status .schlecht { color: var(--fehler); font-weight: 600; }
+.status .teil > span[role='status'] { overflow: hidden; text-overflow: ellipsis; }
+.status b { color: var(--tinte); font-weight: 600; }
+.status .ampel { width: 7px; height: 7px; border-radius: 50%; background: var(--akzent); }
+.status .ampel.gelb { background: var(--akzent-zwei); }
+.status .ampel.rot { background: var(--fehler); border-radius: 0; }
+.status .balken { flex: none; position: relative; width: 150px; height: 5px; border-radius: 3px; background: var(--linie); overflow: hidden; }
+.status .balken i { display: block; height: 100%; border-radius: 3px; background: var(--akzent); transition: width 0.25s ease-out; }
+.status .balken.unbekannt i { width: 35%; animation: balken 1.3s ease-in-out infinite alternate; }
+@keyframes balken { from { transform: translateX(-20%); } to { transform: translateX(206%); } }
+.auf-klappe { transform: rotate(180deg); }
 .kopf h1 { margin: 0; font-size: var(--text-gross); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kopf .projekt { gap: 8px; padding: 0 8px; min-width: 0; }
-.kopf .stand { color: var(--leise); padding-left: 8px; white-space: nowrap; }
-.kopf .stand.schlecht { color: var(--fehler); font-weight: 600; }
 
 .meldung { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 12px var(--luft); padding: 8px 8px 8px 16px; background: var(--hinweis); border-radius: var(--rund); }
 
@@ -77,7 +101,8 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 
 /* Dateibaum und Gliederung */
 .baum { height: 100%; display: flex; flex-direction: column; }
-.baum .leiste { flex: none; display: flex; padding: 0 8px; }
+.baum .leiste { flex: none; display: flex; align-items: center; gap: 2px; padding: 2px 8px 6px; }
+.baum .leiste > .knopf { flex: none; min-width: 28px; padding: 0 6px; }
 .baum .liste { flex: 1; overflow: auto; padding: 2px 8px 24px; }
 .zeile { display: flex; align-items: center; gap: 7px; width: 100%; height: var(--hoehe-zeile); padding-right: 8px; border-radius: var(--rund-klein); text-align: left; white-space: nowrap; }
 .zeile > span { overflow: hidden; text-overflow: ellipsis; }
@@ -248,9 +273,6 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 
 /* Kompilieren */
 .kopf .knopf.haupt { padding: 0 14px 0 10px; }
-.kopf .knopf.stand { padding: 0 10px; }
-.kopf .schritt { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1180px) { .kopf .wort { display: none; } }
 
 .pdf-reiter { height: 100%; display: flex; flex-direction: column; background: var(--flaeche); }
 .pdf-reiter .leiste { flex: none; display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 8px 4px 14px; color: var(--leise); font-size: var(--text-klein); white-space: nowrap; overflow: hidden; }
@@ -265,10 +287,9 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .pdf-marke { position: absolute; z-index: 5; pointer-events: none; border-radius: 4px; background: var(--akzent-zwei); opacity: 0; mix-blend-mode: multiply; animation: pdf-marke 2.4s ease-out; }
 @keyframes pdf-marke { 0%, 60% { opacity: 0.45; } 100% { opacity: 0; } }
 
-.probleme { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--linie); }
-.probleme.offen { max-height: 50%; }
-.probleme .kopfzeile { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; text-align: left; color: var(--leise); }
-.probleme .kopfzeile:hover { background: var(--zeile-aktiv); }
+.probleme { flex: none; display: flex; flex-direction: column; max-height: 38%; margin: -4px 12px 8px; border-radius: var(--rund); background: var(--flaeche); overflow: hidden; }
+.probleme .kopfzeile { flex: none; display: flex; align-items: center; height: 38px; padding: 0 8px 0 16px; }
+.probleme .kopfzeile .knopf { height: 26px; min-width: 26px; padding: 0; }
 .probleme .schlecht { color: var(--fehler); font-weight: 600; }
 .probleme .inhalt { overflow: auto; padding: 0 8px 10px; }
 .probleme .erklaerung { margin: 0 0 8px; padding: 8px 12px; background: var(--hinweis); border-radius: var(--rund-klein); white-space: pre-line; user-select: text; overflow-wrap: anywhere; }
@@ -310,7 +331,6 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 
 /* Suche */
 .suche { height: 100%; display: flex; flex-direction: column; }
-.suche > input { flex: none; height: 32px; margin: 2px 12px 0; padding: 0 10px; background: var(--grund); border: 1px solid var(--linie); border-radius: var(--rund-klein); user-select: text; }
 .suche .wahl { flex: none; display: flex; align-items: center; gap: 2px; padding: 4px 10px; color: var(--leise); font-size: var(--text-klein); }
 .suche .wahl .knopf { height: 26px; padding: 0 6px; font-family: var(--schrift-code); }
 .suche .wahl .knopf[aria-pressed='true'] { background: var(--gewaehlt); }
@@ -342,3 +362,62 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .probe .text { width: 80%; }
 .probe.halb { padding: 0; overflow: hidden; }
 .probe.halb i { border-radius: 0; background: var(--grund); }
+
+/* Suchfelder: Dateien, Editor, PDF */
+.suchzeile { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 9px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--grund); color: var(--leise); }
+.suchzeile input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--tinte); user-select: text; }
+.suchzeile .knopf { height: 22px; min-width: 22px; padding: 0; }
+.suchzeile:focus-within, .suchfeld .feld:focus-within, .pdf-suche .feld:focus-within { border-color: var(--akzent); }
+.suche .zeile.name { padding-left: 8px; }
+.baum .suche { flex: 1; min-height: 0; }
+.suchfeld { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px; font: var(--text) / 1.45 var(--schrift); border-bottom: 1px solid var(--linie); }
+.suchfeld .reihe, .pdf-suche { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.suchfeld .feld, .pdf-suche .feld { flex: 1 1 200px; max-width: 460px; display: flex; align-items: center; height: 34px; padding: 0 10px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--grund); }
+.suchfeld .feld input, .pdf-suche .feld input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--tinte); font: 14px var(--schrift); user-select: text; }
+.suchfeld .zahl, .pdf-suche .zahl { flex: none; padding-left: 8px; color: var(--leise); font-size: var(--text-klein); font-variant-numeric: tabular-nums; }
+.suchfeld .knopf { height: 34px; min-width: 34px; font: var(--text) var(--schrift); }
+.suchfeld .knopf[aria-pressed='true'] { background: var(--gewaehlt); font-weight: 600; }
+.suchfeld .knopf.zweit { border-radius: var(--rund-klein); }
+.pdf-suche { flex: none; padding: 4px 10px 8px 14px; }
+.pdf-suche .knopf { height: 32px; min-width: 32px; padding: 0; }
+
+/* Zeichnen */
+.leiste .bearbeiten { margin: 0 8px 0 -8px; color: var(--tinte); }
+.zeichnen .optionen { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 44px; max-height: 45%; overflow: auto; padding: 7px 12px 8px 14px; color: var(--leise); font-size: var(--text-klein); }
+.zeichnen .optionen .gruppe { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.zeichnen .optionen .knopf { height: 28px; min-width: 28px; padding: 0 8px; color: var(--tinte); }
+.zeichnen .optionen .knopf[aria-pressed='false'] { color: var(--leise); text-decoration: line-through; }
+.zeichnen .optionen .knopf.zweit { border-radius: var(--rund-klein); }
+.zeichnen .optionen select { height: 28px; padding: 0 4px; border: 1px solid var(--linie); border-radius: 6px; background: var(--grund); color: var(--tinte); font: inherit; }
+.zeichnen .zahlfeld { display: inline-flex; align-items: center; gap: 4px; }
+.zeichnen .zahlfeld input, .zeichnen .textinhalt { width: 52px; height: 28px; padding: 0 6px; border: 1px solid var(--linie); border-radius: 6px; background: var(--grund); color: var(--tinte); text-align: right; user-select: text; }
+.zeichnen .textinhalt { width: 170px; text-align: left; }
+.zeichnen .farbe { display: inline-flex; align-items: center; }
+.zeichnen input[type='color'] { width: 28px; height: 24px; padding: 0; border: 1px solid var(--linie); border-radius: 6px; background: none; cursor: pointer; }
+.zeichnen input[type='color']::-webkit-color-swatch-wrapper { padding: 2px; }
+.zeichnen input[type='color']::-webkit-color-swatch { border: 0; border-radius: 3px; }
+.zeichnen input[data-keine] { opacity: 0.3; }
+.zeichnen input[type='range'] { width: 84px; accent-color: var(--akzent); }
+.zeichnen .arbeit { flex: 1; min-height: 0; position: relative; display: flex; background: var(--flaeche-pdf); }
+.zeichnen .werkzeuge { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 6px 5px; background: var(--flaeche); overflow-y: auto; }
+.zeichnen .werkzeuge[hidden] { display: none; }
+.zeichnen .werkzeuge .knopf { flex: none; width: 32px; min-width: 0; padding: 0; color: var(--tinte); }
+.zeichnen .werkzeuge .knopf[aria-pressed='true'] { background: var(--gewaehlt); color: var(--akzent); }
+.buehne { flex: 1; min-width: 0; position: relative; overflow: hidden; contain: strict; outline: none; touch-action: none; cursor: crosshair; }
+.buehne[data-werkzeug='auswahl'] { cursor: default; }
+.buehne[data-werkzeug='text'] { cursor: text; }
+.buehne[data-schieben] { cursor: grab; }
+.buehne .papier { position: absolute; left: var(--x); top: var(--y); width: var(--b); height: var(--h); background: var(--blatt); box-shadow: 0 0 0 1px var(--linie), 0 4px 18px color-mix(in srgb, var(--tinte) 14%, transparent); }
+.buehne .wirt { position: absolute; inset: 0; color: black; font: 16px serif; line-height: normal; }
+.buehne .griffe { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.griffe rect, .griffe line { fill: none; stroke: var(--griff); stroke-width: 1; }
+.griffe .einzeln, .griffe .gruppe { stroke-dasharray: 3 3; }
+.griffe .fang { fill: var(--griff); fill-opacity: 0.12; }
+.griffe .griff { pointer-events: auto; fill: var(--blatt); stroke: var(--griff); stroke-width: 1.5; }
+.griffe .g0 { cursor: nwse-resize; } .griffe .g1 { cursor: ns-resize; } .griffe .g2 { cursor: nesw-resize; } .griffe .g3 { cursor: ew-resize; }
+.griffe circle.griff { cursor: move; } .griffe .drehen { cursor: grab; }
+.zeichnen .arbeit > .schlecht { margin: auto; padding: 24px; max-width: 44ch; text-align: center; color: var(--fehler); }
+.zeichnen .arbeit > .schlecht ~ *, .zeichnen .arbeit:has(> .schlecht) .buehne { display: none; }
+.zeichnen .arbeit > .hinweis { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; padding: 5px 12px; border-radius: 14px; background: var(--hinweis); font-size: var(--text-klein); white-space: nowrap; pointer-events: none; }
+.zeichnen > .balken { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; background: var(--hinweis); }
+.zeichnen > .balken span { flex: 1 1 220px; }

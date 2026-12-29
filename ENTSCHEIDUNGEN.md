@@ -2,6 +2,19 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Zeichnen, Leisten und Suche (29.12.2026)
+
+Alles Wünsche des Nutzers.
+
+- **Eigenes Zeichenwerkzeug auf dem echten SVG** statt eines großen Fremdpakets. Was in der Datei steht und Texwell nicht kennt, bleibt so erhalten. Jede Aktion ändert den Text im Dokument des Editors. Dadurch gelten Autosave, Konflikte und Rückgängig ohne eigene Lösung.
+- **PDF bearbeiten heißt: eine Seite wird zu einem SVG daneben.** Das macht `pdftocairo` aus TeX Live (Paket `wintools`), das PDF bleibt unberührt. Schrift wird dabei zu Formen, lässt sich also verschieben und färben, aber nicht umschreiben.
+- **SVG zu PDF druckt WebView2** in einem unsichtbaren Fenster ohne Rechte. Das Ergebnis ist ein echtes Vektor-PDF mit eingebetteten Schriften. WebView2 rundet die Seite auf Bildpunkte, Texwell setzt danach das genaue Maß. Dafür `webview2-com` (MIT) und `windows-core` (MIT/Apache), beide ohnehin Teil von Tauri.
+- **Die Eigenschaften stehen unter der Zeichenfläche.** Oben würde die Leiste beim Auswählen ihre Höhe ändern und die Zeichnung mitten im Ziehen verschieben.
+- **Dateien, Gliederung und PDF lassen sich nicht mehr einklappen.** Ersetzt die Umschalter in der Kopfleiste.
+- **Statusleiste unten**: Kompilieren mit Fortschritt, Fehler, Cursor, Wörter, Hauptdatei, Speicherstand. Die Fehlerliste klappt darüber auf statt im PDF.
+- **Der Fortschritt ist geschätzt.** Gezählt werden die Seiten, die TeX meldet, gemessen am Umfang des letzten Laufs. Wie viele Durchgänge kommen, ist vorher unbekannt, deshalb füllt jeder 70 % vom Rest. Beim allerersten Lauf läuft der Balken ohne Zahl.
+- **Gesucht wird dort, wo man sucht:** über dem Dateibaum, im Editor und über dem PDF.
+
 ## Startseite, Vorlagen und Chat (29.12.2026)
 
 Alles Wünsche des Nutzers. Chat und Vorlagen sind dafür aus Meilenstein 5 und 7 vorgezogen.

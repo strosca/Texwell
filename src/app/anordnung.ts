@@ -8,7 +8,7 @@ import { useProjekt } from '../module/projekt/projekt'
 export const BEREICHE = { dateien: 'Dateien', gliederung: 'Gliederung', pdf: 'PDF' } as const
 export type Bereich = keyof typeof BEREICHE
 /** Reiter, die nur bei Bedarf da sind und sich schließen lassen. */
-export const WERKZEUGE = { suche: 'Suche', einstellungen: 'Einstellungen' } as const
+export const WERKZEUGE = { einstellungen: 'Einstellungen' } as const
 export type Werkzeug = keyof typeof WERKZEUGE
 const LEER = 'leer'
 
@@ -32,7 +32,7 @@ function standard(a: DockviewApi) {
   a.clear()
   // Beim ersten Aufbau kennt Dockview seine Größe noch nicht und würde alles zu schmal anlegen.
   const breit = innerWidth - 24
-  if (!a.width) a.layout(breit, innerHeight - 66, true)
+  if (!a.width) a.layout(breit, innerHeight - 90, true)
   leerZeigen()
   const dazu = (id: Bereich, referencePanel: string, direction: 'left' | 'right' | 'below') =>
     a.addPanel({ id, component: id, tabComponent: 'reiter', title: BEREICHE[id], minimumWidth: 140, position: { referencePanel, direction } })
@@ -61,9 +61,10 @@ export function anordnungBereit(a: DockviewApi) {
   try {
     if (!gemerkt) throw 0
     a.fromJSON(gemerkt as Parameters<DockviewApi['fromJSON']>[0])
-    // Früher war Claude ein eigener Reiter.
-    const claude = a.getPanel('claude')
-    if (claude) a.removePanel(claude)
+    // Früher waren Claude und die Suche eigene Reiter.
+    for (const alt of ['claude', 'suche']) { const p = a.getPanel(alt); if (p) a.removePanel(p) }
+    // Früher ließen sich Bereiche einklappen. Ohne Umschalter käme man an sie nicht mehr heran.
+    for (const g of a.groups) if (!g.api.isVisible) g.api.setVisible(true)
     if ((Object.keys(BEREICHE) as Bereich[]).some((id) => !a.getPanel(id))) throw 0
   } catch {
     standard(a)
@@ -154,8 +155,7 @@ export function werkzeugOeffnen(id: Werkzeug) {
     if (!da.group.api.isVisible) da.group.api.setVisible(true)
     return da.api.setActive()
   }
-  // Die Suche gehört zu den Dateien, die Einstellungen brauchen den Platz des Editors.
-  const neben = id === 'suche' ? api.getPanel('dateien') : (api.getPanel(letzteDatei ?? '') ?? dateiReiter()[0] ?? api.getPanel(LEER))
+  const neben = api.getPanel(letzteDatei ?? '') ?? dateiReiter()[0] ?? api.getPanel(LEER)
   if (neben && !neben.group.api.isVisible) neben.group.api.setVisible(true)
   api.addPanel({ id, component: id, tabComponent: 'reiter', title: WERKZEUGE[id], params: { werkzeug: id }, position: neben && { referencePanel: neben.id, direction: 'within' } })
 }
@@ -163,18 +163,6 @@ export function werkzeugOeffnen(id: Werkzeug) {
 export function werkzeugSchliessen(id: Werkzeug) {
   const p = api?.getPanel(id)
   if (p) api!.removePanel(p)
-}
-
-/** Klappt den Slot des Bereichs ein oder aus. Verdeckte Reiter kommen zuerst nach vorn. */
-export function bereichUmschalten(id: Bereich) {
-  const p = api?.getPanel(id)
-  if (!p) return
-  if (!p.group.api.isVisible) {
-    p.group.api.setVisible(true)
-    p.api.setActive()
-  } else if (p.group.activePanel !== p) p.api.setActive()
-  else p.group.api.setVisible(false)
-  sichtbarkeitLesen()
 }
 
 export function anordnungZuruecksetzen() {

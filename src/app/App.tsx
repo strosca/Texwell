@@ -7,7 +7,9 @@ import { Symbol } from '../gemeinsam/Symbol'
 import { allesAbgleichen, allesSichern, tasten } from '../module/editor/dokumente'
 import { kompilieren, kompilierenStarten, projektGeaendert } from '../module/kompilieren/kompilieren'
 import { cursorImPdf } from '../module/pdf/PdfReiter'
-import { werkzeugOeffnen } from './anordnung'
+import { Probleme } from '../module/kompilieren/Probleme'
+import { sucheZeigen } from '../module/suche/Suche'
+import { Statusleiste } from './Statusleiste'
 import { ClaudeEbene } from '../module/claude/ClaudeEbene'
 import { claudeStarten, zeigen } from '../module/claude/chat'
 import { baumLaden, starten, useProjekt } from '../module/projekt/projekt'
@@ -25,7 +27,7 @@ tasten.imPdf = (leise) => void cursorImPdf(leise).catch(melden)
 
 const taste = (e: KeyboardEvent) => {
   if (!e.ctrlKey || !useProjekt.getState().projekt) return
-  if (e.shiftKey && e.key.toLowerCase() === 'f') werkzeugOeffnen('suche')
+  if (e.shiftKey && e.key.toLowerCase() === 'f') sucheZeigen()
   else if (!e.shiftKey && e.key.toLowerCase() === 'k') zeigen()
   else if (e.key === 'Enter' && !e.defaultPrevented) void kompilieren()
   else return
@@ -74,6 +76,8 @@ export function App() {
         </div>
       )}
       {projekt ? <Slots key={projekt.pfad} /> : bereit && <Startseite />}
+      {projekt && <Probleme />}
+      {projekt && <Statusleiste />}
       {projekt && <ClaudeEbene key={`claude ${projekt.pfad}`} />}
       <FrageDialog />
     </div>

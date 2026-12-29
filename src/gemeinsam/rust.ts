@@ -52,6 +52,10 @@ export const rust = {
   zumPdf: (projekt: string, haupt: string, pfad: string, zeile: number) => invoke<Stelle | null>('zum_pdf', { projekt, haupt, pfad, zeile }),
   zumText: (projekt: string, haupt: string, seite: number, x: number, y: number) =>
     invoke<{ pfad: string; zeile: number } | null>('zum_text', { projekt, haupt, seite, x, y }),
+  /** Eine PDF-Seite als SVG. */
+  pdfZerlegen: (projekt: string, pfad: string, seite: number) => invoke<string>('pdf_zerlegen', { projekt, pfad, seite }),
+  /** Größe in pt. Ohne `ersetzen` bleibt eine vorhandene Datei. */
+  zeichnungAlsPdf: (projekt: string, pfad: string, svg: string, breite: number, hoehe: number, ersetzen: boolean) => invoke<void>('zeichnung_als_pdf', { projekt, pfad, svg, breite, hoehe, ersetzen }),
   themaMerken: (thema: string | null) => invoke<void>('thema_merken', { thema }),
   arbeitsordner: () => invoke<string>('arbeitsordner_lesen'),
   arbeitsordnerMerken: (pfad: string) => invoke<void>('arbeitsordner_merken', { pfad }),

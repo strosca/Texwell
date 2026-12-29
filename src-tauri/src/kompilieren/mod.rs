@@ -4,15 +4,17 @@
 
 pub mod befehle;
 mod diagramme;
+mod fortschritt;
 pub mod prozess;
 mod synctex;
 #[cfg(test)]
 mod tests;
-mod texlive;
+pub mod texlive;
 
 use crate::dateien::{Eintrag, Ergebnis, atomar, aufloesen, baum, fehler};
 use diagramme::{Gedaechtnis, Vorbereitet};
-use prozess::{Abbruch, ausfuehren};
+use fortschritt::{Balken, seiten_im};
+use prozess::{Abbruch, ausfuehren_mit};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashSet,
@@ -184,8 +186,17 @@ fn umgebung(befehl: &mut std::process::Command, orte: &Orte) {
     befehl.current_dir(&orte.ordner).env("max_print_line", "10000").env("error_line", "254").env("half_error_line", "238");
 }
 
-/// `zwischenstand` wird gerufen, sobald ein PDF zu sehen ist, das nur noch Verweise nachzieht.
-pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Werkstatt, abbruch: &Abbruch, melden: &dyn Fn(String), zwischenstand: &dyn Fn()) -> Ergebnis<Resultat> {
+/// Was die Oberfläche während des Laufs erfährt.
+pub struct Melder<'a> {
+    pub schritt: &'a dyn Fn(String),
+    /// Zwischen 0 und 1, `None` wenn unbekannt.
+    pub anteil: &'a dyn Fn(Option<f64>),
+    /// Es ist ein PDF zu sehen, das nur noch Verweise nachzieht.
+    pub zwischenstand: &'a dyn Fn(),
+}
+
+pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Werkstatt, abbruch: &Abbruch, melder: &Melder) -> Ergebnis<Resultat> {
+    let Melder { schritt: melden, anteil, zwischenstand } = *melder;
     let uhr = Instant::now();
     let orte = Orte::neu(projekt, &auftrag.haupt)?;
     if !orte.ordner.join(&orte.name).is_file() {
@@ -212,6 +223,7 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         let _ = fs::write(ignorieren, "*\n");
     }
 
+    let balken = Balken::neu(seiten_im(&text(&orte.hilfs("log"))), anteil);
     let mut neu = auftrag.neu;
     let mut geheilt = auftrag.neu;
     let gedaechtnis = Gedaechtnis {
@@ -234,7 +246,7 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         // Bleibt der Eintrag stehen, wurde der Lauf abgebrochen.
         let halb = !werkstatt.unterbrochen.lock().unwrap().insert(schluessel.clone());
         // Das Merken ist nur Beiwerk: Klappt es nicht, wird normal kompiliert.
-        let vorbereitet = if merken { gedaechtnis.vorbereiten(abbruch, HOECHSTENS, melden).unwrap_or(Vorbereitet::Ohne) } else { Vorbereitet::Ohne };
+        let vorbereitet = if merken { gedaechtnis.vorbereiten(abbruch, HOECHSTENS, melden, &balken).unwrap_or(Vorbereitet::Ohne) } else { Vorbereitet::Ohne };
         if abbruch.ist_ab() {
             return Ok(abgebrochen());
         }
@@ -271,6 +283,9 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         let weiter = |zeile: &str| {
             // latexmk beginnt den nächsten Durchgang, also ist der vorige ohne Fehler durch.
             if zeile.starts_with("Run number ") {
+                if !zeile.contains("'biber") && !zeile.contains("'bibtex") && !zeile.contains("'makeindex") {
+                    balken.durchgang();
+                }
                 laeufe += 1;
                 if laeufe > 1 && auftrag.engine != Engine::Xelatex && orte.zwischenstand() {
                     zwischenstand();
@@ -280,7 +295,7 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         let ende = if let Vorbereitet::Gescheitert(ende) = vorbereitet {
             ende
         } else {
-            ausfuehren(&mut befehl, Some(abbruch), HOECHSTENS, weiter).map_err(|e| fehler("latexmk ließ sich nicht starten", e))?
+            ausfuehren_mit(&mut befehl, Some(abbruch), HOECHSTENS, weiter, |s| balken.lesen(s)).map_err(|e| fehler("latexmk ließ sich nicht starten", e))?
         };
         if abbruch.ist_ab() {
             return Ok(abgebrochen());

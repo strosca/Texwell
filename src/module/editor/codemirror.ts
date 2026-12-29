@@ -7,6 +7,7 @@ import { EditorState, Transaction } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, tooltips } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import { pfade } from './pfade'
+import { suchfeld } from './suchfeld'
 import { vorschlaege } from './vorschlaege'
 
 const farben = HighlightStyle.define([
@@ -43,13 +44,9 @@ const aussehen = EditorView.theme({
   '.cm-completionInfo': { padding: '6px 10px', maxWidth: '320px' },
   '.cm-pfad, .cm-pfad *': { color: 'var(--code-pfad)' },
   '.cm-pfad': { backgroundColor: 'color-mix(in srgb, var(--code-pfad) 13%, transparent)', borderRadius: '4px', boxShadow: '0 0 0 1px color-mix(in srgb, var(--code-pfad) 13%, transparent)' },
-  '.cm-textfield': { backgroundColor: 'var(--grund)', border: '1px solid var(--linie)', borderRadius: '6px' },
-  '.cm-button': { backgroundImage: 'none', backgroundColor: 'var(--gewaehlt)', border: 'none', borderRadius: '6px' },
 })
 
 const deutsch = EditorState.phrases.of({
-  Find: 'Suchen', Replace: 'Ersetzen', next: 'weiter', previous: 'zurück', all: 'alle', 'match case': 'Groß/klein',
-  'by word': 'ganzes Wort', regexp: 'Regex', replace: 'ersetzen', 'replace all': 'alle ersetzen', close: 'schließen',
   'current match': 'aktueller Treffer', 'on line': 'in Zeile', 'replaced $ matches': '$ Treffer ersetzt',
   'replaced match on line $': 'Treffer in Zeile $ ersetzt', 'Go to line': 'Gehe zu Zeile', go: 'los',
 })
@@ -62,13 +59,13 @@ const imPdfZeigen = (zeigen: (leise: boolean) => void) => EditorView.domEventHan
   dblclick: (e) => { if (!e.ctrlKey) setTimeout(() => zeigen(true)); return false },
 })
 
-export function editorZustand(text: string, datei: () => string, melden: { geaendert: () => void; speichern: () => void; kompilieren: () => void; imPdf: (leise?: boolean) => void }) {
+export function editorZustand(text: string, datei: () => string, melden: { geaendert: () => void; speichern: () => void; kompilieren: () => void; imPdf: (leise?: boolean) => void; text: () => void; cursor: (zeile: number, spalte: number, markiert: number) => void }) {
   const pfad = datei()
   return EditorState.create({
     doc: text,
     extensions: [
       lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), history(), drawSelection(),
-      bracketMatching(), highlightSelectionMatches(), search({ top: true }), EditorView.lineWrapping,
+      bracketMatching(), highlightSelectionMatches(), search({ top: true, createPanel: suchfeld }), EditorView.lineWrapping,
       /\.(tex|sty|cls|ltx|def|tikz)$/i.test(pfad) ? [latex, autocompletion({ override: [vorschlaege], icons: false }), pfade(datei), imPdfZeigen(melden.imPdf)] : [],
       // Am Fenster statt im Slot, sonst schneidet dessen Rand die Vorschau ab.
       tooltips({ parent: document.body }),
@@ -81,6 +78,11 @@ export function editorZustand(text: string, datei: () => string, melden: { geaen
         ...completionKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab,
       ]),
       EditorView.updateListener.of((u) => {
+        if (u.view.hasFocus && (u.selectionSet || u.docChanged || u.focusChanged)) {
+          const { head, from, to } = u.state.selection.main, zeile = u.state.doc.lineAt(head)
+          melden.cursor(zeile.number, head - zeile.from + 1, to - from)
+        }
+        if (u.docChanged) melden.text()
         if (u.docChanged && !u.transactions.some((tr) => tr.annotation(Transaction.remote))) melden.geaendert()
       }),
     ],

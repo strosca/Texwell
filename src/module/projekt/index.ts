@@ -62,3 +62,21 @@ export function quellen(texte: Projekttext[]): Quelle[] {
   }
   return liste
 }
+
+/** Umgebungen, deren Inhalt kein Fließtext ist. */
+const KEIN_TEXT = 'equation|align|gather|multline|eqnarray|displaymath|math|tikzpicture|axis|tabular|tabularx|longtable|lstlisting|verbatim|minted|thebibliography|filecontents'
+/** Befehle, deren Argumente nicht im Text stehen. */
+const OHNE_ARGUMENT = 'label|ref|eqref|autoref|cref|Cref|pageref|cite\\w*|parencite|textcite|footcite|autocite|usepackage|documentclass|includegraphics|input|include|subfile|bibliography\\w*|addbibresource|printbibliography|begin|end|url|vspace|hspace|setlength|newcommand|renewcommand|pagestyle|thispagestyle|definecolor|color|hypersetup'
+
+/** Wörter einer LaTeX-Datei, ungefähr. */
+export function woerter(text: string): number {
+  let t = ohneKommentare(text)
+  const anfang = t.indexOf('\\begin{document}')
+  if (anfang >= 0) t = t.slice(anfang).split('\\end{document}')[0]
+  t = t
+    .replace(new RegExp(`\\\\begin\\{(${KEIN_TEXT})(\\*?)\\}[^]*?\\\\end\\{\\1\\2\\}`, 'g'), ' ')
+    .replace(/\$\$[^]*?\$\$|\\\[[^]*?\\\]|\\\([^]*?\\\)|(?<!\\)\$[^$]*\$/g, ' ')
+    .replace(new RegExp(`\\\\(${OHNE_ARGUMENT})\\*?(\\s*\\[[^\\]]*\\])*(\\s*\\{[^{}]*\\})*`, 'g'), ' ')
+    .replace(/\\[a-zA-Z@]+\*?(\[[^\]]*\])?|\\./g, ' ')
+  return t.match(/\p{L}[\p{L}\p{M}\d'’-]*/gu)?.length ?? 0
+}

@@ -32,7 +32,7 @@ fn auftrag(haupt: &str) -> Auftrag {
 }
 
 fn lauf(tex: &Tex, p: &Path, a: &Auftrag, w: &Werkstatt) -> Resultat {
-    uebersetzen(tex, p, a, w, &w.anmelden(), &|_| {}, &|| {}).unwrap()
+    uebersetzen(tex, p, a, w, &w.anmelden(), &Melder { schritt: &|_| {}, anteil: &|_| {}, zwischenstand: &|| {} }).unwrap()
 }
 
 #[test]
@@ -178,7 +178,7 @@ fn dauer_mit_vielen_diagrammen() {
         fs::write(&datei, neu).unwrap();
         let uhr = Instant::now();
         let zuerst_da = Mutex::new(None);
-        let r = uebersetzen(&tex, &p, &auftrag(&haupt), &w, &w.anmelden(), &|m| println!("  {:?} {m}", uhr.elapsed()), &|| { zuerst_da.lock().unwrap().get_or_insert(uhr.elapsed()); }).unwrap();
+        let r = uebersetzen(&tex, &p, &auftrag(&haupt), &w, &w.anmelden(), &Melder { schritt: &|m| println!("  {:?} {m}", uhr.elapsed()), anteil: &|_| {}, zwischenstand: &|| { zuerst_da.lock().unwrap().get_or_insert(uhr.elapsed()); } }).unwrap();
         println!("{name}: {:?} nach {:?}, erstes PDF nach {:?}", r.art, uhr.elapsed(), zuerst_da.lock().unwrap());
     }
 }
@@ -218,11 +218,30 @@ fn einrichten_und_paket_nachladen() {
     let t = projekt(&[("main.tex", "\\documentclass{article}\n\\usepackage{blindtext}\n\\begin{document}x\\end{document}\n")]);
     let meldungen = Mutex::new(Vec::new());
     let w = Werkstatt::default();
-    let r = uebersetzen(&tex, &t.p, &auftrag("main.tex"), &w, &w.anmelden(), &|m| meldungen.lock().unwrap().push(m), &|| {}).unwrap();
+    let r = uebersetzen(&tex, &t.p, &auftrag("main.tex"), &w, &w.anmelden(), &Melder { schritt: &|m| meldungen.lock().unwrap().push(m), anteil: &|_| {}, zwischenstand: &|| {} }).unwrap();
     assert_eq!(r.art, Art::Gut, "{:?} {:?}", r.hinweis, meldungen);
     println!("{:?}", meldungen.lock().unwrap());
     let t = projekt(&[("main.tex", "\\documentclass{article}\n\\usepackage{gibtesbestimmtnicht}\n\\begin{document}x\\end{document}\n")]);
     let r = lauf(&tex, &t.p, &auftrag("main.tex"), &Werkstatt::default());
     assert_eq!(r.art, Art::Fehler);
     assert!(r.hinweis.unwrap().contains("gibt es in TeX Live nicht"));
+}
+
+#[test]
+fn balken_zeigt_echte_seiten() {
+    let Some(tex) = tex() else { return };
+    let seiten = "Text\\newpage\n".repeat(8);
+    let t = projekt(&[("main.tex", &format!("\\documentclass{{article}}\n\\begin{{document}}\n{seiten}Ende\\end{{document}}\n"))]);
+    let w = Werkstatt::default();
+    let messen = |neu| {
+        let werte = Mutex::new(Vec::new());
+        let a = Auftrag { neu, ..auftrag("main.tex") };
+        let r = uebersetzen(&tex, &t.p, &a, &w, &w.anmelden(), &Melder { schritt: &|_| {}, anteil: &|a| werte.lock().unwrap().push(a), zwischenstand: &|| {} }).unwrap();
+        assert_eq!(r.art, Art::Gut, "{}", r.log);
+        werte.into_inner().unwrap()
+    };
+    assert_eq!(messen(false)[0], None, "Beim ersten Mal ist der Umfang unbekannt");
+    let zweites = messen(true);
+    println!("{zweites:?}");
+    assert!(zweites.len() >= 9 && zweites[0] == Some(0.0) && zweites.iter().any(|w| w.is_some_and(|w| w > 0.65)), "{zweites:?}");
 }

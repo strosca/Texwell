@@ -6,7 +6,6 @@ import { useDokumente } from '../module/editor/dokumente'
 import { GliederungReiter } from '../module/editor/GliederungReiter'
 import { EinstellungenReiter } from '../module/einstellungen/EinstellungenReiter'
 import { PdfReiter } from '../module/pdf/PdfReiter'
-import { SuchReiter } from '../module/suche/SuchReiter'
 import { DateiReiter } from '../module/vorschau/DateiReiter'
 import { anordnungBereit, anordnungWeg, reiterSchliessen, werkzeugSchliessen, type Werkzeug } from './anordnung'
 
@@ -14,9 +13,9 @@ const inhalte: Record<string, React.FunctionComponent<IDockviewPanelProps<any>>>
   dateien: Dateibaum,
   gliederung: GliederungReiter,
   pdf: PdfReiter,
-  claude: () => null, // nur für früher gemerkte Anordnungen
+  claude: () => null, // wie „suche“ nur für früher gemerkte Anordnungen
   datei: DateiReiter,
-  suche: SuchReiter,
+  suche: () => null,
   einstellungen: EinstellungenReiter,
   leer: () => <div className="leer"><p>Wähle links eine Datei aus.</p></div>,
 }

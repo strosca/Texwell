@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { suchen } from '../suche/suchen'
-import { engineRaten, hauptdateiRaten, labels, quellen } from './index'
+import { engineRaten, hauptdateiRaten, labels, quellen, woerter } from './index'
 
 const D = '\\documentclass{article}\n\\begin{document}\nx\n\\end{document}'
 test('Hauptdatei: oben im Projekt, main gewinnt, Kommentare und standalone zählen nicht', () => {
@@ -32,4 +32,8 @@ test('Suche im Projekt', () => {
   expect(suchen(t, '(x)', { gross: false, regex: false })[0]).toMatchObject({ zeile: 2, von: 6, bis: 9 })
   expect(suchen(t, '^gr.*e$', { gross: false, regex: true })).toHaveLength(2)
   expect(() => suchen(t, '(', { gross: false, regex: true })).toThrow()
+})
+
+test('Wörter ohne Befehle, Formeln und Kommentare', () => {
+  expect(woerter('\\documentclass{article}\n\\usepackage{abc}\n\\begin{document}\n\\section{Zwei Wörter} Das ist \\emph{wichtig}, siehe~\\ref{fig:a} und \\cite[S. 3]{b}. % weg damit\n$a + b$ \\[ x \\] \\begin{equation*} y \\end{equation*} Öl-Preis\n\\end{document} danach')).toBe(8)
 })

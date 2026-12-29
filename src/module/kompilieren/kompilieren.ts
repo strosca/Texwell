@@ -15,6 +15,8 @@ type Zustand = {
   laeuft: boolean
   /** Fortschritt in Worten, vom Windows-Teil. */
   schritt: string
+  /** Geschätzt, 0 bis 1. `null`: läuft, Umfang noch unbekannt. */
+  anteil: number | null
   haupt: string | null
   engine: Engine
   resultat: Resultat | null
@@ -26,7 +28,7 @@ type Zustand = {
   problemeOffen: boolean
 }
 const LEER = { laeuft: false, haupt: null, engine: 'pdflatex' as Engine, resultat: null, probleme: [], fehler: '', pdfNr: 0 }
-export const useKompilieren = create<Zustand>(() => ({ tex: undefined, einrichten: false, schritt: '', problemeOffen: false, ...LEER }))
+export const useKompilieren = create<Zustand>(() => ({ tex: undefined, einrichten: false, schritt: '', anteil: null, problemeOffen: false, ...LEER }))
 const { getState: jetzt, setState: setzen } = useKompilieren
 
 let lauf = 0
@@ -48,7 +50,7 @@ export async function kompilieren({ neu = false, vonHand = true } = {}) {
   if (!projekt || !jetzt().tex || jetzt().einrichten) return
   const nr = ++lauf
   const gilt = () => nr === lauf && projektPfad() === projekt
-  setzen({ laeuft: true, schritt: 'Kompiliert', fehler: '' })
+  setzen({ laeuft: true, schritt: 'Kompiliert', anteil: null, fehler: '' })
   try {
     // Automatisch läuft es ohnehin nach dem Speichern. Hier noch mal zu speichern
     // würde beim Tippen immer neue Läufe auslösen.
@@ -106,7 +108,7 @@ export async function projektEinstellen(werte: Partial<Projekteinstellungen>) {
 }
 
 export async function einrichten() {
-  setzen({ einrichten: true, schritt: 'Einrichtung beginnt', fehler: '' })
+  setzen({ einrichten: true, anteil: null, schritt: 'Einrichtung beginnt', fehler: '' })
   try {
     await rust.texEinrichten()
     setzen({ tex: await rust.texOrt(), einrichten: false })
@@ -135,6 +137,7 @@ export function kompilierenStarten() {
   if (begonnen) return
   begonnen = true
   void listen<string>('kompilieren-stand', (e) => setzen({ schritt: e.payload }))
+  void listen<number | null>('kompilieren-anteil', (e) => setzen({ anteil: e.payload }))
   // Der erste Durchgang ist zu sehen, während LaTeX noch Verweise nachzieht.
   void listen<string>('pdf-zwischenstand', (e) => e.payload === projektPfad() && jetzt().laeuft && setzen((s) => ({ pdfNr: s.pdfNr + 1 })))
   useProjekt.subscribe((s, vorher) => {

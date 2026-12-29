@@ -12,7 +12,8 @@ use std::{
 
 const FERTIG: &str = "texwell-fertig";
 /// Ergebnis des Risikotests, Begründung in ENTSCHEIDUNGEN.md.
-const GRUNDAUSSTATTUNG: [&str; 10] = [
+const GRUNDAUSSTATTUNG: [&str; 11] = [
+    "wintools", // pdftocairo, zerlegt PDFs für das Zeichnen
     "latexmk", "synctex", "cm-super", "biber", "xetex", "fontspec", "babel-german", "hyphen-german", "babel-english", "texlive-pkgassist",
 ];
 const MINUTE: u64 = 60;
@@ -120,6 +121,14 @@ fn tlmgr(tex: &Tex, args: &[&str], minuten: u64, melden: &dyn Fn(String)) -> Erg
     // Der Erfolgscode von tlmgr.bat ist auch nach einem Abbruch 0.
     let gescheitert = ["Terminating; please see warning above", "returned an error", "An error has occurred"].iter().any(|t| e.ausgabe.contains(t));
     if e.ok && !gescheitert { Ok(e.ausgabe) } else { Err(ende_von(&e.ausgabe)) }
+}
+
+/// Lädt ein bestimmtes Paket.
+pub fn nachladen(tex: &Tex, paket: &str, melden: &dyn Fn(String)) -> Ergebnis<()> {
+    if !internet() {
+        return Err(format!("„{paket}“ fehlt. {OHNE_NETZ}"));
+    }
+    tlmgr(tex, &["install", paket], 10, melden).map(drop).map_err(|e| fehler(&format!("„{paket}“ ließ sich nicht laden"), e))
 }
 
 /// Lädt das Paket, das eine fehlende Datei enthält. `datei` ist nur ein Name wie `siunitx.sty`.

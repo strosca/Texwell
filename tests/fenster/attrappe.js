@@ -89,6 +89,11 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     entwurf_sichern: ({ pfad, text }) => { entwuerfe[pfad] = text }, entwurf_lesen: ({ pfad }) => entwuerfe[pfad] ?? null, entwurf_loeschen: ({ pfad }) => { delete entwuerfe[pfad] },
     'plugin:event|listen': ({ event, handler }) => { (hoerer[event] ??= []).push(handler); return handler },
   }
+  window.anteil = (wert) => melden('kompilieren-anteil', wert)
+  Object.assign(befehle, {
+    pdf_zerlegen: ({ pfad, seite }) => { window.zerlegt = [pfad, seite]; return '<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100pt" height="50pt" viewBox="0 0 100 50"><defs><symbol overflow="visible" id="g0"><path d="M0 0h5v-7h-5z"/></symbol><clipPath id="c0"><path d="M10 10h20v20h-20z"/></clipPath></defs><g fill="rgb(100%,0%,0%)"><use xlink:href="#g0" x="50" y="40"/><use xlink:href="#g0" x="60" y="40"/></g><g clip-path="url(#c0)"><path d="M0 0h90v45h-90z" fill="teal"/></g></svg>' },
+    zeichnung_als_pdf: (a) => { if (a.pfad in f && !a.ersetzen) throw 'Diesen Namen gibt es schon.'; window.gedruckt = a; f[a.pfad] = '\0' },
+  })
   window.zwischenstand = (text) => { bild = pdf(text); melden('pdf-zwischenstand', P) }
   // Spielt Claude Code nach: antwortet auf jede Zeile so wie das echte Programm im Modus stream-json.
   let claude = 0

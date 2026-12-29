@@ -15,8 +15,11 @@ export const pdfBibliothek = () => (bibliothek ??= (async () => {
 let bibliothek: Promise<{ pdfjs: typeof import('pdfjs-dist'); betrachter: typeof import('pdfjs-dist/web/pdf_viewer.mjs'); beilagen: Record<'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl' | 'iccUrl', string> }> | undefined
 
 type Betrachter = InstanceType<typeof import('pdfjs-dist/web/pdf_viewer.mjs')['PDFViewer']>
-type Blatt = { huelle: HTMLDivElement; viewer: Betrachter; aufgabe: PDFDocumentLoadingTask; ende: AbortController }
-type Rueckrufe = { stand: (s: { seite: number; seiten: number; prozent: number }) => void; doppelklick: (seite: number, x: number, y: number) => void }
+/** Stand der Suche: der wievielte Treffer von wie vielen. */
+export type Fund = { nr: number; gesamt: number; sucht: boolean }
+export const KEIN_FUND: Fund = { nr: 0, gesamt: 0, sucht: false }
+type Blatt = { finder: object; bus: InstanceType<typeof import('pdfjs-dist/web/pdf_viewer.mjs')['EventBus']>; huelle: HTMLDivElement; viewer: Betrachter; aufgabe: PDFDocumentLoadingTask; ende: AbortController }
+type Rueckrufe = { stand: (s: { seite: number; seiten: number; prozent: number }) => void; doppelklick: (seite: number, x: number, y: number) => void; fund?: (f: Fund) => void }
 
 const BREITE = 'page-width'
 
@@ -27,6 +30,7 @@ export class Ansicht {
   private wartend: Uint8Array | null = null
   private groesse: ResizeObserver
   private weg = false
+  private gesucht = ''
 
   constructor(private halter: HTMLElement, private rueck: Rueckrufe) {
     this.groesse = new ResizeObserver(() => {
@@ -50,6 +54,7 @@ export class Ansicht {
     const ende = new AbortController()
     const huelle = document.createElement('div')
     huelle.className = 'pdf-huelle'
+    huelle.tabIndex = -1 // damit Strg+F nach einem Klick ins PDF hier ankommt
     huelle.style.visibility = 'hidden'
     huelle.append(Object.assign(document.createElement('div'), { className: 'pdfViewer' }))
     const verwerfen = () => {
@@ -65,9 +70,10 @@ export class Ansicht {
       const linkService = new betrachter.PDFLinkService({ eventBus })
       // Links ins Internet würden Texwell selbst wegnavigieren.
       linkService.externalLinkEnabled = false
-      const viewer = new betrachter.PDFViewer({ container: huelle, eventBus, linkService, abortSignal: ende.signal, removePageBorders: true } as ConstructorParameters<typeof betrachter.PDFViewer>[0])
+      const findController = new betrachter.PDFFindController({ eventBus, linkService, updateMatchesCountOnProgress: true })
+      const viewer = new betrachter.PDFViewer({ container: huelle, eventBus, linkService, findController, abortSignal: ende.signal, removePageBorders: true } as ConstructorParameters<typeof betrachter.PDFViewer>[0])
       linkService.setViewer(viewer)
-      const blatt: Blatt = { huelle, viewer, aufgabe, ende }
+      const blatt: Blatt = { finder: findController, bus: eventBus, huelle, viewer, aufgabe, ende }
       const bereit = new Promise<void>((ok) => {
         eventBus.on('pagesinit', () => {
           viewer.currentScaleValue = this.zoom
@@ -82,6 +88,9 @@ export class Ansicht {
       })
       eventBus.on('pagechanging', () => this.melden())
       eventBus.on('scalechanging', () => this.melden())
+      const fund = (e: { matchesCount?: { current: number; total: number }; state?: number }) => this.blatt === blatt && this.rueck.fund?.({ nr: e.matchesCount?.current ?? 0, gesamt: e.matchesCount?.total ?? 0, sucht: e.state === betrachter.FindState.PENDING })
+      eventBus.on('updatefindmatchescount', fund)
+      eventBus.on('updatefindcontrolstate', fund)
       viewer.setDocument(dokument)
       linkService.setDocument(dokument, null)
       await bereit
@@ -95,6 +104,11 @@ export class Ansicht {
       huelle.style.visibility = ''
       this.blatt = blatt
       if (alt) this.entsorgen(alt)
+      if (this.gesucht) {
+        // Markierungen ins neue PDF übernehmen, aber dort bleiben, wo der Nutzer gerade liest.
+        Object.assign(findController, { scrollMatchIntoView: () => {} })
+        this.finden()
+      }
       huelle.addEventListener('dblclick', (e) => this.doppelklick(e))
       huelle.addEventListener('wheel', (e) => {
         if (!e.ctrlKey) return
@@ -141,6 +155,20 @@ export class Ansicht {
   blaettern(seite: number) {
     const v = this.blatt?.viewer
     if (v && seite >= 1 && seite <= v.pagesCount) v.currentPageNumber = seite
+  }
+
+  /** Ohne `richtung` beginnt eine neue Suche. Leer hebt die Markierungen auf. */
+  suchen(wort: string, richtung?: 'weiter' | 'zurueck') {
+    this.gesucht = wort
+    if (!wort) this.rueck.fund?.(KEIN_FUND)
+    if (!this.blatt) return
+    delete (this.blatt.finder as { scrollMatchIntoView?: unknown }).scrollMatchIntoView
+    this.finden(richtung)
+  }
+
+  private finden(richtung?: 'weiter' | 'zurueck') {
+    const wort = this.gesucht
+    this.blatt?.bus.dispatch('find', { source: this, type: richtung ? 'again' : '', query: wort, caseSensitive: false, entireWord: false, highlightAll: true, findPrevious: richtung === 'zurueck', matchDiacritics: false })
   }
 
   private doppelklick(e: MouseEvent) {

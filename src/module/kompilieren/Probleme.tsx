@@ -13,15 +13,15 @@ export function zusammenfassung(probleme: { art: string }[]) {
 export function Probleme() {
   const { resultat, probleme, problemeOffen: offen, fehler, laeuft } = useKompilieren()
   const [protokoll, setProtokoll] = useState(false)
-  if (!resultat && !fehler) return null
+  if (!offen || (!resultat && !fehler)) return null
   const schlecht = !!fehler || resultat?.art === 'fehler'
   return (
-    <section className={`probleme ${offen ? 'offen' : ''}`} aria-label="Fehler und Warnungen">
-      <button className="kopfzeile" aria-expanded={offen} onClick={() => useKompilieren.setState({ problemeOffen: !offen })}>
-        <Symbol name="klappe" groesse={12} className={offen ? '' : 'zu-klappe'} />
-        <span className={schlecht ? 'schlecht' : ''}>{fehler ? 'Nicht kompiliert' : zusammenfassung(probleme) || (schlecht ? 'Kompilieren fehlgeschlagen' : 'Keine Fehler')}</span>
-      </button>
-      {offen && (
+    <section className="probleme" aria-label="Fehler und Warnungen">
+      <div className="kopfzeile">
+        <b className={schlecht ? 'schlecht' : ''}>{fehler ? 'Nicht kompiliert' : zusammenfassung(probleme) || (schlecht ? 'Kompilieren fehlgeschlagen' : 'Keine Fehler')}</b>
+        <span className="fuellung" />
+        <button className="knopf" aria-label="Liste ausblenden" title="Liste ausblenden" onClick={() => useKompilieren.setState({ problemeOffen: false })}><Symbol name="zu" groesse={12} /></button>
+      </div>
         <div className="inhalt">
           {(fehler || resultat?.hinweis) && <p className="erklaerung">{fehler || resultat?.hinweis}</p>}
           {probleme.map((p, i) => (
@@ -38,7 +38,6 @@ export function Probleme() {
           </div>
           {protokoll && <pre className="protokoll" tabIndex={0}>{resultat?.log}{resultat?.literatur && `\n\n--- Literatur ---\n${resultat.literatur}`}</pre>}
         </div>
-      )}
     </section>
   )
 }

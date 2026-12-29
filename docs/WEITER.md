@@ -4,7 +4,7 @@
 
 ## Wo wir stehen (29.12.2026)
 
-Meilenstein 1 und 2 sind gebaut. Meilenstein 2 und die Nachträge liegen auf dem Zweig `claude/meilenstein-2`, noch nicht auf GitHub. Die automatischen Prüfungen sind auf dem PC des Nutzers bestanden, auch die echte App mit echtem TeX Live. Der Nutzer hat Meilenstein 2 ausprobiert und Nachträge gewünscht: schnelleres Kompilieren, Vorschau für Bilder und CSV, Pfade im Text, PDF herunterladen, Terminal ohne eigene Farben. Danach kamen dazu: Gliederung über eingebundene Dateien, Startseite mit Vorlagen und Arbeitsordner, Claude als Chat in einer Ebene oben rechts. Alles ist gebaut, aber von ihm noch nicht geprüft.
+Meilenstein 1 und 2 sind gebaut. Meilenstein 2 und die Nachträge liegen auf dem Zweig `claude/meilenstein-2`, noch nicht auf GitHub. Die automatischen Prüfungen sind auf dem PC des Nutzers bestanden, auch die echte App mit echtem TeX Live. Der Nutzer hat Meilenstein 2 ausprobiert und Nachträge gewünscht: schnelleres Kompilieren, Vorschau für Bilder und CSV, Pfade im Text, PDF herunterladen, Terminal ohne eigene Farben. Danach kamen dazu: Gliederung über eingebundene Dateien, Startseite mit Vorlagen und Arbeitsordner, Claude als Chat in einer Ebene oben rechts, Zeichnen für SVG und PDF, neue Kopfleiste, Statusleiste mit Fortschritt, Suche bei Dateien und im PDF, größeres Suchfeld im Editor. Alles ist gebaut, aber von ihm noch nicht geprüft.
 
 ## Als Erstes
 
@@ -21,6 +21,7 @@ Meilenstein 1 und 2 sind gebaut. Meilenstein 2 und die Nachträge liegen auf dem
 ## Noch offen aus Meilenstein 2
 
 - Ersetzen im ganzen Projekt. Bewusst erst nach der Historie, damit es sich rückgängig machen lässt.
+- Zeichnen: Es fehlen Ausrichten und Einrasten, das Bearbeiten einzelner Kurvenpunkte und mehrzeiliger Text. Nur auf Wunsch.
 - Links ins Internet im PDF sind nicht anklickbar.
 - BibTeX verträgt bei `\include` keine Leerzeichen im Pfad. Texwell erklärt das nur.
 

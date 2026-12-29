@@ -6,6 +6,7 @@ import { rust, type Eintrag } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { allesSichern, useDokumente } from '../editor/dokumente'
 import { projektEinstellen } from '../kompilieren/kompilieren'
+import { Suchfeld, Suchtreffer, useSuche } from '../suche/Suche'
 import { baumLaden, projekteinstellungen, useProjekt } from '../projekt/projekt'
 
 const ZUG = 'application/x-texwell-pfad'
@@ -68,6 +69,7 @@ type Menue = { x: number; y: number; eintrag: Eintrag | null }
 export function Dateibaum() {
   const baum = useProjekt((s) => s.baum)
   const aktiv = useDokumente((s) => s.aktiv)
+  const sucht = useSuche((s) => !!s.wort)
   const [zu, setZu] = useState<ReadonlySet<string>>(new Set())
   const [ziel, setZiel] = useState<string | null>(null)
   const [menue, setMenue] = useState<Menue | null>(null)
@@ -151,12 +153,13 @@ export function Dateibaum() {
   return (
     <nav className="baum" aria-label="Dateien">
       <div className="leiste">
+        <Suchfeld />
         <button className="knopf" title="Neue Datei" aria-label="Neue Datei" onClick={() => neu('datei', ordnerVon(aktiv))}><Symbol name="neu" /></button>
         <button className="knopf" title="Neuer Ordner" aria-label="Neuer Ordner" onClick={() => neu('ordner', '')}><Symbol name="neuerOrdner" /></button>
       </div>
-      <div className={`liste ${ziel === '' ? 'ziel' : ''}`} onContextMenu={kontext(null)} {...ablegen('')}>
+      {sucht ? <Suchtreffer /> : <div className={`liste ${ziel === '' ? 'ziel' : ''}`} onContextMenu={kontext(null)} {...ablegen('')}>
         {baum.length ? zeilen(baum, 0) : <div className="leer"><p>Der Ordner ist leer. Lege mit dem Plus die erste Datei an.</p></div>}
-      </div>
+      </div>}
       {menue && (
         <div className="menue" role="menu" style={{ left: menue.x, top: menue.y }}>
           <button role="menuitem" autoFocus onClick={() => neu('datei', ordnerImMenue)}>Neue Datei</button>

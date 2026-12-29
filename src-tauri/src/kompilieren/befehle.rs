@@ -1,6 +1,6 @@
 //! Befehle für die Oberfläche.
 
-use super::{Art, Auftrag, Orte, Resultat, Werkstatt, synctex, texlive, uebersetzen};
+use super::{Art, Auftrag, Melder, Orte, Resultat, Werkstatt, synctex, texlive, uebersetzen};
 use crate::dateien::{Ergebnis, atomar, befehle::Offen, fehler};
 use std::{fs, sync::Mutex};
 use tauri::{AppHandle, Emitter, State, ipc::Response};
@@ -30,10 +30,16 @@ pub fn kompilieren(app: AppHandle, offen: State<Offen>, werkstatt: State<Werksta
     let ordner = offen.projekt(&projekt)?;
     let tex = texlive::finden().ok_or(KEIN_TEX)?;
     let abbruch = werkstatt.anmelden();
-    let r = uebersetzen(&tex, &ordner, &auftrag, &werkstatt, &abbruch, &|text| {
-        let _ = app.emit(STAND, text);
-    }, &|| {
-        let _ = app.emit("pdf-zwischenstand", &projekt);
+    let r = uebersetzen(&tex, &ordner, &auftrag, &werkstatt, &abbruch, &Melder {
+        schritt: &|text| {
+            let _ = app.emit(STAND, text);
+        },
+        anteil: &|anteil| {
+            let _ = app.emit("kompilieren-anteil", anteil);
+        },
+        zwischenstand: &|| {
+            let _ = app.emit("pdf-zwischenstand", &projekt);
+        },
     })?;
     debug_assert!(r.art != Art::Abgebrochen || r.log.is_empty());
     Ok(r)

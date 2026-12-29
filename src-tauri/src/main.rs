@@ -5,6 +5,7 @@ mod dateien;
 mod einstellungen;
 mod kompilieren;
 mod vorlagen;
+mod zeichnen;
 
 use tauri::Manager;
 
@@ -70,6 +71,8 @@ fn main() {
             vorlagen::vorlage_importieren,
             vorlagen::vorlage_loeschen,
             vorlagen::projekt_anlegen,
+            zeichnen::pdf_zerlegen,
+            zeichnen::zeichnung_als_pdf,
         ])
         .run(tauri::generate_context!())
         .expect("Texwell konnte nicht starten");

@@ -134,7 +134,12 @@ pub fn ohne_fenster(befehl: &mut Command) {
 
 /// Führt ein Programm aus. Mit `abbruch` lässt es sich beenden. Ohne läuft es zu Ende,
 /// auch wenn Texwell schließt: Eine halbe Paketinstallation würde TeX Live beschädigen.
-pub fn ausfuehren(befehl: &mut Command, abbruch: Option<&Abbruch>, hoechstens: Duration, mut zeile: impl FnMut(&str)) -> io::Result<Ende> {
+pub fn ausfuehren(befehl: &mut Command, abbruch: Option<&Abbruch>, hoechstens: Duration, zeile: impl FnMut(&str)) -> io::Result<Ende> {
+    ausfuehren_mit(befehl, abbruch, hoechstens, zeile, |_| {})
+}
+
+/// `stueck` bekommt die Ausgabe sofort, auch mitten in der Zeile. TeX schreibt Seitenzahlen ohne Umbruch.
+pub fn ausfuehren_mit(befehl: &mut Command, abbruch: Option<&Abbruch>, hoechstens: Duration, mut zeile: impl FnMut(&str), mut stueck: impl FnMut(&[u8])) -> io::Result<Ende> {
     let (leser, schreiber) = io::pipe()?;
     befehl.stdin(Stdio::null()).stdout(schreiber.try_clone()?).stderr(schreiber);
     ohne_fenster(befehl);
@@ -173,11 +178,29 @@ pub fn ausfuehren(befehl: &mut Command, abbruch: Option<&Abbruch>, hoechstens: D
     let mut ausgabe = String::new();
     let mut leser = BufReader::new(leser);
     let mut roh = Vec::new();
-    while leser.read_until(b'\n', &mut roh)? > 0 {
-        let text = String::from_utf8_lossy(&roh);
+    let mut abgeben = |roh: &[u8]| {
+        let text = String::from_utf8_lossy(roh);
         zeile(text.trim_end());
         ausgabe.push_str(&text);
-        roh.clear();
+    };
+    loop {
+        let neu = leser.fill_buf()?;
+        if neu.is_empty() {
+            break;
+        }
+        stueck(neu);
+        for teil in neu.split_inclusive(|b| *b == b'\n') {
+            roh.extend_from_slice(teil);
+            if teil.ends_with(b"\n") {
+                abgeben(&roh);
+                roh.clear();
+            }
+        }
+        let n = neu.len();
+        leser.consume(n);
+    }
+    if !roh.is_empty() {
+        abgeben(&roh);
     }
     let status = kind.wait()?;
     drop(fertig);

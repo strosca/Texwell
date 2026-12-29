@@ -9,6 +9,7 @@
   --text: 13.5px;
   --text-klein: 12.5px;
   --text-gross: 17px;
+  --text-winzig: 12px; /* Statusleiste */
   --text-code: 13px;
   --zeile-code: 1.65;
 
@@ -19,13 +20,15 @@
   --hoehe-knopf: 32px;
   --hoehe-reiter: 42px;
   --hoehe-zeile: 28px;
-  --hoehe-kopf: 54px;
+  --hoehe-kopf: 50px;
+  --hoehe-status: 26px;
 
   --ebene-klar: 60%; /* Claude als schmale Leiste: wie viel Fläche durchkommt */
   --ebene-chat: 93%; /* als Chat, zum Lesen fast deckend */
   --ebene-dauer: 0.32s;
 
   --blatt: #ffffff; /* unter Bildern, wie Papier */
+  --griff: #1a73e8; /* Rahmen und Griffe beim Zeichnen, liegen immer auf dem weißen Blatt */
   /* Das Terminal sieht in jedem Theme aus wie das von Windows. */
   --schrift-terminal: 'Cascadia Mono', Consolas, monospace;
   --terminal-grund: #0c0c0c;
