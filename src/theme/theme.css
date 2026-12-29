@@ -5,6 +5,7 @@
 
 :root {
   --schrift: 'Figtree Variable', 'Segoe UI', sans-serif;
+  --claude: #d97757; /* Farbe des Claude-Zeichens, in jedem Theme gleich */
   --schrift-code: 'JetBrains Mono', Consolas, monospace;
   --text: 13.5px;
   --text-klein: 12.5px;

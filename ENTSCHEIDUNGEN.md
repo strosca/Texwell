@@ -48,7 +48,7 @@ Alles Wünsche des Nutzers. Chat und Vorlagen sind dafür aus Meilenstein 5 und 
 - **„Immer erlauben“ gilt nur für die Sitzung.** Claude Code schlägt vor, die Regel ins Projekt zu schreiben. Das ändert Texwell ab.
 - **Antworten werden aus einzelnen Elementen aufgebaut, nie als HTML.** So kann nichts darin ein Skript starten. Zerlegt wird der Text mit `marked` 18 (MIT).
 - **Word und andere Formate** liegen als Kopie unter `%LOCALAPPDATA%\de.texwell.app\anhaenge`, Claude bekommt den Pfad. Nach einer Woche räumt Texwell sie weg.
-- **Eigenes Zeichen statt des Logos von Anthropic**, weil das Repository öffentlich ist.
+- **Das echte Claude-Zeichen am Claude-Knopf**, Wunsch des Nutzers. Es ist eine Marke von Anthropic und steht nur dort, nicht als Zeichen von Texwell. Vor einer Weitergabe der App klären.
 - **Die Gliederung zeigt immer das ganze Dokument**, auch wenn ein Kapitel offen ist. Sonst wechselte sie bei jedem Sprung. Was in anderen Dateien steht, ist blasser.
 - **Vorlagen sind normale Ordner** unter `%APPDATA%\de.texwell.app\vorlagen`. ZIP-Dateien liest `zip` 9 (MIT). Pfade, die aus dem Zielordner führen, lehnt Texwell ab.
 

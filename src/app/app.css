@@ -148,9 +148,8 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 
 /* Claude: Ebene über der App */
 .claude-knopf { margin-left: 4px; font-weight: 600; }
-.claude-knopf .symbol { color: var(--akzent-zwei); stroke-width: 1.8; }
 .claude-knopf[aria-expanded='true'] { background: var(--gewaehlt); }
-.claude-knopf.laeuft .symbol { animation: funke 2.4s linear infinite; }
+.claude-knopf.laeuft .claude-zeichen { animation: funke 2.4s linear infinite; }
 .claude-knopf .punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--akzent-zwei); }
 @keyframes funke { to { transform: rotate(360deg); } }
 
@@ -277,7 +276,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .start .ort span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .start .ort b { font-weight: 600; color: var(--tinte); }
 .kopf .startknopf { padding: 0 6px; margin-left: -8px; }
-@media (prefers-reduced-motion: reduce) { .claude-ebene, .claude-ebene .klappe, .claude-knopf .symbol { transition: none; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .claude-ebene, .claude-ebene .klappe, .claude-knopf .claude-zeichen { transition: none; animation: none !important; } }
 
 /* Reiterinhalte liegen bei Dockview in einer eigenen Ebene über den Slots. */
 .dv-render-overlay { border-radius: 0 0 var(--rund) var(--rund); overflow: hidden; }

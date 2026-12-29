@@ -1,7 +1,7 @@
 // Claude oben rechts über der App: zuerst nur eine Eingabezeile, nach dem Absenden der ganze Chat.
 // Ausblenden versteckt nur. Die Sitzung läuft in chat.ts weiter.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Symbol } from '../../gemeinsam/Symbol'
+import { ClaudeZeichen, Symbol } from '../../gemeinsam/Symbol'
 import { useProjekt } from '../projekt/projekt'
 import { Aenderung, Rueckfrage } from './Anfragen'
 import type { Anhang } from './anhang'
@@ -19,7 +19,7 @@ export function ClaudeKnopf() {
   const wartet = anfragen.length > 0
   return (
     <button className={`knopf claude-knopf ${laeuft ? 'laeuft' : ''}`} aria-expanded={offen} title="Claude ein- oder ausblenden (Strg+K)" onClick={() => zeigen()}>
-      <Symbol name="funke" /><span>Claude</span>
+      <ClaudeZeichen /><span>Claude</span>
       {!offen && (neues || wartet) && <i className="punkt" title={wartet ? 'Claude wartet auf deine Antwort' : 'Claude ist fertig'} />}
     </button>
   )
