@@ -1,9 +1,9 @@
 //! Befehle für die Oberfläche.
 
-use super::{Art, Auftrag, Melder, Orte, Resultat, Werkstatt, synctex, texlive, uebersetzen};
+use super::{Art, Auftrag, Melder, Orte, Resultat, Werkstatt, synctex, texlive, uebersetzen, vorspann_speichern};
 use crate::dateien::{Ergebnis, atomar, befehle::Offen, fehler};
 use std::{fs, sync::Mutex};
-use tauri::{AppHandle, Emitter, State, ipc::Response};
+use tauri::{AppHandle, Emitter, Manager, State, ipc::Response};
 
 /// Verhindert, dass zwei Einrichtungen in denselben Ordner schreiben.
 #[derive(Default)]
@@ -41,6 +41,11 @@ pub fn kompilieren(app: AppHandle, offen: State<Offen>, werkstatt: State<Werksta
             let _ = app.emit("pdf-zwischenstand", &projekt);
         },
     })?;
+    if r.art == Art::Gut {
+        let app = app.clone();
+        // Nur Beiwerk: Klappt es nicht, dauert der nächste Lauf so lange wie bisher.
+        std::thread::spawn(move || vorspann_speichern(&tex, &ordner, &auftrag, &app.state::<Werkstatt>()));
+    }
     debug_assert!(r.art != Art::Abgebrochen || r.log.is_empty());
     Ok(r)
 }

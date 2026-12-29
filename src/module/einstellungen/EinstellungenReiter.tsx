@@ -58,11 +58,11 @@ export function EinstellungenReiter() {
           </select>
         </label>
         <label>
-          <span>Automatisch kompilieren<small>Nach jedem Speichern, etwa eine Sekunde nach dem Tippen.</small></span>
+          <span>Automatisch kompilieren<small>In Schreibpausen und wenn du aus dem Text klickst. Ist eine Formel oder Klammer noch offen, wartet Texwell länger. Strg+S kompiliert sofort.</small></span>
           <input type="checkbox" checked={e.auto} onChange={() => setzen({ auto: !e.auto })} />
         </label>
         <label>
-          <span>Diagramme merken<small>Zeichnet TikZ- und pgfplots-Diagramme nur neu, wenn sich etwas daran ändert. „Neu aufbauen“ in der Fehlerliste zeichnet alle neu.</small></span>
+          <span>Schneller kompilieren<small>Merkt sich fertige Diagramme und, mit pdfLaTeX, die geladenen Pakete, bis sich etwas daran ändert. „Neu aufbauen“ in der Fehlerliste beginnt von vorn.</small></span>
           <input type="checkbox" checked={e.merken} onChange={() => setzen({ merken: !e.merken })} />
         </label>
         <label>

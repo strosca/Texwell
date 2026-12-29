@@ -162,6 +162,69 @@ fn diagramme_mit(tex: &Tex, engine: Engine) {
     assert_eq!(gezeichnet(&Auftrag { merken: false, neu: true, ..a.clone() }).len(), 4, "{engine:?}: abgeschaltet");
 }
 
+/// Mit gespeichertem Vorspann muss dasselbe herauskommen, und Änderungen daran müssen ankommen.
+#[test]
+fn vorspann_wird_wiederverwendet() {
+    let Some(tex) = tex() else { return };
+    let haupt = |vorn: &str, text: &str| format!("\\documentclass{{article}}\n\\usepackage[T1]{{fontenc}}\n\\usepackage[ngerman]{{babel}}\n\\input{{Kapitel ü/vorn}}\n{vorn}\\usepackage[backend=biber]{{biblatex}}\n\\addbibresource{{l.bib}}\n\\begin{{document}}\n\\wert\n\n{text}\n\\include{{Kapitel ü/a}}\n\\cite{{m}}\\printbibliography\n\\end{{document}}\n");
+    let t = projekt(&[
+        ("Größe 1.tex", &haupt("", "Eins")),
+        ("Kapitel ü/vorn.tex", "\\newcommand{\\wert}{Alt}\n"),
+        ("Kapitel ü/a.tex", "\\section{Übung}\\label{a}\nSiehe \\ref{a}.\n"),
+        ("l.bib", "@book{m, author={Müller, Jörg}, title={Über Öfen}, year={2020}}\n"),
+    ]);
+    let (w, a) = (Werkstatt::default(), auftrag("Größe 1.tex"));
+    let orte = Orte::neu(&t.p, &a.haupt).unwrap();
+    let los = || {
+        let r = lauf(&tex, &t.p, &a, &w);
+        let lesbar = tex.befehl("pdftotext.exe").args(["-enc", "UTF-8"]).arg(orte.anzeige("pdf")).arg("-").output().unwrap().stdout;
+        (r, String::from_utf8_lossy(&lesbar).into_owned())
+    };
+    let schnell = |r: &Resultat| r.log.contains(".texwell/vorspann/start.tex");
+    let gut = |(r, text): (Resultat, String), mit: bool, enthaelt: &str| {
+        assert_eq!(r.art, Art::Gut, "{enthaelt}: {}", r.log);
+        assert_eq!(schnell(&r), mit, "{enthaelt}: {}", r.log.lines().next().unwrap());
+        assert!(text.contains(enthaelt), "{enthaelt}: {text}");
+        assert!(text.contains("Über Öfen") && text.contains("Siehe 1."), "{text}");
+    };
+    gut(los(), false, "Eins");
+    vorspann_speichern(&tex, &t.p, &a, &w).unwrap();
+    fs::write(t.p.join("Größe 1.tex"), haupt("", "Anders")).unwrap();
+    gut(los(), true, "Anders");
+    // Jetzt nur Text: ein Durchgang ohne latexmk.
+    let notiz = fs::read(orte.hilfs("fdb_latexmk")).unwrap();
+    fs::write(t.p.join("Größe 1.tex"), haupt("", "Zwei")).unwrap();
+    gut(los(), true, "Zwei");
+    assert_eq!(fs::read(orte.hilfs("fdb_latexmk")).unwrap(), notiz, "ohne latexmk");
+    let s = zum_pdf(&tex, &t.p, &a.haupt, "Kapitel ü/a.tex", 2).unwrap().expect("Stelle im PDF");
+    assert_eq!(zum_text(&tex, &t.p, &a.haupt, s.seite, s.x + 35.0, s.y + s.hoehe / 2.0).unwrap(), Some(Zeile { pfad: "Kapitel ü/a.tex".into(), zeile: 2 }));
+    // Neue Verweise und neue Literatur brauchen mehr als einen Durchgang.
+    fs::write(t.p.join("Größe 1.tex"), haupt("", "\\section{Neu}Drei \\ref{a}!")).unwrap();
+    let (r, text) = los();
+    assert!(r.art == Art::Gut && text.contains("Drei 2!") && text.contains("Siehe 2."), "{text}");
+    fs::write(t.p.join("l.bib"), "@book{m, author={Müller, Jörg}, title={Kalte Kamine}, year={2020}}\n").unwrap();
+    assert!(los().1.contains("Kalte Kamine"));
+    fs::write(t.p.join("l.bib"), "@book{m, author={Müller, Jörg}, title={Über Öfen}, year={2020}}\n").unwrap();
+    fs::write(t.p.join("Größe 1.tex"), haupt("", "Vier")).unwrap();
+    gut(los(), true, "Vier");
+    // Fehler im Text nennen weiter Datei und Zeile.
+    fs::write(t.p.join("Kapitel ü/a.tex"), "\\section{Übung}\\label{a}\nSiehe \\ref{a}.\n\\gibtsnicht\n").unwrap();
+    let (r, _) = los();
+    assert!(r.art == Art::Fehler && r.log.contains("a.tex:3: Undefined control sequence"), "{}", r.log);
+    fs::write(t.p.join("Kapitel ü/a.tex"), "\\section{Übung}\\label{a}\nSiehe \\ref{a}.\n").unwrap();
+    // Eine Datei des Vorspanns ändert sich: Das alte Format gilt sofort nicht mehr.
+    fs::write(t.p.join("Kapitel ü/vorn.tex"), "\\newcommand{\\wert}{Ganz neu}\n").unwrap();
+    gut(los(), false, "Ganz neu");
+    vorspann_speichern(&tex, &t.p, &a, &w).unwrap();
+    fs::write(t.p.join("Größe 1.tex"), haupt("", "Fünf")).unwrap();
+    gut(los(), true, "Ganz neu");
+    // Eine Farbe im Vorspann kann ein Format nicht behalten.
+    fs::write(t.p.join("Größe 1.tex"), haupt("\\usepackage{xcolor}\\color{blue}\n", "Blau")).unwrap();
+    gut(los(), false, "Blau");
+    vorspann_speichern(&tex, &t.p, &a, &w).unwrap();
+    gut(los(), false, "Blau");
+}
+
 /// Misst an der Kopie eines echten Projekts. Aufruf: `TEXWELL_KOPIE=<Ordner> TEXWELL_HAUPT=main.tex
 /// TEXWELL_KAPITEL=kapitel/1.tex cargo test --release dauer -- --ignored --nocapture`. Verändert die Kopie!
 #[test]
@@ -174,7 +237,8 @@ fn dauer_mit_vielen_diagrammen() {
     let datei = p.join(kapitel);
     let text = fs::read_to_string(&datei).unwrap();
     let zuerst = text.find("\n\n").unwrap();
-    for (name, neu) in [("erster Lauf", text.clone()), ("ein Wort geändert", format!("{} Wort{}", &text[..zuerst], &text[zuerst..])), ("Diagramm geändert", text.replacen("\\end{tikzpicture}", "\\draw (0,0) circle (1pt);\n\\end{tikzpicture}", 1)), ("danach wieder Text", format!("{} Wort{}", &text[..zuerst], &text[zuerst..]).replacen("\\end{tikzpicture}", "\\draw (0,0) circle (1pt);\n\\end{tikzpicture}", 1))] {
+    let _ = vorspann_speichern(&tex, &p, &auftrag(&haupt), &w);
+    for (name, neu) in [("erster Lauf", text.clone()), ("noch mal ein Wort", format!("{} Wort{}", &text[..zuerst], &text[zuerst..])), ("und noch eins", format!("{} Worte{}", &text[..zuerst], &text[zuerst..])), ("wie am Anfang", text.clone()), ("ein Wort geändert", format!("{} Wort{}", &text[..zuerst], &text[zuerst..])), ("Diagramm geändert", text.replacen("\\end{tikzpicture}", "\\draw (0,0) circle (1pt);\n\\end{tikzpicture}", 1)), ("danach wieder Text", format!("{} Wort{}", &text[..zuerst], &text[zuerst..]).replacen("\\end{tikzpicture}", "\\draw (0,0) circle (1pt);\n\\end{tikzpicture}", 1))] {
         fs::write(&datei, neu).unwrap();
         let uhr = Instant::now();
         let zuerst_da = Mutex::new(None);

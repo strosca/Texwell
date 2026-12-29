@@ -2,11 +2,13 @@
 import { listen } from '@tauri-apps/api/event'
 import { create } from 'zustand'
 import { rust, type Engine, type Projekteinstellungen, type Resultat } from '../../gemeinsam/rust'
-import { allesSichern, useDokumente } from '../editor/dokumente'
+import { completionStatus } from '@codemirror/autocomplete'
+import { allesSichern, dokument, tasten, useDokumente } from '../editor/dokumente'
 import { engineRaten, hauptdateiRaten } from '../projekt/index'
 import { projekteinstellungen, projekteinstellungenMerken, useProjekt } from '../projekt/projekt'
 import { texte, texteVeraltet } from '../projekt/texte'
 import { auswerten, type Problem } from './log'
+import { halbfertig, pause } from './pausen'
 
 type Zustand = {
   /** `undefined`, solange noch gesucht wird. */
@@ -26,8 +28,10 @@ type Zustand = {
   /** Zählt hoch, sobald ein neues PDF bereitliegt. */
   pdfNr: number
   problemeOffen: boolean
+  /** Es gibt Änderungen, die noch nicht im PDF sind. Der Text sagt, worauf Texwell wartet. */
+  wartet: string
 }
-const LEER = { laeuft: false, haupt: null, engine: 'pdflatex' as Engine, resultat: null, probleme: [], fehler: '', pdfNr: 0 }
+const LEER = { laeuft: false, haupt: null, engine: 'pdflatex' as Engine, resultat: null, probleme: [], fehler: '', pdfNr: 0, wartet: '' }
 export const useKompilieren = create<Zustand>(() => ({ tex: undefined, einrichten: false, schritt: '', anteil: null, problemeOffen: false, ...LEER }))
 const { getState: jetzt, setState: setzen } = useKompilieren
 
@@ -49,6 +53,10 @@ export async function kompilieren({ neu = false, vonHand = true } = {}) {
   const projekt = projektPfad()
   if (!projekt || !jetzt().tex || jetzt().einrichten) return
   const nr = ++lauf
+  nichtsFaellig()
+  automatisch = !vonHand
+  erstesDa = false
+  bekanntMerken()
   const gilt = () => nr === lauf && projektPfad() === projekt
   setzen({ laeuft: true, schritt: 'Kompiliert', anteil: null, fehler: '' })
   try {
@@ -61,6 +69,8 @@ export async function kompilieren({ neu = false, vonHand = true } = {}) {
     const [{ haupt, engine }, stand] = await Promise.all([zielBestimmen(), rust.fingerabdruck(projekt)])
     if (!gilt()) return
     letzterStand = stand
+    // Dieselbe Änderung wurde inzwischen noch einmal gemeldet.
+    if (faelligerStand === stand) nichtsFaellig()
     if (!haupt) return setzen({ laeuft: false, haupt, fehler: 'Texwell findet keine Datei mit \\documentclass und \\begin{document}.' })
     setzen({ haupt, engine })
     const r = await rust.kompilieren(projekt, { haupt, engine, shellEscape: projekteinstellungen().shellEscape, neu, merken: projekteinstellungen().merken })
@@ -91,6 +101,7 @@ export async function pdfAktuell(): Promise<boolean> {
 
 export function abbrechen() {
   lauf++
+  nichtsFaellig()
   setzen({ laeuft: false })
   void rust.kompilierenAbbrechen()
 }
@@ -102,15 +113,59 @@ export async function trotzdemZeigen() {
   setzen((s) => ({ pdfNr: s.pdfNr + 1 }))
 }
 
+// Automatisch kompiliert wird nicht sofort, sondern wenn es passt.
+let faellig = false, faelligerStand = ''
+let uhr: ReturnType<typeof setTimeout> | undefined
+/** Letzter Tastendruck im Text und letzte Änderung überhaupt. */
+let getippt = 0, geaendert = 0
+/** Der laufende Lauf kam nicht vom Nutzer. Hat er sein erstes PDF schon gezeigt? */
+let automatisch = false, erstesDa = false
+/** Was beim letzten Lauf schon offen war, hält den nächsten nicht mehr auf. */
+const bekannt = new Map<string, string>()
+
+function nichtsFaellig() {
+  faellig = false
+  clearTimeout(uhr)
+  if (jetzt().wartet) setzen({ wartet: '' })
+}
+function offenes(): string {
+  const { aktiv } = useDokumente.getState(), d = dokument(aktiv)
+  if (!d || !/\.(tex|ltx)$/i.test(aktiv)) return ''
+  return halbfertig(d.text, d.view.state.selection.main.head)
+}
+function bekanntMerken() {
+  const { aktiv } = useDokumente.getState()
+  if (aktiv) bekannt.set(aktiv, offenes())
+}
+
+/** Startet den fälligen Lauf oder stellt die Uhr auf den nächsten passenden Moment. */
+function planen(sofort = false) {
+  clearTimeout(uhr)
+  if (!faellig || !projekteinstellungen().auto) return nichtsFaellig()
+  // Ein begonnener Lauf darf sein PDF noch zeigen. Sonst käme beim Schreiben nie eines zustande.
+  if (jetzt().laeuft && automatisch && !erstesDa && !sofort) return setzen({ wartet: 'Kompiliert gleich noch mal' })
+  const { aktiv } = useDokumente.getState(), view = dokument(aktiv)?.view
+  const schreibt = !!view?.hasFocus && document.hasFocus()
+  const offen = schreibt ? offenes() : ''
+  const unfertig = schreibt && (completionStatus(view.state) === 'active' || (!!offen && offen !== bekannt.get(aktiv)))
+  const rest = Math.max(getippt, geaendert) + pause(jetzt().resultat?.dauerMs ?? 0, { schreibt, offen: unfertig }) - Date.now()
+  if (sofort || rest <= 0) return void kompilieren({ vonHand: false })
+  setzen({ wartet: unfertig ? `Wartet noch. ${offen}`.trim() : 'Kompiliert in der nächsten Schreibpause' })
+  uhr = setTimeout(planen, rest)
+}
+
 /** Nach jeder Änderung im Projekt. Kompiliert nur, wenn sich wirklich etwas geändert hat. */
-export async function projektGeaendert() {
+export async function projektGeaendert(sofort = false) {
   texteVeraltet()
   const projekt = projektPfad()
   if (!projekt || !jetzt().tex || !projekteinstellungen().auto) return
   const stand = await rust.fingerabdruck(projekt).catch(() => letzterStand)
   if (stand === letzterStand || projektPfad() !== projekt) return
-  letzterStand = stand
-  void kompilieren({ vonHand: false })
+  // Kam die Änderung nicht vom Tippen, etwa von Claude, zählt die Ruhe ab jetzt.
+  if (Date.now() - getippt > 2500) geaendert = Date.now()
+  faellig = true
+  faelligerStand = stand
+  planen(sofort)
 }
 
 /** Ändert die Einstellungen des offenen Projekts und kompiliert damit neu. */
@@ -133,6 +188,8 @@ export async function einrichten() {
 async function projektGeoeffnet() {
   lauf++
   letzterStand = ''
+  nichtsFaellig()
+  bekannt.clear()
   setzen(LEER)
   texteVeraltet()
   const projekt = projektPfad()
@@ -151,13 +208,30 @@ export function kompilierenStarten() {
   void listen<string>('kompilieren-stand', (e) => setzen({ schritt: e.payload }))
   void listen<number | null>('kompilieren-anteil', (e) => setzen({ anteil: e.payload }))
   // Der erste Durchgang ist zu sehen, während LaTeX noch Verweise nachzieht.
-  void listen<string>('pdf-zwischenstand', (e) => e.payload === projektPfad() && jetzt().laeuft && setzen((s) => ({ pdfNr: s.pdfNr + 1 })))
+  void listen<string>('pdf-zwischenstand', (e) => {
+    if (e.payload !== projektPfad() || !jetzt().laeuft) return
+    erstesDa = true
+    setzen((s) => ({ pdfNr: s.pdfNr + 1 }))
+    planen()
+  })
   useProjekt.subscribe((s, vorher) => {
     if (s.projekt === vorher.projekt) return
     if (vorher.projekt) void rust.kompilierenAbbrechen()
     void projektGeoeffnet().catch((e) => setzen({ fehler: String(e) }))
   })
   // Auf Netzlaufwerken meldet Windows nichts, deshalb auch nach eigenem Speichern nachsehen.
+  useDokumente.subscribe((s, vorher) => {
+    const neu = s.offen[s.aktiv]
+    if (neu?.zustand !== 'offen' || neu === vorher.offen[s.aktiv]) return
+    getippt = Date.now()
+    if (faellig) planen()
+  })
+  // Strg+S heißt: jetzt. Wer den Text verlässt, will wohl das PDF ansehen.
+  tasten.gespeichert = () => void projektGeaendert(true)
+  const verlassen = () => setTimeout(() => faellig && planen())
+  document.addEventListener('focusout', verlassen)
+  window.addEventListener('blur', verlassen)
+  useKompilieren.subscribe((s, vorher) => !s.laeuft && vorher.laeuft && faellig && planen())
   useDokumente.subscribe((s, vorher) => s.gespeichertUm !== vorher.gespeichertUm && s.gespeichertUm && void projektGeaendert())
   void rust.texOrt().then((tex) => {
     setzen({ tex })

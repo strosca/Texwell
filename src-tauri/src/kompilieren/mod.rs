@@ -10,6 +10,7 @@ mod synctex;
 #[cfg(test)]
 mod tests;
 pub mod texlive;
+mod vorspann;
 
 use crate::dateien::{Eintrag, Ergebnis, atomar, aufloesen, baum, fehler};
 use diagramme::{Gedaechtnis, Vorbereitet};
@@ -17,13 +18,15 @@ use fortschritt::{Balken, seiten_im};
 use prozess::{Abbruch, ausfuehren_mit};
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::HashSet,
+    collections::{BTreeMap, HashMap, HashSet},
     fs,
+    hash::{DefaultHasher, Hash, Hasher},
     path::{Path, PathBuf},
     sync::{Mutex, MutexGuard, TryLockError},
     time::{Duration, Instant},
 };
 use texlive::Tex;
+use vorspann::Vorspann;
 
 const HOECHSTENS: Duration = Duration::from_secs(15 * 60);
 /// Mehr fehlende Pakete lädt ein einzelner Lauf nicht nach.
@@ -47,7 +50,7 @@ pub struct Auftrag {
     pub shell_escape: bool,
     /// Alles neu aufbauen statt nur Geändertes.
     pub neu: bool,
-    /// Fertige Diagramme wiederverwenden.
+    /// Fertige Diagramme und den geladenen Vorspann wiederverwenden.
     pub merken: bool,
 }
 
@@ -82,6 +85,11 @@ pub struct Werkstatt {
     unterbrochen: Mutex<HashSet<PathBuf>>,
     /// Dateien, die kein Paket enthält. Nicht bei jedem Speichern erneut im Internet suchen.
     vergeblich: Mutex<HashSet<String>>,
+    /// Womit latexmk zuletzt ganz fertig wurde, je Hauptdatei. Ist alles außer dem Text noch gleich,
+    /// genügt meist ein einziger Durchgang.
+    rund: Mutex<HashMap<PathBuf, u64>>,
+    /// Speichert gerade nebenher einen Vorspann.
+    nebenher: Mutex<Option<Abbruch>>,
 }
 
 impl Werkstatt {
@@ -96,6 +104,13 @@ impl Werkstatt {
 
     pub fn abbrechen(&self) {
         if let Some(alt) = self.aktuell.lock().unwrap().take() {
+            alt.abbrechen();
+        }
+        self.nebenher_beenden(None);
+    }
+
+    fn nebenher_beenden(&self, neu: Option<Abbruch>) {
+        if let Some(alt) = std::mem::replace(&mut *self.nebenher.lock().unwrap(), neu) {
             alt.abbrechen();
         }
     }
@@ -181,6 +196,60 @@ pub fn fehlende_datei(log: &str) -> Option<String> {
     })
 }
 
+/// Speichert den Vorspann für die nächsten Läufe. Läuft nebenher und hält nichts auf.
+pub fn vorspann_speichern(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Werkstatt) -> Ergebnis<()> {
+    if auftrag.engine != Engine::Pdflatex || !auftrag.merken || auftrag.shell_escape {
+        return Ok(());
+    }
+    let orte = Orte::neu(projekt, &auftrag.haupt)?;
+    let abbruch = Abbruch::default();
+    werkstatt.nebenher_beenden(Some(abbruch.clone()));
+    Vorspann { tex, orte: &orte }.bauen(&abbruch)
+}
+
+/// Alles, was außer dem Text das Ergebnis bestimmt, etwa Literatur und Bilder.
+fn drumherum(projekt: &Path, orte: &Orte, art: &str) -> Ergebnis<u64> {
+    fn sammeln(basis: &Path, liste: Vec<Eintrag>, h: &mut DefaultHasher) {
+        for e in liste {
+            match e.kinder {
+                Some(k) => sammeln(basis, k, h),
+                None if e.pfad.to_lowercase().ends_with(".tex") => {}
+                None => {
+                    let m = fs::metadata(basis.join(&e.pfad)).ok();
+                    (&e.pfad, m.as_ref().map(|m| m.len()), m.and_then(|m| m.modified().ok())).hash(h);
+                }
+            }
+        }
+    }
+    let mut h = DefaultHasher::new();
+    (art, &orte.name).hash(&mut h);
+    sammeln(projekt, baum(projekt)?, &mut h);
+    Ok(h.finish())
+}
+
+/// Was TeX für den nächsten Durchgang aufschreibt: Verweise, Verzeichnisse, Zitate. Bleibt es
+/// gleich, ändert ein weiterer Durchgang nichts mehr.
+fn notizen(ordner: &Path) -> BTreeMap<PathBuf, u64> {
+    const OHNE: [&str; 7] = [".pdf", ".log", ".fls", ".fdb_latexmk", ".synctex.gz", ".blg", ".xdv"];
+    fn sammeln(ordner: &Path, oben: bool, alle: &mut BTreeMap<PathBuf, u64>) {
+        for e in fs::read_dir(ordner).into_iter().flatten().flatten() {
+            let (pfad, name) = (e.path(), e.file_name().to_string_lossy().into_owned());
+            if e.file_type().is_ok_and(|t| t.is_dir()) {
+                if !oben || !["anzeige", "gemerkt", "vorspann"].contains(&name.as_str()) {
+                    sammeln(&pfad, false, alle);
+                }
+            } else if !OHNE.iter().any(|x| name.ends_with(x)) {
+                let mut h = DefaultHasher::new();
+                fs::read(&pfad).ok().hash(&mut h);
+                alle.insert(pfad, h.finish());
+            }
+        }
+    }
+    let mut alle = BTreeMap::new();
+    sammeln(ordner, true, &mut alle);
+    alle
+}
+
 /// Das Log soll lange Zeilen nicht umbrechen, sonst lassen sich Pfade nicht lesen.
 fn umgebung(befehl: &mut std::process::Command, orte: &Orte) {
     befehl.current_dir(&orte.ordner).env("max_print_line", "10000").env("error_line", "254").env("half_error_line", "238");
@@ -237,7 +306,13 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
     };
     // Mit einer latexmkrc oder shell-escape kann das Projekt alles verändern, auch den Aufruf selbst.
     let merken = auftrag.merken && !auftrag.shell_escape;
+    let vorspann = Vorspann { tex, orte: &orte };
+    let mut mit_vorspann = merken && auftrag.engine == Engine::Pdflatex;
+    // Was nur mit gespeichertem Vorspann scheiterte, ist vielleicht gar kein Fehler im Text.
+    let mut verdacht: Option<String> = None;
     if auftrag.neu {
+        vorspann.vergessen();
+        werkstatt.rund.lock().unwrap().remove(&schluessel);
         werkstatt.vergeblich.lock().unwrap().clear();
         gedaechtnis.vergessen();
     }
@@ -245,12 +320,44 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         melden("Kompiliert".into());
         // Bleibt der Eintrag stehen, wurde der Lauf abgebrochen.
         let halb = !werkstatt.unterbrochen.lock().unwrap().insert(schluessel.clone());
+        let fertig = if mit_vorspann { vorspann.finden() } else { None };
+        let start = vorspann.starten(fertig.as_ref())?;
+        let format = fertig.as_ref().map(|f| format!("-fmt=.texwell/vorspann/{}", f.schluessel));
         // Das Merken ist nur Beiwerk: Klappt es nicht, wird normal kompiliert.
-        let vorbereitet = if merken { gedaechtnis.vorbereiten(abbruch, HOECHSTENS, melden, &balken).unwrap_or(Vorbereitet::Ohne) } else { Vorbereitet::Ohne };
+        let vorbereitet = if merken { gedaechtnis.vorbereiten((&format, &start), abbruch, HOECHSTENS, melden, &balken).unwrap_or(Vorbereitet::Ohne) } else { Vorbereitet::Ohne };
         if abbruch.ist_ab() {
             return Ok(abgebrochen());
         }
         melden("Kompiliert".into());
+        let vorweg = format!("{}{start}", if let Vorbereitet::Mit(v) = &vorbereitet { v.as_str() } else { "" });
+
+        // Meist ändert sich nur Text. Dann genügt ein Durchgang ohne den Umweg über latexmk.
+        let stand = drumherum(projekt, &orte, &format!("{:?} {start} {}", auftrag.engine, auftrag.merken))?;
+        let rund = werkstatt.rund.lock().unwrap().remove(&schluessel);
+        let mut direkt = None;
+        let mut genuegt = false;
+        if rund == Some(stand) && !neu && !halb && !auftrag.shell_escape && auftrag.engine != Engine::Xelatex && !matches!(vorbereitet, Vorbereitet::Gescheitert(_)) && orte.hilfs("aux").is_file() {
+            let vorher = notizen(&hilfsordner);
+            let mut befehl = tex.befehl(gedaechtnis.programm);
+            umgebung(&mut befehl, &orte);
+            befehl.args(&format).args(["-output-directory=.texwell", "-synctex=1", "-interaction=nonstopmode", "-file-line-error"]);
+            befehl.arg(format!("-jobname={}", orte.stamm)).arg(format!("{vorweg}\\input{{{}}}", orte.name));
+            let ende = ausfuehren_mit(&mut befehl, Some(abbruch), HOECHSTENS, |_| {}, |s| balken.lesen(s)).map_err(|e| fehler("LaTeX ließ sich nicht starten", e))?;
+            if abbruch.ist_ab() {
+                return Ok(abgebrochen());
+            }
+            genuegt = ende.ok && notizen(&hilfsordner) == vorher;
+            if ende.ok && !genuegt {
+                balken.durchgang();
+                if orte.zwischenstand() {
+                    zwischenstand();
+                }
+            }
+            if genuegt || !ende.ok {
+                direkt = Some(ende);
+            }
+        }
+
         let mut befehl = tex.befehl("latexmk.exe");
         umgebung(&mut befehl, &orte);
         // -norc: Eine latexmkrc ist ein Programm. Sie läuft nur, wenn der Nutzer das erlaubt hat.
@@ -273,7 +380,10 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
             befehl.arg("-gg");
         }
         let mit_liste = matches!(vorbereitet, Vorbereitet::Mit(_));
-        if let Vorbereitet::Mit(vorweg) = &vorbereitet {
+        if let Some(f) = &format {
+            befehl.arg(format!("-latexoption={f}"));
+        }
+        if !vorweg.is_empty() {
             // Sonst heißt das PDF wie die Liste, weil TeX sie zuerst liest.
             befehl.arg("-usepretex").arg(format!("-pretex={vorweg}")).arg(format!("-jobname={}", orte.stamm));
         }
@@ -294,6 +404,8 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         };
         let ende = if let Vorbereitet::Gescheitert(ende) = vorbereitet {
             ende
+        } else if let Some(ende) = direkt {
+            ende
         } else {
             ausfuehren_mit(&mut befehl, Some(abbruch), HOECHSTENS, weiter, |s| balken.lesen(s)).map_err(|e| fehler("latexmk ließ sich nicht starten", e))?
         };
@@ -307,7 +419,22 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         if mit_liste {
             gedaechtnis.nachbereiten(&text(&orte.hilfs("log")));
         }
+        if !ende.ok && let Some(f) = &fertig && !f.bewaehrt {
+            mit_vorspann = false;
+            verdacht = Some(f.schluessel.clone());
+            continue;
+        }
         if ende.ok {
+            if let Some(s) = &verdacht {
+                vorspann.vermerken(s, false);
+            } else if let Some(f) = &fertig && !f.bewaehrt && text(&orte.hilfs("log")).contains(".texwell/vorspann/start.tex") {
+                // War nichts zu tun, hat latexmk es gar nicht benutzt.
+                vorspann.vermerken(&f.schluessel, true);
+            }
+            // Gilt nur, wenn sich in der Zwischenzeit nichts geändert hat.
+            if genuegt || drumherum(projekt, &orte, &format!("{:?} {start} {}", auftrag.engine, auftrag.merken))? == stand {
+                werkstatt.rund.lock().unwrap().insert(schluessel, stand);
+            }
             if orte.hilfs("pdf").is_file() {
                 orte.uebernehmen()?;
             }

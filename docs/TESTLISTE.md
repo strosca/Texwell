@@ -1,5 +1,13 @@
 # Testliste
 
+## Kompilieren: Zeitpunkt und Tempo
+
+- [ ] Im großen Projekt schreiben: Texwell kompiliert erst, wenn du kurz innehältst. Passt die Länge der Pause?
+- [ ] Eine Formel mit `$` beginnen und stehen lassen: Der Kreis unten links ist leer, beim Zeigen steht dort, worauf Texwell wartet.
+- [ ] Strg+S: Es kompiliert sofort.
+- [ ] Zweimal ein Wort ändern: Ab dem zweiten Mal ist das PDF nach etwa 5 Sekunden da.
+- [ ] Im Vorspann ein Paket oder eine Farbe ändern: Kommt es im PDF an?
+
 ## Git, ZIP und Formatieren
 
 - [ ] Oben „Git“, „Git einrichten“, eine Nachricht schreiben, „Commit“. „Auf GitHub anlegen …“ öffnet den Browser. Die Adresse eintragen, dann „Push“. **Klappt die Anmeldung bei GitHub?** Das konnte nur gegen ein lokales Repository geprüft werden.

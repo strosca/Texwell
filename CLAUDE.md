@@ -48,7 +48,7 @@ src/                      Oberfläche (React, TypeScript)
   module/formatieren/     Strg+Alt+F: ordnen.ts (Einzüge, Umbrüche, bündige Tabellen), formatieren.ts
   module/git/             git.ts (Commit, Push, Pull), GitReiter, Konflikt, stellen.ts (Konfliktzeichen zerlegen)
   module/projekt/         Projekt öffnen, index.ts (Hauptdatei, Labels, Quellen), texte.ts
-  module/kompilieren/     wann kompiliert wird, log.ts (Fehler auf Deutsch), Fehlerliste
+  module/kompilieren/     wann kompiliert wird, pausen.ts (Schreibpause, Halbfertiges), log.ts (Fehler auf Deutsch), Fehlerliste
   module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern
   module/suche/           Suche im Projekt, Feld über dem Dateibaum; ersetzen.ts (im ganzen Projekt)
   module/historie/        historie.ts (wann ein Stand entsteht, Zurückgehen), graph.ts (Äste), Zeitleiste, Vergleich
@@ -72,7 +72,8 @@ src-tauri/src/            Windows-Teil (Rust)
   historie/               Stände des Projekts: sichern, ausdünnen, wiederherstellen
   kompilieren/            latexmk, TeX Live finden und einrichten, Pakete, SyncTeX,
                           fortschritt.rs (Balken aus den Seitenzahlen von TeX),
-                          diagramme.rs und .tex (gezeichnete TikZ-Diagramme wiederverwenden)
+                          diagramme.rs und .tex (gezeichnete TikZ-Diagramme wiederverwenden),
+                          vorspann.rs und .tex (geladene Pakete als TeX-Format wiederverwenden)
   git/                    ruft das installierte git.exe auf, Fehler auf Deutsch
   sprache/                LTeX+ laden, starten, Nachrichten durchreichen
   zeichnen/               PDF-Seite zu SVG (pdftocairo), SVG zu PDF (unsichtbares WebView2-Fenster)
@@ -121,6 +122,8 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - `public/druck.html` darf kein `<style>` enthalten. Tauri sperrt sonst die Stil-Attribute der Zeichnung.
 - Automatische Läufe speichern nicht selbst. Sonst löst jedes Tippen über den Fingerabdruck den nächsten Lauf aus.
 - Gemerkte Diagramme dürfen nie falsch sein. Im Zweifel in `diagramme.rs` als unsicher einstufen, dann wird jedes Mal gezeichnet. `diagramme.tex` muss mit pdfLaTeX, XeLaTeX und LuaLaTeX laufen.
+- Dasselbe gilt für den gespeicherten Vorspann. Ein Format vergisst PDF-Objekte und alles, was schon auf der Seite steht, ohne Fehlermeldung. `vorspann.tex` erkennt das und lehnt ab. Wer dort etwas ändert, vergleicht die Seiten als Bild.
+- Der Durchgang ohne latexmk zählt nur, wenn danach alle Hilfsdateien gleich sind und sich außer `.tex` nichts geändert hat (`rund`, `notizen`).
 - Eine Paketinstallation nie abbrechen, sonst ist TeX Live beschädigt.
 - Die Sitzung mit Claude gehört in `chat.ts`, nie in eine Komponente. Sonst beendet sie jeder Umbau der Oberfläche.
 - Vor jeder Nachricht sichert `vorherSichern` das Projekt, erst danach geht sie hinaus. Nicht erst beim ersten Werkzeug: Ohne Rückfrage ändert Claude sofort.

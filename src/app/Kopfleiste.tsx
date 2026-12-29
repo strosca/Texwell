@@ -20,7 +20,7 @@ function Kompilieren() {
       {laeuft
         ? <button className="knopf haupt" onClick={abbrechen}><Symbol name="stopp" />Abbrechen</button>
         : <button className="knopf haupt" disabled={!tex || einrichten} title="Kompilieren (Strg+Eingabe)" onClick={() => void kompilieren()}><Symbol name="start" />Kompilieren</button>}
-      <button className="knopf auto" role="switch" aria-checked={auto} title="Nach jedem Speichern automatisch kompilieren" onClick={() => void projektEinstellen({ auto: !auto }).catch(melden)}><i />Automatisch</button>
+      <button className="knopf auto" role="switch" aria-checked={auto} title="Kompiliert von selbst, sobald du eine Pause machst. Strg+S kompiliert sofort." onClick={() => void projektEinstellen({ auto: !auto }).catch(melden)}><i />Automatisch</button>
     </>
   )
 }

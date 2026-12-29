@@ -1,0 +1,67 @@
+% Von Texwell. Speichert den geladenen Vorspann als Format, siehe vorspann.rs.
+% Ein Format behält Definitionen und Schriften, aber keine PDF-Objekte und nichts, was schon auf der
+% Seite steht. Kommt so etwas vor, meldet sich NEIN im Protokoll, und Texwell nimmt das Format nicht.
+\makeatletter
+\def\tw@stand{\the\pdflastobj/\the\pdflastxform/\the\pdflastximage}
+\edef\tw@soll{\tw@stand}
+\edef\tw@stapel{\the\numexpr\pdfcolorstackinit page direct{}+1\relax}
+\def\tw@nein#1{\wlog{TWNEIN #1}}
+\let\tw@nachholen\@empty
+% Diese Befehle wirken auf das PDF oder einzelne Schriften und wären nach dem Laden vergessen.
+\def\tw@melden#1{\expandafter\let\csname tw@alt@\string#1\endcsname#1%
+  \edef#1{\noexpand\tw@nein{\string#1}\expandafter\noexpand\csname tw@alt@\string#1\endcsname}}
+\def\tw@alle{\do\pdfinfo\do\pdfcatalog\do\pdfnames\do\pdftrailer\do\pdfmapfile\do\pdfmapline\do\pdfglyphtounicode\do\pdfsetrandomseed\do\lpcode\do\rpcode\do\efcode\do\pdfcopyfont\do\pdfnoligatures}
+\let\do\tw@melden\tw@alle
+% pgf reserviert beim Laden drei Nummern. Die Nummern bleiben, gefüllt werden sie erst am Ende.
+\AddToHook{package/pgfsys/before}{\edef\tw@jetzt{\tw@stand}\ifx\tw@jetzt\tw@soll\else\tw@nein{Objekt vor pgf}\fi}
+\AddToHook{package/pgfsys/after}{\xdef\tw@soll{\tw@stand}}
+% Fertige Verläufe aus den Bibliotheken von TikZ und tcolorbox entstehen erst beim Start des Dokuments.
+\AddToHook{package/pgfcore/after}{%
+  \let\tw@hori\pgf@declarehorizontalshading\let\tw@vert\pgf@declareverticalshading
+  \let\tw@radi\pgf@declareradialshading\let\tw@fade\pgfdeclarefading
+  \def\pgf@declarehorizontalshading{\tw@verlauf\pgf@declarehorizontalshading\tw@hori}%
+  \def\pgf@declareverticalshading{\tw@verlauf\pgf@declareverticalshading\tw@vert}%
+  \def\pgf@declareradialshading{\tw@verlauf\pgf@declareradialshading\tw@radi}%
+  \long\def\pgfdeclarefading#1#2{\tw@nurverlauf#2\pgfuseshading\tw@nurverlauf{#1}{#2}}}
+\def\tw@verlauf#1#2[#3]#4#5#6{%
+  \let\tw@tun\@secondoftwo
+  \if\relax\detokenize{#3}\relax\tw@bekannt{#4}\fi
+  \tw@tun{\g@addto@macro\tw@nachholen{#1[]{#4}{#5}{#6}}}{#2[#3]{#4}{#5}{#6}}}
+\def\tw@bekannt#1{\tw@beginnt{pgf@lib@}{#1}\tw@beginnt{tikz@lib@}{#1}\tw@beginnt{tcb@fade@}{#1}}
+\def\tw@beginnt#1#2{\def\tw@teil##1#1##2\tw@teil{\if\relax\detokenize{##1}\relax\let\tw@tun\@firstoftwo\fi}\tw@teil#2#1\tw@teil}
+\long\def\tw@nurverlauf#1\pgfuseshading#2\tw@nurverlauf#3#4{%
+  \let\tw@tun\@secondoftwo
+  \if\relax\detokenize{#1}\relax\tw@einverlauf#2\@nil\fi
+  \tw@tun{\g@addto@macro\tw@nachholen{\pgfdeclarefading{#3}{#4}}}{\tw@fade{#3}{#4}}}
+\long\def\tw@einverlauf#1#2\@nil{\def\tw@zwei{#2}\def\tw@nur{\pgfuseshading}\ifx\tw@zwei\tw@nur\tw@bekannt{#1}\fi}
+% Auch einen eigenen Farbstapel legt pdfcol erst beim Start an.
+\AddToHook{package/pdfcol/after}{\let\tw@initstack\pdfcolInitStack\def\pdfcolInitStack#1{\g@addto@macro\tw@nachholen{\pdfcolInitStack{#1}}}}
+\makeatother
+%%VORSPANN%%
+\makeatletter
+\edef\tw@jetzt{\tw@stand}\ifx\tw@jetzt\tw@soll\else\tw@nein{Objekt \tw@jetzt}\fi
+\ifnum\pdfcolorstackinit page direct{}=\tw@stapel\else\tw@nein{Farbstapel}\fi
+% Was schon auf der Seite steht, liest vorspann.rs aus dieser Liste.
+\begingroup\showboxbreadth=1000 \showboxdepth=0 \errorcontextlines=0 \showlists\endgroup
+\ifhmode\tw@nein{Text}\fi
+\def\do#1{\expandafter\let\expandafter#1\csname tw@alt@\string#1\endcsname}\tw@alle
+\let\do\noexpand
+\ifdefined\tw@hori
+  \let\pgf@declarehorizontalshading\tw@hori\let\pgf@declareverticalshading\tw@vert
+  \let\pgf@declareradialshading\tw@radi\let\pgfdeclarefading\tw@fade
+\fi
+\ifdefined\tw@initstack\let\pdfcolInitStack\tw@initstack\fi
+% Überspringt in der Hauptdatei alles vor \begin{document}. So stimmen Zeilen und Dateiname.
+\begingroup
+\catcode`\|=0 \catcode`\[=1 \catcode`\]=2 \catcode`\{=12 \catcode`\}=12 \catcode`\\=12
+|long|gdef|tw@vor#1\begin{document}[|endgroup|begin[document]]%
+|endgroup
+\def\twhaupt{\tw@nachholen\let\tw@input\input\let\input\tw@springen}
+\def\tw@springen#1{%
+  \let\input\tw@input
+  \edef\CurrentFile{\detokenize{#1}}\let\CurrentFileUsed\CurrentFile\let\CurrentFilePath\@empty
+  \begingroup\let\do\@makeother\dospecials\catcode`\^^M=12 \catcode`\^^I=12 \catcode`\^^L=12
+  \expandafter\tw@vor\@@input{#1}}
+\makeatother
+\wlog{TWFERTIG}
+\dump

@@ -21,7 +21,7 @@ function Balken({ anteil }: { anteil: number | null }) {
 }
 
 function Kompilierstand() {
-  const { tex, laeuft, einrichten, schritt, anteil, resultat, probleme, fehler, problemeOffen, haupt } = useKompilieren()
+  const { tex, laeuft, einrichten, schritt, anteil, resultat, probleme, fehler, problemeOffen, haupt, wartet } = useKompilieren()
   if (tex === undefined) return null
   const umschalten = () => {
     useSprache.setState({ listeOffen: false })
@@ -36,8 +36,8 @@ function Kompilierstand() {
   if (!resultat && !fehler) return <button className="teil" title="Kompilieren (Strg+Eingabe)" disabled={!haupt} onClick={() => void kompilieren()}><i className="ampel aus" />{haupt ? 'Noch nicht kompiliert' : 'Keine Hauptdatei gefunden'}</button>
   const schlecht = !!fehler || resultat?.art === 'fehler'
   return (
-    <button className={`teil ${schlecht ? 'schlecht' : ''}`} aria-expanded={problemeOffen} title="Fehler und Warnungen ein- oder ausblenden" onClick={umschalten}>
-      {schlecht ? <i className="ampel rot" /> : <Symbol name="haken" groesse={13} className="gut" />}
+    <button className={`teil ${schlecht ? 'schlecht' : ''}`} aria-expanded={problemeOffen} title={wartet || 'Fehler und Warnungen ein- oder ausblenden'} onClick={umschalten}>
+      {wartet ? <i className="ampel aus" /> : schlecht ? <i className="ampel rot" /> : <Symbol name="haken" groesse={13} className="gut" />}
       <span>{fehler ? 'Nicht kompiliert' : schlecht ? 'Kompilieren fehlgeschlagen' : `Fertig in ${(resultat!.dauerMs / 1000).toFixed(1).replace('.', ',')} s`}</span>
       {probleme.length > 0 && <span>{zusammenfassung(probleme)}</span>}
       <Symbol name="klappe" groesse={11} className={problemeOffen ? '' : 'auf-klappe'} />

@@ -35,7 +35,7 @@ export const useDokumente = create<{ offen: Record<string, Schnappschuss>; aktiv
 export const useCursor = create(() => ({ pfad: '', zeile: 0, spalte: 0, markiert: 0 }))
 
 /** Tastenkürzel des Editors, die andere Module ausführen. Belegt in App.tsx. */
-export const tasten = { kompilieren: () => {}, imPdf: (_leise?: boolean) => {} }
+export const tasten = { kompilieren: () => {}, gespeichert: () => {}, imPdf: (_leise?: boolean) => {} }
 
 const alle = new Map<string, Dokument>()
 export const dokument = (pfad: string) => alle.get(pfad)
@@ -71,7 +71,7 @@ export class Dokument {
     this.view = new EditorView({
       state: editorZustand(text, () => this.pfad, {
         geaendert: () => this.geaendert(),
-        speichern: () => void this.speichern(),
+        speichern: () => void this.speichern().then(() => tasten.gespeichert()),
         kompilieren: () => tasten.kompilieren(),
         imPdf: (leise) => tasten.imPdf(leise),
         cursor: (zeile, spalte, markiert) => useCursor.setState({ pfad: this.pfad, zeile, spalte, markiert }),

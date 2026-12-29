@@ -2,6 +2,19 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Kompilieren: Zeitpunkt und Tempo (29.12.2026)
+
+Wunsch des Nutzers: nicht sofort loslaufen, und ein geändertes Wort soll schneller im PDF sein.
+
+- **Kompiliert wird in Schreibpausen.** Die nötige Ruhe ist halb so lang wie der letzte Lauf, mindestens 1,5 s und höchstens 4 s. Strg+S startet sofort, ein Klick aus dem Text fast sofort.
+- **Bei Halbfertigem wartet Texwell bis zu 15 s**: offene Formel, Klammer oder Umgebung, leeres `\ref{}`, offene Vorschlagsliste. Danach kompiliert es trotzdem, damit der Fehler zu sehen ist. Was beim letzten Lauf schon offen war, hält nicht mehr auf.
+- **Ein automatischer Lauf bricht erst ab, wenn er ein PDF gezeigt hat.** Sonst käme beim Schreiben nie eines zustande. Läufe von Hand ersetzen den laufenden sofort.
+- **Der geladene Vorspann wird als TeX-Format gespeichert**, nebenher nach einem guten Lauf, rund 10 MB pro Dokument. Spart am Projekt des Nutzers 2 s pro Durchgang. Nur mit pdfLaTeX, die anderen können ihre Schriften nicht speichern.
+- **Was ein Format still verlieren würde, schließt Texwell aus**: eigene Verläufe, Bilder oder Farben im Vorspann, Register, Glossare, `glyphtounicode`. Dann läuft alles wie bisher. Fertige Verläufe aus TikZ und `tcolorbox` legt es beim Start neu an. Scheitert der erste Lauf mit einem neuen Format, wiederholt Texwell ihn ohne.
+- **Hat sich nur Text geändert, läuft TeX direkt statt über latexmk.** Sind danach alle Hilfsdateien gleich, ist das PDF fertig. Sonst übernimmt latexmk. Spart 0,8 s.
+- **Gemessen am Projekt des Nutzers** (69 Seiten): ein geändertes Wort 5,1 bis 5,6 s statt rund 8 s. Alle Seiten sind Bildpunkt für Bildpunkt gleich.
+- **Der Preis:** Warnungen aus dem Vorspann fehlen in der Liste, solange das Format benutzt wird.
+
 ## Meilenstein 6 und 7, Git und Feinschliff (29.12.2026)
 
 - **Zotero entfällt vorerst**, der Nutzer verwendet es nicht. `\cite{` sucht stattdessen in den `.bib`-Dateien des Projekts.
