@@ -2,7 +2,7 @@
 //! Bearbeitet wird in der Oberfläche, hier geht es nur um die Umwandlung.
 
 use crate::{
-    dateien::{Ergebnis, atomar, aufloesen, befehle::Offen, fehler},
+    dateien::{Ergebnis, Gespeichert, aufloesen, befehle::Offen, bytes_speichern, fehler},
     kompilieren::texlive,
 };
 use std::{fs, path::Path, time::Duration};
@@ -18,7 +18,8 @@ fn zerlegen(tex: &texlive::Tex, pdf: &Path, seite: u32) -> Ergebnis<String> {
         fs::copy(pdf, werkbank.join("ein.pdf")).map_err(|e| nicht(&e))?;
         let nr = seite.to_string();
         let mut befehl = tex.befehl("pdftocairo.exe");
-        befehl.args(["-svg", "-f", &nr, "-l", &nr, "ein.pdf", "aus.svg"]).current_dir(&werkbank);
+        // Ohne diese Angaben verkleinert pdftocairo den Inhalt, wenn die Seite kein glattes Maß hat.
+        befehl.args(["-svg", "-noshrink", "-nocenter", "-f", &nr, "-l", &nr, "ein.pdf", "aus.svg"]).current_dir(&werkbank);
         let e = crate::kompilieren::prozess::ausfuehren(&mut befehl, Some(&Default::default()), Duration::from_secs(60), |_| {}).map_err(|e| nicht(&e))?;
         if !e.ok {
             return Err(nicht(&e.ausgabe.trim()));
@@ -122,8 +123,9 @@ fn drucken(app: &AppHandle, svg: &str, breite: f64, hoehe: f64, ziel: &Path) -> 
                         let umgebung: ICoreWebView2Environment6 = w.environment().cast()?;
                         let seite: ICoreWebView2_7 = w.controller().CoreWebView2()?.cast()?;
                         let wie = umgebung.CreatePrintSettings()?;
-                        // Ein Bildpunkt mehr, damit nichts auf eine zweite Seite rutscht.
-                        let zoll = |pt: f64| ((pt * 96.0 / 72.0).ceil() + 1.0) / 96.0;
+                        // Mindestens ein Bildpunkt mehr, damit nichts auf eine zweite Seite rutscht. Gedruckt wird
+                        // mit 300 dpi: Nur Vielfache von 8 Bildpunkten passen genau, sonst verschiebt sich der Inhalt etwas.
+                        let zoll = |pt: f64| (((pt * 96.0 / 72.0).ceil() + 1.0) / 8.0).ceil() * 8.0 / 96.0;
                         wie.SetPageWidth(zoll(breite))?;
                         wie.SetPageHeight(zoll(hoehe))?;
                         wie.SetMarginTop(0.0)?;
@@ -162,14 +164,11 @@ fn drucken(_: &AppHandle, _: &str, _: f64, _: f64, _: &Path) -> Ergebnis<()> {
     Err("Das geht nur unter Windows.".into())
 }
 
-/// Speichert die Zeichnung als PDF im Projekt. Ohne `ersetzen` bleibt eine vorhandene Datei, wie sie ist.
+/// Speichert die Zeichnung als PDF im Projekt. `erwartet` wie bei `dateien::speichern`.
 #[tauri::command(async)]
 #[allow(clippy::too_many_arguments)]
-pub fn zeichnung_als_pdf(app: AppHandle, offen: State<Offen>, projekt: String, pfad: String, svg: String, breite: f64, hoehe: f64, ersetzen: bool) -> Ergebnis<()> {
+pub fn zeichnung_als_pdf(app: AppHandle, offen: State<Offen>, projekt: String, pfad: String, svg: String, breite: f64, hoehe: f64, erwartet: Option<String>) -> Ergebnis<Gespeichert> {
     let ziel = aufloesen(&offen.projekt(&projekt)?, &pfad)?;
-    if !ersetzen && ziel.exists() {
-        return Err("Diesen Namen gibt es schon.".into());
-    }
     // PDF erlaubt höchstens 200 Zoll. Darunter fängt WebView2 bei winzigen Seiten an zu runden.
     if !(breite > 0.0 && hoehe > 0.0 && breite <= 14400.0 && hoehe <= 14400.0) {
         return Err("Die Zeichnung ist für ein PDF zu groß oder leer.".into());
@@ -178,7 +177,7 @@ pub fn zeichnung_als_pdf(app: AppHandle, offen: State<Offen>, projekt: String, p
     let ergebnis = drucken(&app, &svg, breite, hoehe, &roh).and_then(|_| {
         let pdf = fs::read(&roh).map_err(|e| fehler("Das PDF ist nicht lesbar", e))?;
         let genau = seite_zuschneiden(&pdf, breite, hoehe).ok_or("Das PDF ließ sich nicht auf die Größe der Zeichnung zuschneiden.")?;
-        atomar(&ziel, &genau).map_err(|e| fehler("Das PDF ließ sich nicht speichern", e))
+        bytes_speichern(&ziel, &genau, erwartet.as_deref())
     });
     let _ = fs::remove_file(&roh);
     ergebnis
@@ -228,5 +227,9 @@ mod tests {
         let svg = zerlegen(&tex, &datei, 1).unwrap();
         assert!(svg.contains("<svg") && svg.contains("<path"), "{svg}");
         assert!(zerlegen(&tex, &datei, 7).is_err());
+        // Auch bei krummer Seitengröße behält der Inhalt Maß und Platz.
+        fs::write(&datei, seite_zuschneiden(&probe(), 283.4646, 28.3465).unwrap()).unwrap();
+        let svg = zerlegen(&tex, &datei, 1).unwrap();
+        assert!(svg.contains("L 283.46") && svg.contains("viewBox=\"0 0 283.46"), "{svg}");
     }
 }

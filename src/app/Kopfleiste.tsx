@@ -6,7 +6,6 @@ import { alsVorlageSpeichern } from '../module/vorlagen/vorlagen'
 import { abbrechen, kompilieren, projektEinstellen, useKompilieren } from '../module/kompilieren/kompilieren'
 import { projekteinstellungen, projektOeffnen, projektSchliessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
 import { melden } from '../gemeinsam/meldung'
-import { ZeichnenKnopf } from '../module/zeichnen/ZeichnenKnopf'
 import { anordnungZuruecksetzen, werkzeugOeffnen } from './anordnung'
 
 function Kompilieren() {
@@ -62,7 +61,6 @@ export function Kopfleiste() {
       </span>
       <span className="mitte"><Kompilieren /></span>
       <span className="rechts">
-        <ZeichnenKnopf />
         <ClaudeKnopf />
         <button className="knopf" title="Einstellungen" aria-label="Einstellungen" onClick={() => werkzeugOeffnen('einstellungen')}><Symbol name="regler" /></button>
       </span>

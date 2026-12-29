@@ -137,3 +137,17 @@ fn wartet_auf_kurz_gesperrte_dateien() {
     ok(speichern(&datei, "neu", t.format, Some(&t.stand)).unwrap());
     assert_eq!(fs::read_to_string(&datei).unwrap(), "neu");
 }
+
+#[test]
+fn dupliziert_ohne_etwas_zu_ersetzen() {
+    let (_t, p) = projekt();
+    let datei = p.join("Skizze ü.svg");
+    fs::write(&datei, b"<svg/>\0").unwrap();
+    assert_eq!(duplizieren(&datei).unwrap(), "Skizze ü-kopie.svg");
+    fs::write(p.join("Skizze ü-kopie.svg"), "eigenes").unwrap();
+    assert_eq!(duplizieren(&datei).unwrap(), "Skizze ü-kopie2.svg");
+    assert_eq!(fs::read(p.join("Skizze ü-kopie2.svg")).unwrap(), b"<svg/>\0");
+    assert_eq!(fs::read(p.join("Skizze ü-kopie.svg")).unwrap(), b"eigenes");
+    assert!(duplizieren(&p.join("fehlt.svg")).is_err());
+    assert!(!p.join("fehlt-kopie.svg").exists());
+}

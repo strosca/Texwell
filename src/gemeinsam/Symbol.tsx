@@ -31,6 +31,8 @@ const FORMEN = {
   vorn: 'M2.5 2.5h7v7h-7zM12 6.5h1.5v7h-7V12',
   hinten: 'M6.5 6.5h7v7h-7zM9.5 4V2.5h-7v7H4',
   weg: 'M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 9h5.8l.6-9M6.8 7v4M9.2 7v4',
+  punkte: 'M3.5 8h.01M8 8h.01M12.5 8h.01',
+  haken: 'M3 8.5l3.5 3.5L13 4.5',
   haus: 'M2.5 7.5L8 2.5l5.5 5M4 6.5v7h8v-7',
   chat: 'M2 3h12v8H8l-3 3v-3H2z',
 } as const

@@ -2,12 +2,23 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Dateimenü, Speichern von Hand und Größe (29.12.2026)
+
+Alles Wünsche des Nutzers.
+
+- **Bearbeiten, Duplizieren und Löschen über drei Punkte im Dateibaum.** Ersetzt „Zeichnen“ oben rechts. „Neue Zeichnung“ steht im Rechtsklick-Menü.
+- **Zeichnungen speichert nur der Nutzer**, Text weiterhin Texwell. Ungespeichertes zeigt ein Punkt im Reiter. Es liegt zusätzlich als Entwurf bereit, ein Absturz kostet also nichts. Kompiliert wird mit dem gespeicherten Stand.
+- **Ein PDF mit einer Seite wird direkt geändert.** Weil Schrift dabei zu Formen wird und Links verloren gehen, fragt Texwell beim ersten Speichern. Bei mehreren Seiten entsteht weiterhin ein SVG daneben, sonst gingen die übrigen verloren.
+- **Größe der App in 5-%-Schritten** über den Zoom von WebView2, von 50 bis 200 %.
+- **Die Leiste des PDFs liegt in der Zeile seines Reiters.** Das spart eine Zeile.
+- **Links in der Statusleiste** steht immer der Kompilierstand (drehender Kreis, grüner Haken, roter Punkt), daneben Datei und Überschrift am Cursor.
+
 ## Zeichnen, Leisten und Suche (29.12.2026)
 
 Alles Wünsche des Nutzers.
 
-- **Eigenes Zeichenwerkzeug auf dem echten SVG** statt eines großen Fremdpakets. Was in der Datei steht und Texwell nicht kennt, bleibt so erhalten. Jede Aktion ändert den Text im Dokument des Editors. Dadurch gelten Autosave, Konflikte und Rückgängig ohne eigene Lösung.
-- **PDF bearbeiten heißt: eine Seite wird zu einem SVG daneben.** Das macht `pdftocairo` aus TeX Live (Paket `wintools`), das PDF bleibt unberührt. Schrift wird dabei zu Formen, lässt sich also verschieben und färben, aber nicht umschreiben.
+- **Eigenes Zeichenwerkzeug auf dem echten SVG** statt eines großen Fremdpakets. Was in der Datei steht und Texwell nicht kennt, bleibt so erhalten. Jede Aktion ändert den Text im Dokument des Editors. Dadurch gelten Konflikte, Entwürfe und Rückgängig ohne eigene Lösung.
+- **PDF bearbeiten heißt: eine Seite wird zu SVG.** Das macht `pdftocairo` aus TeX Live (Paket `wintools`). Schrift wird dabei zu Formen, lässt sich also verschieben und färben, aber nicht umschreiben.
 - **SVG zu PDF druckt WebView2** in einem unsichtbaren Fenster ohne Rechte. Das Ergebnis ist ein echtes Vektor-PDF mit eingebetteten Schriften. WebView2 rundet die Seite auf Bildpunkte, Texwell setzt danach das genaue Maß. Dafür `webview2-com` (MIT) und `windows-core` (MIT/Apache), beide ohnehin Teil von Tauri.
 - **Die Eigenschaften stehen unter der Zeichenfläche.** Oben würde die Leiste beim Auswählen ihre Höhe ändern und die Zeichnung mitten im Ziehen verschieben.
 - **Dateien, Gliederung und PDF lassen sich nicht mehr einklappen.** Ersetzt die Umschalter in der Kopfleiste.

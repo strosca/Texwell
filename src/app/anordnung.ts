@@ -1,6 +1,7 @@
 // Freie Anordnung: Jeder Bereich und jede Datei ist ein Reiter, Slots lassen sich beliebig teilen.
 import type { DockviewApi, IDockviewPanel } from 'dockview-react'
 import { create } from 'zustand'
+import { fragen } from '../gemeinsam/Frage'
 import { rust } from '../gemeinsam/rust'
 import { dokument, dokumente, useDokumente } from '../module/editor/dokumente'
 import { useProjekt } from '../module/projekt/projekt'
@@ -119,12 +120,30 @@ export function dateiOeffnen(pfad: string) {
 }
 
 /** Schließt eine Datei oder alle Dateien eines Ordners. Vorher wird gespeichert. */
-export function reiterSchliessen(pfad: string) {
+export function reiterSchliessen(pfad: string, verwerfen = false) {
   for (const p of dateiReiter().filter((p) => betroffen(pfadVon(p)!, pfad))) {
     if (dateiReiter().length === 1) leerZeigen(p)
-    void dokument(pfadVon(p)!)?.schliessen()
+    const d = dokument(pfadVon(p)!)
+    void (verwerfen ? d?.verwerfen() : d?.schliessen())
     api!.removePanel(p)
   }
+}
+
+/** Schließen per Klick. Was der Nutzer selbst speichern muss, geht nicht ohne Frage verloren. */
+export function reiterSchliessenFragen(pfad: string) {
+  const d = dokument(pfad)
+  if (!d?.ungespeichert || !useDokumente.getState().offen[pfad]?.manuell) return reiterSchliessen(pfad)
+  fragen({
+    titel: `Änderungen an „${pfad.split('/').pop()}“ speichern?`,
+    text: 'Sonst bleibt die Datei, wie sie vorher war.',
+    ja: 'Speichern',
+    tun: async () => {
+      await d.speichern()
+      if (d.ungespeichert) throw 'Die Datei ließ sich nicht speichern. Der Grund steht im Reiter.'
+      reiterSchliessen(pfad)
+    },
+    sonst: { text: 'Verwerfen', tun: async () => reiterSchliessen(pfad, true) },
+  })
 }
 
 export function dateienUmbenannt(von: string, nach: string) {

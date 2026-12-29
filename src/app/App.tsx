@@ -7,6 +7,7 @@ import { Symbol } from '../gemeinsam/Symbol'
 import { allesAbgleichen, allesSichern, tasten } from '../module/editor/dokumente'
 import { kompilieren, kompilierenStarten, projektGeaendert } from '../module/kompilieren/kompilieren'
 import { cursorImPdf } from '../module/pdf/PdfReiter'
+import { zoomen, zoomStarten } from './zoom'
 import { Probleme } from '../module/kompilieren/Probleme'
 import { sucheZeigen } from '../module/suche/Suche'
 import { Statusleiste } from './Statusleiste'
@@ -24,6 +25,15 @@ const abgleichen = () => {
 }
 tasten.kompilieren = () => void kompilieren()
 tasten.imPdf = (leise) => void cursorImPdf(leise).catch(melden)
+
+/** Vor allen anderen, damit es auch im Editor und im Terminal gilt. */
+const zoomtaste = (e: KeyboardEvent) => {
+  const richtung = { '+': 1, '=': 1, '-': -1, '0': 0 }[e.key]
+  if (!e.ctrlKey || e.altKey || richtung === undefined || (e.shiftKey && e.key === '=')) return
+  e.preventDefault()
+  e.stopPropagation()
+  zoomen(richtung)
+}
 
 const taste = (e: KeyboardEvent) => {
   if (!e.ctrlKey || !useProjekt.getState().projekt) return
@@ -43,7 +53,8 @@ export function App() {
   useEffect(() => {
     kompilierenStarten()
     claudeStarten()
-    void starten()
+    void starten().then(zoomStarten)
+    addEventListener('keydown', zoomtaste, true)
     const fenster = getCurrentWindow()
     const abmelden = [
       listen<string>('projekt-geaendert', (e) => e.payload === useProjekt.getState().projekt?.pfad && abgleichen()),
@@ -59,6 +70,7 @@ export function App() {
     addEventListener('dragover', keineDatei)
     addEventListener('drop', keineDatei)
     return () => {
+      removeEventListener('keydown', zoomtaste, true)
       removeEventListener('keydown', taste)
       removeEventListener('dragover', keineDatei)
       removeEventListener('drop', keineDatei)

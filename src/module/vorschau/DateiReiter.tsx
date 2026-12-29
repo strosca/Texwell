@@ -99,7 +99,7 @@ function Pdf({ pfad }: { pfad: string }) {
   return (
     <div className="vorschau" onKeyDown={suchtaste(() => setSuche(true))}>
       <div className="leiste">
-        {stand.seiten > 0 && <button className="knopf bearbeiten" disabled={wandelt} title="Zerlegt diese Seite in Formen und öffnet sie zum Zeichnen. Das PDF bleibt, wie es ist." onClick={bearbeiten}><Symbol name="stift" />{wandelt ? 'Wird zerlegt …' : stand.seiten > 1 ? `Seite ${stand.seite} bearbeiten` : 'Bearbeiten'}</button>}
+        {stand.seiten > 0 && <button className="knopf bearbeiten" disabled={wandelt} title={stand.seiten > 1 ? 'Legt diese Seite als SVG daneben und öffnet sie zum Zeichnen. Das PDF bleibt, wie es ist.' : 'Zerlegt das PDF in Formen und öffnet es zum Zeichnen.'} onClick={bearbeiten}><Symbol name="stift" />{wandelt ? 'Wird zerlegt …' : stand.seiten > 1 ? `Seite ${stand.seite} bearbeiten` : 'Bearbeiten'}</button>}
         {stand.seiten > 0 && <span>Seite {stand.seite} von {stand.seiten}</span>}
         <span className="fuellung" />
         <button className="knopf" aria-expanded={suche} title="Im PDF suchen (Strg+F)" aria-label="Im PDF suchen" onClick={() => setSuche(!suche)}><Symbol name="lupe" /></button>
@@ -148,15 +148,15 @@ export function DateiReiter(props: IDockviewPanelProps<{ pfad: string }>) {
   const { pfad } = props.params
   const ansicht = useAnsicht((s) => s[pfad]) ?? 'vorschau'
   const art = vorschauArt(pfad)
-  const arten: Ansichtsart[] = /\.svg$/i.test(pfad) ? ['vorschau', 'zeichnen', 'text'] : ['vorschau', 'text']
-  const umschalter = auchText(pfad) && (
+  const arten: Ansichtsart[] = art === 'pdf' ? ['vorschau', 'zeichnen'] : /\.svg$/i.test(pfad) ? ['vorschau', 'zeichnen', 'text'] : ['vorschau', 'text']
+  const umschalter = (auchText(pfad) || art === 'pdf') && (
     <span className="umschalter" role="group" aria-label="Ansicht">
       {arten.map((a) => <button key={a} className="knopf" aria-pressed={ansicht === a} onClick={() => zeigenAls(pfad, a)}>{NAMEN[a]}</button>)}
     </span>
   )
-  if (art === 'pdf') return <Pdf pfad={pfad} />
   if (!art) return <EditorReiter {...props} />
   if (ansicht === 'zeichnen' && arten.includes('zeichnen')) return <ZeichenReiter key={pfad} {...props} umschalter={umschalter} />
+  if (art === 'pdf') return <Pdf pfad={pfad} />
   if (ansicht !== 'text') return art === 'bild' ? <Bild pfad={pfad} umschalter={umschalter} /> : <Tabelle pfad={pfad} umschalter={umschalter} />
   return <div className="vorschau"><div className="leiste">{umschalter}</div><div className="flaeche text"><EditorReiter {...props} /></div></div>
 }

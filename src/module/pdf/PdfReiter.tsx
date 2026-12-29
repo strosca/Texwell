@@ -64,13 +64,48 @@ function Leer() {
   return <div className="leer pdf"><p>{laeuft ? 'Dein PDF entsteht …' : haupt ? 'Hier erscheint dein PDF, sobald du kompilierst.' : 'Hier erscheint dein PDF. Dafür braucht das Projekt eine Datei mit \\documentclass.'}</p></div>
 }
 
+const useSuche = create(() => ({ offen: false }))
+
+/** Seitenzahl, steht gleich neben dem Reiter. */
+export function PdfSeite() {
+  const { seite, seiten } = useStand()
+  const [eingabe, setEingabe] = useState<string | null>(null)
+  const blaettern = () => {
+    if (eingabe !== null) ansicht?.blaettern(Number(eingabe))
+    setEingabe(null)
+  }
+  return seiten > 0 && (
+    <div className="pdf-kopf">
+      <input aria-label="Seite" value={eingabe ?? seite} onChange={(e) => setEingabe(e.target.value)} onBlur={blaettern} onKeyDown={(e) => e.key === 'Enter' && blaettern()} />
+      <span>von {seiten}</span>
+    </div>
+  )
+}
+
+export function PdfWerkzeuge() {
+  const { seiten, prozent } = useStand()
+  const suche = useSuche((s) => s.offen)
+  const laeuft = useKompilieren((s) => s.laeuft)
+  return seiten > 0 && (
+    <div className="pdf-kopf">
+      <button className="knopf" aria-expanded={suche} title="Im PDF suchen (Strg+F)" aria-label="Im PDF suchen" onClick={() => useSuche.setState({ offen: !suche })}><Symbol name="lupe" /></button>
+      <button className="knopf" title="Zeile mit dem Cursor im PDF zeigen (Alt+Eingabe oder Doppelklick im Text). Ein Doppelklick im PDF springt zurück." aria-label="Cursor im PDF zeigen" onClick={() => void cursorImPdf().catch(melden)}><Symbol name="ziel" /></button>
+      <button className="knopf" disabled={laeuft} title={laeuft ? 'Das PDF entsteht gerade neu' : 'PDF herunterladen'} aria-label="PDF herunterladen" onClick={() => void herunterladen().catch(melden)}><Symbol name="laden" /></button>
+      <button className="knopf" title="Kleiner (Strg und Mausrad)" aria-label="Kleiner" onClick={() => ansicht?.zoomen(1 / 1.15)}><Symbol name="minus" groesse={13} /></button>
+      <span className="zahl">{prozent} %</span>
+      <button className="knopf" title="Größer (Strg und Mausrad)" aria-label="Größer" onClick={() => ansicht?.zoomen(1.15)}><Symbol name="neu" groesse={13} /></button>
+      <button className="knopf" title="An die Breite anpassen" aria-label="An die Breite anpassen" onClick={() => ansicht?.breite()}><Symbol name="breite" /></button>
+    </div>
+  )
+}
+
 export function PdfReiter() {
   const halter = useRef<HTMLDivElement>(null)
-  const { pdfNr, haupt, laeuft } = useKompilieren()
-  const { seite, seiten, prozent } = useStand()
-  const [suche, setSuche] = useState(false)
+  const { pdfNr, haupt } = useKompilieren()
+  const { seiten } = useStand()
+  const suche = useSuche((s) => s.offen)
+  const setSuche = (offen: boolean) => useSuche.setState({ offen })
   const [fund, setFund] = useState(KEIN_FUND)
-  const [eingabe, setEingabe] = useState<string | null>(null)
 
   useEffect(() => {
     ansicht = new Ansicht(halter.current!, { stand: (s) => useStand.setState(s), doppelklick: (...a) => void klickImPdf(...a).catch(melden), fund: setFund })
@@ -88,26 +123,8 @@ export function PdfReiter() {
     return () => { weg = true }
   }, [pdfNr, haupt])
 
-  const blaettern = () => {
-    if (eingabe !== null) ansicht?.blaettern(Number(eingabe))
-    setEingabe(null)
-  }
   return (
     <div className="pdf-reiter" onKeyDown={suchtaste(() => setSuche(true))}>
-      {seiten > 0 && (
-        <div className="leiste">
-          <input aria-label="Seite" value={eingabe ?? seite} onChange={(e) => setEingabe(e.target.value)} onBlur={blaettern} onKeyDown={(e) => e.key === 'Enter' && blaettern()} />
-          <span>von {seiten}</span>
-          <span className="fuellung" />
-          <button className="knopf" aria-expanded={suche} title="Im PDF suchen (Strg+F)" aria-label="Im PDF suchen" onClick={() => setSuche(!suche)}><Symbol name="lupe" /></button>
-          <button className="knopf" title="Zeile mit dem Cursor im PDF zeigen (Alt+Eingabe oder Doppelklick im Text). Ein Doppelklick im PDF springt zurück." aria-label="Cursor im PDF zeigen" onClick={() => void cursorImPdf().catch(melden)}><Symbol name="ziel" /></button>
-          <button className="knopf" disabled={laeuft} title={laeuft ? 'Das PDF entsteht gerade neu' : 'PDF herunterladen'} aria-label="PDF herunterladen" onClick={() => void herunterladen().catch(melden)}><Symbol name="laden" /></button>
-          <button className="knopf" title="Kleiner (Strg und Mausrad)" aria-label="Kleiner" onClick={() => ansicht?.zoomen(1 / 1.15)}><Symbol name="minus" groesse={13} /></button>
-          <span className="zahl">{prozent} %</span>
-          <button className="knopf" title="Größer (Strg und Mausrad)" aria-label="Größer" onClick={() => ansicht?.zoomen(1.15)}><Symbol name="neu" groesse={13} /></button>
-          <button className="knopf" title="An die Breite anpassen" aria-label="An die Breite anpassen" onClick={() => ansicht?.breite()}><Symbol name="breite" /></button>
-        </div>
-      )}
       {suche && seiten > 0 && <PdfSuche ansicht={() => ansicht} fund={fund} schliessen={() => setSuche(false)} />}
       <div className="blatt">
         <div className="halter" ref={halter} />

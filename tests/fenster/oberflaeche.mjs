@@ -253,6 +253,8 @@ await pruefen(async () => {
     await seite.locator('.cm-content:visible').click()
   })
   await schritt('Suche im PDF markiert und springt', async () => {
+    const [kopf, titel] = [await kasten(seite.getByLabel('Seite', { exact: true })), await kasten(reiter('PDF'))]
+    assert(Math.abs(kopf.y + kopf.height / 2 - titel.y - titel.height / 2) < 4 && kopf.x > titel.x, 'Leiste in der Zeile des Reiters')
     await seite.locator('.pdf-reiter .page').first().click()
     await seite.keyboard.press('Control+f')
     await seite.getByLabel('Im PDF suchen').last().fill('seite')
@@ -267,6 +269,21 @@ await pruefen(async () => {
     await seite.locator('.cm-content:visible').click()
     await seite.locator('.status').getByText(/^Zeile \d+, Spalte \d+$/).waitFor()
     await seite.locator('.status').getByText(/Wörter/).waitFor()
+  })
+  await schritt('Strg und Plus oder Minus ändern die Größe in 5er-Schritten', async () => {
+    await seite.keyboard.press('Control+Minus')
+    await seite.keyboard.press('Control+Minus')
+    assert.equal(await seite.evaluate(() => window.zoom), 0.9)
+    await seite.keyboard.press('Control++')
+    assert.equal(await seite.evaluate(() => window.zoom), 0.95)
+    await seite.waitForFunction(() => JSON.parse(sessionStorage.einst).zoom === 95)
+    await seite.locator('.status').getByText('Größe 95 %').click()
+    assert.equal(await seite.evaluate(() => window.zoom), 1)
+    await seite.locator('.status .ort').getByText('kapitel/03-theorie.tex').waitFor()
+    await seite.locator('.cm-content:visible').click()
+    await seite.keyboard.press('Control+End')
+    await seite.locator('.status .ort').getByText('kapitel/03-theorie.tex › Eindringtiefe').waitFor()
+    await bild('status')
   })
   await schritt('Einstellungen: Hauptdatei, Engine, Auto, Rückfrage bei shell-escape', async () => {
     await seite.locator('.kopf').getByLabel('Einstellungen').click()

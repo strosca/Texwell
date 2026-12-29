@@ -32,7 +32,16 @@ export class Ansicht {
   private weg = false
   private gesucht = ''
 
+  private dichte = devicePixelRatio
+  /** Bei anderer Größe der Oberfläche die Seiten neu zeichnen, sonst werden sie unscharf. */
+  private schaerfen = () => {
+    if (this.dichte === devicePixelRatio) return
+    this.dichte = devicePixelRatio
+    this.blatt?.viewer.refresh()
+  }
+
   constructor(private halter: HTMLElement, private rueck: Rueckrufe) {
+    addEventListener('resize', this.schaerfen)
     this.groesse = new ResizeObserver(() => {
       if (!halter.clientWidth) return
       if (this.wartend) return void this.zeigen(this.wartend).catch(console.error)
@@ -207,6 +216,7 @@ export class Ansicht {
   schliessen() {
     this.weg = true
     this.groesse.disconnect()
+    removeEventListener('resize', this.schaerfen)
     if (this.blatt) this.entsorgen(this.blatt)
     this.blatt = null
   }

@@ -11,7 +11,7 @@ export type Engine = 'pdflatex' | 'xelatex' | 'lualatex'
 /** `haupt` und `engine` leer: automatisch erkennen. */
 export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean; merken: boolean; claude: boolean }
 /** `thema` ist ein Name aus theme/themen.ts, leer heißt: wie Windows. */
-export type Einstellungen = { zuletzt: string[]; thema: string | null; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
+export type Einstellungen = { zuletzt: string[]; thema: string | null; /** Größe der Oberfläche in Prozent. */ zoom?: number | null; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
 export type Vorlage = { name: string; beschreibung: string; eigene: boolean }
 export type Auftrag = { haupt: string; engine: Engine; shellEscape: boolean; neu: boolean; merken: boolean }
 export type Resultat = { art: 'gut' | 'fehler' | 'abgebrochen'; log: string; literatur: string; hinweis: string | null; pdfTrotzdem: boolean; dauerMs: number }
@@ -28,6 +28,8 @@ export const rust = {
   schreiben: (projekt: string, pfad: string, text: string, format: Format, erwartet: string | null) =>
     invoke<Gespeichert>('datei_schreiben', { projekt, pfad, text, format, erwartet }),
   dateiAnlegen: (projekt: string, pfad: string) => invoke<void>('datei_anlegen', { projekt, pfad }),
+  /** Nennt den Namen der Kopie. */
+  duplizieren: (projekt: string, pfad: string) => invoke<string>('datei_duplizieren', { projekt, pfad }),
   ordnerAnlegen: (projekt: string, pfad: string) => invoke<void>('ordner_anlegen', { projekt, pfad }),
   umbenennen: (projekt: string, von: string, nach: string) => invoke<void>('umbenennen', { projekt, von, nach }),
   papierkorb: (projekt: string, pfad: string) => invoke<void>('in_papierkorb', { projekt, pfad }),
@@ -54,9 +56,10 @@ export const rust = {
     invoke<{ pfad: string; zeile: number } | null>('zum_text', { projekt, haupt, seite, x, y }),
   /** Eine PDF-Seite als SVG. */
   pdfZerlegen: (projekt: string, pfad: string, seite: number) => invoke<string>('pdf_zerlegen', { projekt, pfad, seite }),
-  /** Größe in pt. Ohne `ersetzen` bleibt eine vorhandene Datei. */
-  zeichnungAlsPdf: (projekt: string, pfad: string, svg: string, breite: number, hoehe: number, ersetzen: boolean) => invoke<void>('zeichnung_als_pdf', { projekt, pfad, svg, breite, hoehe, ersetzen }),
+  /** Größe in pt, `erwartet` wie bei `schreiben`. */
+  zeichnungAlsPdf: (projekt: string, pfad: string, svg: string, breite: number, hoehe: number, erwartet: string | null) => invoke<Gespeichert>('zeichnung_als_pdf', { projekt, pfad, svg, breite, hoehe, erwartet }),
   themaMerken: (thema: string | null) => invoke<void>('thema_merken', { thema }),
+  zoomMerken: (zoom: number) => invoke<void>('zoom_merken', { zoom }),
   arbeitsordner: () => invoke<string>('arbeitsordner_lesen'),
   arbeitsordnerMerken: (pfad: string) => invoke<void>('arbeitsordner_merken', { pfad }),
   vorlagen: () => invoke<Vorlage[]>('vorlagen_lesen'),

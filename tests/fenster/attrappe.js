@@ -79,7 +79,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     layout_merken: ({ pfad, layout }) => { einst.layouts[pfad] = layout },
     projekt_oeffnen: ({ pfad }) => ({ pfad, name: pfad.split('\\').pop(), beobachtet: true }), projekt_schliessen: () => null, baum_lesen: () => baum(),
     datei_lesen: ({ pfad }) => { if (!(pfad in f)) throw 'Die Datei ist nicht lesbar'; if (f[pfad] === '\0') throw 'Das ist keine Textdatei.'; return { text: f[pfad], stand: stand(pfad), format } },
-    datei_roh: ({ pfad }) => { if (!(pfad in f)) throw 'Die Datei ist nicht lesbar'; return pfad.endsWith('.pdf') ? pdf('Bild', 1) : new TextEncoder().encode(f[pfad]) },
+    datei_roh: ({ pfad }) => { if (!(pfad in f)) throw 'Die Datei ist nicht lesbar'; return pfad.endsWith('.pdf') ? pdf('Bild', pfad.includes('heft') ? 3 : 1) : new TextEncoder().encode(f[pfad]) },
     pdf_exportieren: ({ ziel }) => { window.exportiert = ziel }, 'plugin:dialog|save': ({ options }) => { window.gefragtNach = options.defaultPath; return 'D:\\Abgabe.pdf' }, 'plugin:path|resolve_directory': () => 'C:\\Downloads',
     datei_stand: ({ pfad }) => stand(pfad),
     datei_schreiben: ({ pfad, text, erwartet }) => { if (erwartet !== null && stand(pfad) !== erwartet) return { art: 'konflikt', geloescht: !(pfad in f) }; f[pfad] = text; return { art: 'ok', stand: stand(pfad) } },
@@ -92,7 +92,10 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
   window.anteil = (wert) => melden('kompilieren-anteil', wert)
   Object.assign(befehle, {
     pdf_zerlegen: ({ pfad, seite }) => { window.zerlegt = [pfad, seite]; return '<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100pt" height="50pt" viewBox="0 0 100 50"><defs><symbol overflow="visible" id="g0"><path d="M0 0h5v-7h-5z"/></symbol><clipPath id="c0"><path d="M10 10h20v20h-20z"/></clipPath></defs><g fill="rgb(100%,0%,0%)"><use xlink:href="#g0" x="50" y="40"/><use xlink:href="#g0" x="60" y="40"/></g><g clip-path="url(#c0)"><path d="M0 0h90v45h-90z" fill="teal"/></g></svg>' },
-    zeichnung_als_pdf: (a) => { if (a.pfad in f && !a.ersetzen) throw 'Diesen Namen gibt es schon.'; window.gedruckt = a; f[a.pfad] = '\0' },
+    zeichnung_als_pdf: (a) => { if (a.erwartet !== null && stand(a.pfad) !== a.erwartet) return { art: 'konflikt', geloescht: !(a.pfad in f) }; window.gedruckt = a; f[a.pfad] = '\0' + a.svg.length; return { art: 'ok', stand: stand(a.pfad) } },
+    datei_duplizieren: ({ pfad }) => { const [, ordner, stamm, endung] = /^(.*\/)?([^/]*)(\.[^.]*)$/.exec(pfad); const name = stamm + '-kopie' + endung; f[(ordner ?? '') + name] = f[pfad]; return name },
+    zoom_merken: ({ zoom }) => { einst.zoom = zoom },
+    'plugin:webview|set_webview_zoom': ({ value }) => { window.zoom = value },
   })
   window.zwischenstand = (text) => { bild = pdf(text); melden('pdf-zwischenstand', P) }
   // Spielt Claude Code nach: antwortet auf jede Zeile so wie das echte Programm im Modus stream-json.

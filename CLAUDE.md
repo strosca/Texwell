@@ -38,6 +38,7 @@ src/                      Oberfläche (React, TypeScript)
   app/                    Fenster, Kopfleiste, Statusleiste, Startseite.tsx
     anordnung.ts          Reiter und Slots: öffnen, schließen, merken
     Slots.tsx             Dockview mit den Inhalten der Reiter
+    zoom.ts               Größe der ganzen Oberfläche (Strg und Plus oder Minus)
   gemeinsam/rust.ts       einzige Verbindung zum Rust-Teil
   module/dateien/         Dateibaum
   module/editor/          CodeMirror, suchfeld.ts (Strg+F), Gliederung, dokumente.ts (Autosave, Konflikte),
@@ -47,7 +48,7 @@ src/                      Oberfläche (React, TypeScript)
   module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern
   module/suche/           Suche im Projekt, Feld über dem Dateibaum
   module/zeichnen/        Vektorgrafiken: flaeche.ts (Maus, Auswahl, Formen), geometrie.ts,
-                          svg.ts (einlesen, säubern, Seitengröße), zeichnen.ts (PDF hin und zurück)
+                          svg.ts (einlesen, säubern, Seitengröße), zeichnen.ts (Bearbeiten, PDF hin und zurück)
   module/vorschau/        Inhalt eines Datei-Reiters: Editor, Bild, PDF oder Tabelle
   module/einstellungen/   Reiter mit Themes und Projekteinstellungen
   module/vorlagen/        eigene Vorlagen speichern, importieren, löschen
@@ -79,14 +80,17 @@ versuche/                 Risikotests für TeX Live und LTeX+
 
 ## Fallen
 
-- **Nie still überschreiben.** Projektdateien schreibt nur `dateien::speichern`. Es vergleicht vorher den Stand auf der Platte. `erwartet: null` nur, wenn der Nutzer zugestimmt hat.
+- **Nie still überschreiben.** Projektdateien schreiben nur `dateien::speichern` und `bytes_speichern`. Sie vergleichen vorher den Stand auf der Platte. `erwartet: null` nur, wenn der Nutzer zugestimmt hat.
 - Rust-Befehle bekommen das Projekt immer mit. So landet ein verspätetes Speichern nie im falschen Ordner. Pfade in der Oberfläche sind relativ zum Projekt, mit `/`.
 - Ein `Dokument` lebt außerhalb von React, damit beim Verschieben von Reitern weder Text noch Undo verloren gehen.
 - Windows unterscheidet keine Groß- und Kleinschreibung: nie zwei Dateien wie `anordnung.ts` und `Anordnung.tsx`.
 - Was `Slots.tsx` an Dockview gibt, muss außerhalb der Komponente stehen. Ein neues Objekt bei jedem Zeichnen setzt die Slot-Breiten zurück.
 - `dragDropEnabled: false` in tauri.conf.json muss bleiben, sonst lassen sich unter Windows keine Reiter ziehen.
 - Ein neuer Rust-Befehl braucht drei Stellen: `main.rs`, `gemeinsam/rust.ts` und `tests/fenster/attrappe.js`.
-- Die Zeichenfläche speichert nur über `Dokument.ersetzen`, nie selbst. Fremdes SVG kommt nur durch `einlesen` in die Oberfläche und nur in den Schattenbaum.
+- Die Zeichenfläche ändert nur über `Dokument.ersetzen`. In die Datei kommt das erst mit `speichern()` durch den Nutzer. Alles Automatische ruft `sichern()` auf, das legt dann nur einen Entwurf an.
+- Menüs und Ähnliches mit `position: fixed` gehören per `createPortal` in `document.body`. In einem Reiter werden sie versetzt und abgeschnitten.
+- Fremdes SVG kommt nur durch `einlesen` in die Oberfläche und nur in den Schattenbaum.
+- `pdftocairo` immer mit `-noshrink -nocenter` aufrufen, auch zum Nachmessen. Sonst verkleinert es den Inhalt unbemerkt.
 - `public/druck.html` darf kein `<style>` enthalten. Tauri sperrt sonst die Stil-Attribute der Zeichnung.
 - Automatische Läufe speichern nicht selbst. Sonst löst jedes Tippen über den Fingerabdruck den nächsten Lauf aus.
 - Gemerkte Diagramme dürfen nie falsch sein. Im Zweifel in `diagramme.rs` als unsicher einstufen, dann wird jedes Mal gezeichnet. `diagramme.tex` muss mit pdfLaTeX, XeLaTeX und LuaLaTeX laufen.

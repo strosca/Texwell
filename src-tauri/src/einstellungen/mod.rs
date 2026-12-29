@@ -16,6 +16,8 @@ pub struct Einstellungen {
     /// Volle Pfade, das neueste Projekt zuerst.
     zuletzt: Vec<String>,
     thema: Option<String>,
+    /// Größe der Oberfläche in Prozent.
+    zoom: Option<u32>,
     /// Hier entstehen neue Projekte. Leer heißt: „Texwell“ in den Dokumenten.
     arbeitsordner: Option<String>,
     layouts: BTreeMap<String, serde_json::Value>,
@@ -124,6 +126,11 @@ pub fn projekt_einstellen(app: AppHandle, sperre: State<Sperre>, pfad: String, w
 #[tauri::command(async)]
 pub fn thema_merken(app: AppHandle, sperre: State<Sperre>, thema: Option<String>) -> Ergebnis<()> {
     aendern(&app, &sperre, |e| e.thema = thema).map(drop)
+}
+
+#[tauri::command(async)]
+pub fn zoom_merken(app: AppHandle, sperre: State<Sperre>, zoom: u32) -> Ergebnis<()> {
+    aendern(&app, &sperre, |e| e.zoom = Some(zoom)).map(drop)
 }
 
 #[cfg(test)]

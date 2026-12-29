@@ -11,7 +11,9 @@ export const PAUSE_BIS_SPEICHERN = 1000
 const PAUSE_NACH_FEHLER = 5000
 
 export type Zustand = 'sauber' | 'offen' | 'konflikt' | 'geloescht' | 'fehler'
-type Schnappschuss = { zustand: Zustand; fehler: string; entwurf: boolean; }
+type Schnappschuss = { zustand: Zustand; fehler: string; entwurf: boolean; manuell: boolean }
+/** Woher der Text kommt und wohin er geht. Üblich ist die Datei selbst, ein PDF wird dafür umgewandelt. */
+export type Ablage = Pick<typeof rust, 'lesen' | 'schreiben'>
 
 /** Was die Oberfläche über jedes offene Dokument wissen muss, nach Pfad. */
 export const useDokumente = create<{ offen: Record<string, Schnappschuss>; aktiv: string; gespeichertUm: Date | null }>(() => ({
@@ -53,12 +55,14 @@ export class Dokument {
   private zu = false
   /** Andere Ansichten derselben Datei, etwa die Zeichenfläche. */
   readonly beobachter = new Set<() => void>()
+  /** Zeichnungen speichert nur der Nutzer. Bis dahin liegt der Stand als Entwurf bereit. */
+  private manuell = false
 
-  private constructor(readonly projekt: string, public pfad: string, text: string, private stand: string, private format: Format) {
+  private constructor(readonly projekt: string, public pfad: string, text: string, private stand: string, private format: Format, private ablage: Ablage, private gespeichert = text) {
     this.view = new EditorView({
       state: editorZustand(text, () => this.pfad, {
         geaendert: () => this.geaendert(),
-        speichern: () => void this.sichern(),
+        speichern: () => void this.speichern(),
         kompilieren: () => tasten.kompilieren(),
         imPdf: (leise) => tasten.imPdf(leise),
         cursor: (zeile, spalte, markiert) => useCursor.setState({ pfad: this.pfad, zeile, spalte, markiert }),
@@ -67,13 +71,13 @@ export class Dokument {
     })
   }
 
-  static async oeffnen(projekt: string, pfad: string): Promise<Dokument> {
+  static async oeffnen(projekt: string, pfad: string, ablage: Ablage = rust): Promise<Dokument> {
     const da = alle.get(pfad)
     if (da) return da
-    const [t, entwurf] = await Promise.all([rust.lesen(projekt, pfad), rust.entwurfLesen(projekt, pfad)])
+    const [t, entwurf] = await Promise.all([ablage.lesen(projekt, pfad), rust.entwurfLesen(projekt, pfad)])
     const zwischenzeitlich = alle.get(pfad)
     if (zwischenzeitlich) return zwischenzeitlich
-    const d = new Dokument(projekt, pfad, t.text, t.stand, t.format)
+    const d = new Dokument(projekt, pfad, t.text, t.stand, t.format, ablage)
     if (entwurf !== null && entwurf !== t.text) d.entwurf = entwurf
     else if (entwurf !== null) void rust.entwurfLoeschen(projekt, pfad)
     alle.set(pfad, d)
@@ -98,12 +102,28 @@ export class Dokument {
     this.fehler = fehler
     if (this.zu) return
     useDokumente.setState((s) => ({
-      offen: { ...s.offen, [this.pfad]: { zustand, fehler: this.fehler, entwurf: this.entwurf !== null } },
+      offen: { ...s.offen, [this.pfad]: { zustand, fehler: this.fehler, entwurf: this.entwurf !== null, manuell: this.manuell } },
     }))
+  }
+
+  /** Solange eine Zeichenfläche offen ist, speichert nur der Nutzer. Ungespeichertes bleibt es auch danach. */
+  vonHand(an: boolean) {
+    this.manuell = an || (this.manuell && this.ungespeichert)
+    this.zeigen()
+  }
+  get ungespeichert() {
+    return this.version !== this.gesichert
   }
 
   private geaendert() {
     this.version++
+    if (this.manuell && this.zustand === 'offen' && this.text === this.gespeichert) {
+      // Alles rückgängig gemacht: Es gibt nichts mehr zu speichern.
+      clearTimeout(this.uhr)
+      this.gesichert = this.version
+      if (this.entwurf === null) void rust.entwurfLoeschen(this.projekt, this.pfad)
+      return this.zeigen('sauber')
+    }
     const haengt = this.zustand === 'konflikt' || this.zustand === 'geloescht'
     this.zeigen(haengt ? this.zustand : 'offen')
     this.bald(PAUSE_BIS_SPEICHERN)
@@ -114,8 +134,15 @@ export class Dokument {
     this.uhr = setTimeout(() => void this.sichern(), pause)
   }
 
+  /** Bringt alles in Sicherheit: in die Datei oder, wenn nur der Nutzer speichert, in den Entwurf. */
+  async sichern(): Promise<void> {
+    if (!this.manuell) return this.speichern()
+    clearTimeout(this.uhr)
+    if (this.ungespeichert) await this.entwurfSichern(this.text)
+  }
+
   /** Speichert alles bis zum Zeitpunkt des Aufrufs. Läuft nie zweimal gleichzeitig. */
-  sichern(): Promise<void> {
+  speichern(): Promise<void> {
     clearTimeout(this.uhr)
     return (this.laeuft ??= this.schreiben().finally(() => {
       this.laeuft = null
@@ -128,12 +155,12 @@ export class Dokument {
       const text = this.text
       if (this.zustand === 'konflikt' || this.zustand === 'geloescht') return this.entwurfSichern(text)
       try {
-        const g = await rust.schreiben(this.projekt, this.pfad, text, this.format, this.stand)
+        const g = await this.ablage.schreiben(this.projekt, this.pfad, text, this.format, this.stand)
         if (g.art === 'konflikt') {
           this.zeigen(g.geloescht ? 'geloescht' : 'konflikt')
           return this.entwurfSichern(text)
         }
-        this.fertig(g.stand, version)
+        this.fertig(g.stand, version, text)
       } catch (e) {
         this.zeigen('fehler', String(e))
         await this.entwurfSichern(text)
@@ -143,8 +170,11 @@ export class Dokument {
     }
   }
 
-  private fertig(stand: string, version: number) {
+  private fertig(stand: string, version: number, text: string) {
     this.stand = stand
+    this.gespeichert = text
+    // Ohne Zeichenfläche speichert Texwell wieder von selbst.
+    if (!this.beobachter.size && this.ablage === rust) this.manuell = false
     this.gesichert = version
     this.zeigen(version === this.version ? 'sauber' : 'offen')
     useDokumente.setState({ gespeichertUm: new Date() })
@@ -182,11 +212,12 @@ export class Dokument {
   /** Übernimmt die Fassung von der Platte. Strg+Z holt die eigene zurück. */
   async neuLaden() {
     const version = this.version
-    const t = await rust.lesen(this.projekt, this.pfad)
+    const t = await this.ablage.lesen(this.projekt, this.pfad)
     if (this.version !== version) return this.zeigen('konflikt')
     const changes = unterschied(this.text, t.text)
     if (changes) this.view.dispatch({ changes, annotations: Transaction.remote.of(true) })
     this.stand = t.stand
+    this.gespeichert = this.text
     this.format = t.format
     this.gesichert = this.version
     this.zeigen('sauber')
@@ -195,10 +226,10 @@ export class Dokument {
 
   async meineBehalten() {
     await this.laeuft
-    const version = this.version
+    const version = this.version, text = this.text
     try {
-      const g = await rust.schreiben(this.projekt, this.pfad, this.text, this.format, null)
-      if (g.art === 'ok') this.fertig(g.stand, version)
+      const g = await this.ablage.schreiben(this.projekt, this.pfad, text, this.format, null)
+      if (g.art === 'ok') this.fertig(g.stand, version, text)
       if (this.version !== this.gesichert) this.bald(PAUSE_BIS_SPEICHERN)
     } catch (e) {
       this.zeigen(this.zustand, String(e))
@@ -212,7 +243,7 @@ export class Dokument {
     for (let nr = 1; ; nr++) {
       const pfad = `${stamm} (meine Fassung${nr > 1 ? ` ${nr}` : ''})${endung ?? ''}`
       if ((await rust.stand(this.projekt, pfad)) !== null) continue
-      await rust.schreiben(this.projekt, pfad, this.text, this.format, null)
+      await this.ablage.schreiben(this.projekt, pfad, this.text, this.format, null)
       await this.neuLaden()
       return pfad
     }
@@ -233,6 +264,10 @@ export class Dokument {
 
   umbenannt(pfad: string) {
     this.vergessen()
+    if (this.manuell && this.ungespeichert) {
+      if (this.entwurf === null) void rust.entwurfLoeschen(this.projekt, this.pfad)
+      this.bald(0)
+    }
     this.pfad = pfad
     alle.set(pfad, this)
     this.zeigen()
@@ -244,6 +279,12 @@ export class Dokument {
       const { [this.pfad]: _, ...offen } = s.offen
       return { offen }
     })
+  }
+
+  /** Schließt und wirft Ungespeichertes weg. */
+  verwerfen() {
+    if (this.entwurf === null) void rust.entwurfLoeschen(this.projekt, this.pfad)
+    return this.schliessen(false)
   }
 
   async schliessen(sichern = true) {

@@ -6,13 +6,14 @@ import { reiterSchliessen } from '../../app/anordnung'
 import { melden } from '../../gemeinsam/meldung'
 import { rust } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
-import { Dokument } from '../editor/dokumente'
+import { Dokument, useDokumente } from '../editor/dokumente'
 import { Dokumentbalken } from '../editor/EditorReiter'
 import { useProjekt } from '../projekt/projekt'
 import { Zoom } from '../vorschau/Zoom'
 import { WERKZEUGE, Zeichenflaeche, type Pfeil, type Stand, type Werkzeug } from './flaeche'
 import { runden, STRICHE, type Strich } from './svg'
-import { alsPdf } from './zeichnen'
+import { fragen } from '../../gemeinsam/Frage'
+import { alsPdf, pdfAblage, zeigenAls } from './zeichnen'
 
 const SCHRIFTEN = { 'Arial, Helvetica, sans-serif': 'Arial', "'Times New Roman', Times, serif": 'Times', "'Cambria Math', Cambria, serif": 'Cambria', 'Consolas, monospace': 'Consolas' }
 const PFEILE: Record<Pfeil, string> = { keiner: 'Kein Pfeil', ende: 'Pfeil am Ende', anfang: 'Pfeil am Anfang', beide: 'Beide Enden' }
@@ -60,8 +61,14 @@ const adresse = async (projekt: string, pfad: string, verweis: string) => {
   return new Promise<string>((ok, nein) => { const l = new FileReader(); l.onload = () => ok(l.result as string); l.onerror = nein; l.readAsDataURL(b) })
 }
 
+/** PDFs, deren Umwandlung der Nutzer in dieser Sitzung zugestimmt hat. */
+const gefragt = new Set<string>()
+
 export function ZeichenReiter({ params, umschalter }: IDockviewPanelProps<{ pfad: string }> & { umschalter: React.ReactNode }) {
   const { pfad } = params
+  const istPdf = /\.pdf$/i.test(pfad)
+  const offen = useDokumente((s) => s.offen[pfad]?.zustand ?? 'sauber') !== 'sauber'
+  const [speichert, setSpeichert] = useState(false)
   const halter = useRef<HTMLDivElement>(null)
   const flaeche = useRef<Zeichenflaeche | null>(null)
   const textfeld = useRef<HTMLInputElement>(null)
@@ -73,8 +80,9 @@ export function ZeichenReiter({ params, umschalter }: IDockviewPanelProps<{ pfad
   useEffect(() => {
     const projekt = useProjekt.getState().projekt!.pfad
     let weg = false, abmelden = () => {}
-    Dokument.oeffnen(projekt, pfad).then((d) => {
+    Dokument.oeffnen(projekt, pfad, istPdf ? pdfAblage : undefined).then((d) => {
       if (weg) return
+      d.vonHand(true)
       const schritt = (tun: () => boolean) => () => { f.abschliessen(); tun() }
       const f = (flaeche.current = new Zeichenflaeche(halter.current!, {
         stand: setStand,
@@ -90,23 +98,38 @@ export function ZeichenReiter({ params, umschalter }: IDockviewPanelProps<{ pfad
       laden()
       f.werkzeugWaehlen('auswahl')
       d.beobachter.add(laden)
-      abmelden = () => { f.abschliessen(); d.beobachter.delete(laden); f.schliessen(); flaeche.current = null }
+      abmelden = () => { f.abschliessen(); d.beobachter.delete(laden); d.vonHand(false); f.schliessen(); flaeche.current = null }
       setDok(d)
       halter.current!.focus({ preventScroll: true })
     }).catch((e) => {
       if (weg) return
       melden(`${pfad}: ${e?.message ?? e}`)
-      reiterSchliessen(pfad)
+      // Ein PDF kann inzwischen mehrere Seiten haben, ansehen lässt es sich trotzdem.
+      if (istPdf) zeigenAls(pfad, 'vorschau')
+      else reiterSchliessen(pfad)
     })
     return () => { weg = true; abmelden() }
   }, [])
 
   const f = () => flaeche.current!
+  const sichern = () => {
+    if (!dok) return
+    flaeche.current?.abschliessen()
+    if (!dok.ungespeichert) return
+    const tun = async () => { setSpeichert(true); await dok.speichern().finally(() => setSpeichert(false)) }
+    if (!istPdf || gefragt.has(pfad)) return void tun().catch(melden)
+    fragen({
+      titel: `„${pfad.split('/').pop()}“ ändern?`,
+      text: 'Deine Fassung ersetzt das PDF. Schrift ist darin nur noch als Form enthalten, Links gehen verloren. Brauchst du das Original noch, lege vorher im Dateibaum mit „Duplizieren“ eine Kopie an.',
+      ja: 'Speichern',
+      tun: async () => { gefragt.add(pfad); await tun() },
+    })
+  }
   const taste = (e: React.KeyboardEvent) => {
+    if (e.type === 'keydown' && e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); return sichern() }
     if (!flaeche.current || fehler || (e.target as Element).matches('input:not([type=color]), select')) return
-    if (e.ctrlKey && e.key.toLowerCase() === 's') void dok?.sichern()
     // Leertaste und Eingabe bedienen auf einem Knopf den Knopf.
-    else if ((e.target as Element).matches('button') && [' ', 'Enter'].includes(e.key)) return
+    if ((e.target as Element).matches('button') && [' ', 'Enter'].includes(e.key)) return
     else if (!f().taste(e.nativeEvent)) return
     e.preventDefault()
     e.stopPropagation()
@@ -123,7 +146,8 @@ export function ZeichenReiter({ params, umschalter }: IDockviewPanelProps<{ pfad
       <div className="leiste">
         {umschalter}
         <span className="fuellung" />
-        {stand && !fehler && <button className="knopf" disabled={druckt} title="Speichert die Zeichnung als PDF daneben, zum Einbinden mit \includegraphics" onClick={speichern}><Symbol name="laden" />{druckt ? 'Speichert …' : 'Als PDF'}</button>}
+        <button className={`knopf speichern ${offen ? 'zweit' : ''}`} disabled={!offen || speichert} title="In die Datei speichern (Strg+S)" onClick={() => { sichern(); halter.current!.focus() }}>{speichert ? 'Speichert …' : 'Speichern'}</button>
+        {stand && !fehler && !istPdf && <button className="knopf" disabled={druckt} title="Speichert die Zeichnung als PDF daneben, zum Einbinden mit \includegraphics" onClick={speichern}><Symbol name="laden" />{druckt ? 'Speichert …' : 'Als PDF'}</button>}
         {stand && <Zoom prozent={stand.prozent} zoomen={(x) => f().zoomen(x)} breite={() => f().einpassen()} />}
       </div>
       <div className="arbeit">

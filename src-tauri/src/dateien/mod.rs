@@ -193,7 +193,12 @@ pub fn speichern(datei: &Path, text: &str, format: Format, erwartet: Option<&str
     let text = if format.crlf { text.replace('\n', "\r\n") } else { text.to_owned() };
     let mut bytes = if format.bom { b"\xEF\xBB\xBF".to_vec() } else { Vec::new() };
     bytes.extend_from_slice(text.as_bytes());
-    let neu = stand_von(&bytes);
+    bytes_speichern(datei, &bytes, erwartet)
+}
+
+/// Wie `speichern`, für Dateien, die kein Text sind.
+pub fn bytes_speichern(datei: &Path, bytes: &[u8], erwartet: Option<&str>) -> Ergebnis<Gespeichert> {
+    let neu = stand_von(bytes);
 
     if let Some(erwartet) = erwartet {
         match fs::read(datei) {
@@ -212,7 +217,7 @@ pub fn speichern(datei: &Path, text: &str, format: Format, erwartet: Option<&str
             Err(e) => return Err(fehler("Die Datei ist nicht lesbar", e)),
         }
     }
-    atomar(datei, &bytes).map_err(|e| fehler("Speichern fehlgeschlagen", e))?;
+    atomar(datei, bytes).map_err(|e| fehler("Speichern fehlgeschlagen", e))?;
     Ok(Gespeichert::Ok { stand: neu })
 }
 
@@ -224,6 +229,23 @@ pub fn anlegen(datei: &Path) -> Ergebnis<()> {
         std::io::ErrorKind::AlreadyExists => "Diesen Namen gibt es schon.".into(),
         _ => fehler("Die Datei ließ sich nicht anlegen", e),
     })
+}
+
+/// Legt eine Kopie daneben und nennt ihren Namen. Ohne Leerzeichen, damit LaTeX sie einbinden kann.
+pub fn duplizieren(datei: &Path) -> Ergebnis<String> {
+    let teil = |t: Option<&std::ffi::OsStr>| t.map(|t| t.to_string_lossy().into_owned()).unwrap_or_default();
+    let (stamm, endung) = (teil(datei.file_stem()), datei.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default());
+    let bytes = fs::read(datei).map_err(|e| fehler("Die Datei ist nicht lesbar", e))?;
+    for nr in 1..1000 {
+        let name = format!("{stamm}-kopie{}{endung}", if nr > 1 { nr.to_string() } else { String::new() });
+        let ziel = datei.with_file_name(&name);
+        match fs::File::create_new(&ziel) {
+            Ok(_) => return atomar(&ziel, &bytes).map(|_| name).map_err(|e| fehler("Die Kopie ließ sich nicht schreiben", e)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(fehler("Die Kopie ließ sich nicht anlegen", e)),
+        }
+    }
+    Err("Es gibt schon zu viele Kopien.".into())
 }
 
 pub fn verschieben(von: &Path, nach: &Path) -> Ergebnis<()> {

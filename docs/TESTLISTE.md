@@ -1,10 +1,14 @@
 # Testliste Zeichnen, Leisten und Suche
 
-- [ ] Oben rechts „Zeichnen“, „Neue Zeichnung …“: ein Rechteck und einen Pfeil zeichnen, Farbe, Linienbreite, „Gestrichelt“ und Deckkraft ändern.
+- [ ] Im Dateibaum mit der Maus über eine Datei: Die drei Punkte erscheinen, „Bearbeiten“, „Duplizieren“ und „Löschen“ tun, was sie sollen.
+- [ ] Strg und Plus, Strg und Minus: Die ganze App wird größer und kleiner, Strg+0 stellt 100 % ein. Nach dem Neustart gilt die Größe noch.
+- [ ] Unten links: Kreis beim Kompilieren, danach grüner Haken, daneben Datei und Abschnitt am Cursor.
+- [ ] Rechtsklick im Dateibaum, „Neue Zeichnung“: ein Rechteck und einen Pfeil zeichnen, Farbe, Linienbreite, „Gestrichelt“ und Deckkraft ändern.
+- [ ] Etwas ändern: Im Reiter erscheint der Punkt, die Datei bleibt, wie sie war. Nach „Speichern“ oder Strg+S ist er weg. Beim Schließen ohne Speichern fragt Texwell.
 - [ ] „An Inhalt anpassen“: Die Seite ist so groß wie die Zeichnung.
 - [ ] „Als PDF“, dann mit `\includegraphics` einbinden und kompilieren: Stimmen Größe und Aussehen?
 - [ ] Ein eigenes SVG öffnen, etwa aus Inkscape oder matplotlib, auf „Zeichnen“ wechseln, etwas verschieben oder löschen. Doppelklick geht in eine Gruppe hinein.
-- [ ] Ein PDF mit einem Diagramm öffnen, „Bearbeiten“: Lassen sich die Teile einzeln auswählen?
+- [ ] Ein PDF mit einem Diagramm duplizieren und die Kopie bearbeiten: Lassen sich die Teile einzeln auswählen? Stimmt das PDF nach dem Speichern?
 - [ ] Kompilieren in deinem großen Projekt: Läuft der Balken unten links gleichmäßig genug?
 - [ ] Strg+F im Text und nach einem Klick ins PDF, dazu das Suchfeld über den Dateien.
 - [ ] Obere und untere Leiste: Fehlt etwas, oder ist etwas zu viel?

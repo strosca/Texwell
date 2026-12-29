@@ -1,4 +1,5 @@
 import { useEffect, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { dateiOeffnen, dateienUmbenannt, reiterSchliessen } from '../../app/anordnung'
 import { fragen } from '../../gemeinsam/Frage'
 import { melden } from '../../gemeinsam/meldung'
@@ -6,6 +7,8 @@ import { rust, type Eintrag } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { allesSichern, useDokumente } from '../editor/dokumente'
 import { projektEinstellen } from '../kompilieren/kompilieren'
+import { auchText, vorschauArt } from '../vorschau/art'
+import { ansichtUmbenannt, bearbeiten, neueZeichnung, zeichnungAnlegen } from '../zeichnen/zeichnen'
 import { Suchfeld, Suchtreffer, useSuche } from '../suche/Suche'
 import { baumLaden, projekteinstellungen, useProjekt } from '../projekt/projekt'
 
@@ -22,6 +25,7 @@ function neu(art: 'datei' | 'ordner', ordner: string) {
     ja: 'Anlegen',
     tun: async (name) => {
       const pfad = verbinden(ordner, name)
+      if (art === 'datei' && /\.svg$/i.test(name)) return zeichnungAnlegen(pfad)
       if (art === 'datei') await rust.dateiAnlegen(projektPfad(), pfad)
       else await rust.ordnerAnlegen(projektPfad(), pfad)
       await baumLaden()
@@ -34,6 +38,7 @@ async function verschieben(von: string, nach: string) {
   if (von === nach) return
   await allesSichern()
   await rust.umbenennen(projektPfad(), von, nach)
+  ansichtUmbenannt(von, nach)
   dateienUmbenannt(von, nach)
   const { haupt } = projekteinstellungen()
   if (haupt && (haupt === von || haupt.startsWith(`${von}/`))) await projektEinstellen({ haupt: nach + haupt.slice(von.length) })
@@ -59,12 +64,22 @@ const loeschen = (e: Eintrag) =>
     tun: async () => {
       await allesSichern()
       await rust.papierkorb(projektPfad(), e.pfad)
-      reiterSchliessen(e.pfad)
+      reiterSchliessen(e.pfad, true)
       await baumLaden()
     },
   })
 
-type Menue = { x: number; y: number; eintrag: Eintrag | null }
+async function duplizieren(e: Eintrag) {
+  await allesSichern()
+  const name = await rust.duplizieren(projektPfad(), e.pfad)
+  await baumLaden()
+  dateiOeffnen(verbinden(ordnerVon(e.pfad), name))
+}
+/** Fotos und Ähnliches kann Texwell nur zeigen. */
+const bearbeitbar = (e: Eintrag) => !e.kinder && (vorschauArt(e.name) !== 'bild' || auchText(e.name))
+
+/** `kurz`: über die drei Punkte, nur was diesen Eintrag betrifft. */
+type Menue = { x: number; y: number; eintrag: Eintrag | null; kurz?: boolean }
 
 export function Dateibaum() {
   const baum = useProjekt((s) => s.baum)
@@ -109,7 +124,7 @@ export function Dateibaum() {
   const kontext = (eintrag: Eintrag | null) => (e: MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    setMenue({ x: Math.min(e.clientX, innerWidth - 200), y: Math.min(e.clientY, innerHeight - 160), eintrag })
+    setMenue({ x: Math.min(e.clientX, innerWidth - 200), y: Math.min(e.clientY, innerHeight - 270), eintrag })
   }
   const taste = (e: KeyboardEvent<HTMLButtonElement>, eintrag: Eintrag) => {
     const zeilen = [...e.currentTarget.closest('.liste')!.querySelectorAll<HTMLButtonElement>('.zeile')]
@@ -128,6 +143,7 @@ export function Dateibaum() {
       const offen = e.kinder && !zu.has(e.pfad)
       return (
         <div key={e.pfad}>
+          <div className="zeilenhalter">
           <button
             className={`zeile ${e.kinder ? 'ordner' : ''} ${e.pfad === aktiv ? 'aktiv' : ''} ${ziel === e.pfad ? 'ziel' : ''}`}
             style={{ paddingLeft: (e.kinder ? 4 : 23) + tiefe * 14 }}
@@ -144,6 +160,11 @@ export function Dateibaum() {
             <Symbol name={e.kinder ? 'ordner' : /\.(png|jpe?g|pdf|svg|eps|gif|webp)$/i.test(e.name) ? 'bild' : 'datei'} />
             <span>{e.name}</span>
           </button>
+          <button
+            className="knopf punkte" tabIndex={-1} aria-label={`Aktionen für ${e.name}`} title="Bearbeiten, duplizieren, löschen …" aria-haspopup="menu" aria-expanded={menue?.eintrag?.pfad === e.pfad}
+            onClick={(ev) => { ev.stopPropagation(); const r = ev.currentTarget.getBoundingClientRect(); setMenue(menue?.eintrag?.pfad === e.pfad ? null : { x: Math.min(r.left, innerWidth - 200), y: Math.min(r.bottom + 2, innerHeight - 190), eintrag: e, kurz: !e.kinder }) }}
+          ><Symbol name="punkte" /></button>
+          </div>
           {offen && zeilen(e.kinder!, tiefe + 1)}
         </div>
       )
@@ -160,14 +181,19 @@ export function Dateibaum() {
       {sucht ? <Suchtreffer /> : <div className={`liste ${ziel === '' ? 'ziel' : ''}`} onContextMenu={kontext(null)} {...ablegen('')}>
         {baum.length ? zeilen(baum, 0) : <div className="leer"><p>Der Ordner ist leer. Lege mit dem Plus die erste Datei an.</p></div>}
       </div>}
-      {menue && (
+      {/* Direkt im Fenster: Im Reiter würde das Menü abgeschnitten und versetzt. */}
+      {menue && createPortal(
         <div className="menue" role="menu" style={{ left: menue.x, top: menue.y }}>
-          <button role="menuitem" autoFocus onClick={() => neu('datei', ordnerImMenue)}>Neue Datei</button>
-          <button role="menuitem" onClick={() => neu('ordner', ordnerImMenue)}>Neuer Ordner</button>
+          {menue.eintrag && bearbeitbar(menue.eintrag) && <button role="menuitem" onClick={() => void bearbeiten(menue.eintrag!.pfad).catch(melden)}>Bearbeiten</button>}
+          {menue.eintrag && !menue.eintrag.kinder && <button role="menuitem" onClick={() => void duplizieren(menue.eintrag!).catch(melden)}>Duplizieren</button>}
+          {!menue.kurz && <button role="menuitem" onClick={() => neu('datei', ordnerImMenue)}>Neue Datei</button>}
+          {!menue.kurz && <button role="menuitem" onClick={() => neueZeichnung(ordnerImMenue)}>Neue Zeichnung</button>}
+          {!menue.kurz && <button role="menuitem" onClick={() => neu('ordner', ordnerImMenue)}>Neuer Ordner</button>}
           {menue.eintrag && /\.(tex|ltx)$/i.test(menue.eintrag.name) && <button role="menuitem" onClick={() => void projektEinstellen({ haupt: menue.eintrag!.pfad }).catch(melden)}>Als Hauptdatei</button>}
           {menue.eintrag && <button role="menuitem" onClick={() => umbenennen(menue.eintrag!)}>Umbenennen <small>F2</small></button>}
           {menue.eintrag && <button role="menuitem" onClick={() => loeschen(menue.eintrag!)}>Löschen <small>Entf</small></button>}
-        </div>
+        </div>,
+        document.body,
       )}
     </nav>
   )

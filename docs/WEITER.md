@@ -4,7 +4,7 @@
 
 ## Wo wir stehen (29.12.2026)
 
-Meilenstein 1 und 2 sind gebaut. Meilenstein 2 und die Nachträge liegen auf dem Zweig `claude/meilenstein-2`, noch nicht auf GitHub. Die automatischen Prüfungen sind auf dem PC des Nutzers bestanden, auch die echte App mit echtem TeX Live. Der Nutzer hat Meilenstein 2 ausprobiert und Nachträge gewünscht: schnelleres Kompilieren, Vorschau für Bilder und CSV, Pfade im Text, PDF herunterladen, Terminal ohne eigene Farben. Danach kamen dazu: Gliederung über eingebundene Dateien, Startseite mit Vorlagen und Arbeitsordner, Claude als Chat in einer Ebene oben rechts, Zeichnen für SVG und PDF, neue Kopfleiste, Statusleiste mit Fortschritt, Suche bei Dateien und im PDF, größeres Suchfeld im Editor. Alles ist gebaut, aber von ihm noch nicht geprüft.
+Meilenstein 1 und 2 sind gebaut. Meilenstein 2 und die Nachträge liegen auf dem Zweig `claude/meilenstein-2`, noch nicht auf GitHub. Die automatischen Prüfungen sind auf dem PC des Nutzers bestanden, auch die echte App mit echtem TeX Live. Der Nutzer hat Meilenstein 2 ausprobiert und Nachträge gewünscht: schnelleres Kompilieren, Vorschau für Bilder und CSV, Pfade im Text, PDF herunterladen, Terminal ohne eigene Farben. Danach kamen dazu: Gliederung über eingebundene Dateien, Startseite mit Vorlagen und Arbeitsordner, Claude als Chat in einer Ebene oben rechts, Zeichnen für SVG und PDF, neue Kopfleiste, Statusleiste mit Fortschritt, Suche bei Dateien und im PDF, größeres Suchfeld im Editor. Zuletzt: drei Punkte im Dateibaum, Speichern von Hand beim Zeichnen, Größe der App mit Strg und Plus oder Minus, PDF-Leiste in der Reiterzeile, Kompilierstand und Standort unten links. Alles ist gebaut, aber von ihm noch nicht geprüft.
 
 ## Als Erstes
 
@@ -17,6 +17,8 @@ Meilenstein 1 und 2 sind gebaut. Meilenstein 2 und die Nachträge liegen auf dem
    - Reiter „Historie“ mit Zeitleiste, Vergleich nebeneinander, Wiederherstellen für Datei oder Projekt. Vorher wird der jetzige Stand gesichert.
    - Danach Ersetzen im ganzen Projekt.
    - Vorschlag ohne Antwort des Nutzers: Hilfsdateien und Dateien über 50 MB auslassen und das anzeigen.
+
+3. Für Meilenstein 4 gewünscht: Stand der Rechtschreibprüfung unten links, drehender Kreis beim Rechnen, grüner Haken danach. Kreis und Haken gibt es schon beim Kompilieren (`Statusleiste.tsx`).
 
 ## Noch offen aus Meilenstein 2
 

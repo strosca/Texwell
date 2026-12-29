@@ -128,6 +128,11 @@ pub fn datei_anlegen(offen: State<Offen>, projekt: String, pfad: String) -> Erge
 }
 
 #[tauri::command(async)]
+pub fn datei_duplizieren(offen: State<Offen>, projekt: String, pfad: String) -> Ergebnis<String> {
+    duplizieren(&aufloesen(&offen.projekt(&projekt)?, &pfad)?)
+}
+
+#[tauri::command(async)]
 pub fn ordner_anlegen(offen: State<Offen>, projekt: String, pfad: String) -> Ergebnis<()> {
     name_pruefen(&pfad)?;
     let ziel = aufloesen(&offen.projekt(&projekt)?, &pfad)?;

@@ -80,3 +80,14 @@ export function hexfarbe(farbe: string): string | null {
   if (!z || z[3] === 0) return null
   return '#' + z.slice(0, 3).map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')
 }
+
+/** Für das PDF: Größe in pt, nichts ragt über die Seite. */
+export function druckfassung(svg: Element) {
+  const s = seiteLesen(svg), breite = s.breite / PT, hoehe = s.hoehe / PT
+  const kopie = svg.cloneNode(true) as SVGSVGElement
+  if (!kopie.hasAttribute('viewBox')) kopie.setAttribute('viewBox', `0 0 ${s.b} ${s.h}`)
+  kopie.setAttribute('width', `${breite}pt`)
+  kopie.setAttribute('height', `${hoehe}pt`)
+  kopie.style.overflow = 'hidden'
+  return { svg: new XMLSerializer().serializeToString(kopie), breite, hoehe }
+}

@@ -114,3 +114,25 @@ test('Schreibfehler: Entwurf sichern, später erneut versuchen, nach Neustart an
   expect(platte.dateien['a.tex']).toBe('alt1')
   expect(platte.entwuerfe).toEqual({})
 })
+
+test('von Hand: Änderungen bleiben Entwurf, bis der Nutzer speichert', async () => {
+  const d = await oeffnen()
+  d.vonHand(true)
+  vi.useFakeTimers()
+  d.ersetzen('neu')
+  await vi.advanceTimersByTimeAsync(1100)
+  await d.sichern() // Kompilieren oder Fenster schließen
+  expect([platte.dateien['a.tex'], platte.entwuerfe['a.tex'], zustand(), d.ungespeichert]).toEqual(['alt', 'neu', 'offen', true])
+  d.rueckgaengig()
+  await vi.advanceTimersByTimeAsync(0)
+  expect([platte.entwuerfe['a.tex'], zustand(), d.ungespeichert]).toEqual([undefined, 'sauber', false])
+  d.ersetzen('neuer')
+  d.vonHand(false) // Ansicht gewechselt, Ungespeichertes bleibt ungespeichert
+  await vi.advanceTimersByTimeAsync(1100)
+  expect(platte.dateien['a.tex']).toBe('alt')
+  await d.speichern()
+  expect([platte.dateien['a.tex'], platte.entwuerfe['a.tex'], zustand()]).toEqual(['neuer', undefined, 'sauber'])
+  tippen(d, '!')
+  await vi.advanceTimersByTimeAsync(1100)
+  expect(platte.dateien['a.tex']).toBe('neuer!')
+})

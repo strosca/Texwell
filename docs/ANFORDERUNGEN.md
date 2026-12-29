@@ -21,8 +21,9 @@ Ziel ist der Ablauf eines Online-LaTeX-Editors, aber lokal, schnell und mit eige
 - Alles sind Reiter, die sich frei zusammenlegen, teilen (nebeneinander und untereinander) und in der Größe ändern lassen. Dateien, Gliederung und PDF sind immer da. Die Anordnung wird pro Projekt gemerkt.
 - Nach dem Start erscheint die Startseite: zuletzt geöffnete Projekte und ein neues Projekt aus einer Vorlage.
 - Startanordnung: Dateien mit Gliederung, Editor, PDF.
-- Oben eine schmale Leiste: links das Projekt, in der Mitte Kompilieren und Auto-Kompilieren, rechts Zeichnen, Claude und Einstellungen, später auch Historie und Git.
-- Unten eine dünne Statusleiste: Fortschritt, Fehler, Cursor, Wörter, Hauptdatei, Speicherstand.
+- Oben eine schmale Leiste: links das Projekt, in der Mitte Kompilieren und Auto-Kompilieren, rechts Claude und Einstellungen, später auch Historie und Git.
+- Unten eine dünne Statusleiste: links Kompilierstand, Fehler und Standort im Dokument, rechts Cursor, Wörter, Hauptdatei, Speicherstand. Mit Meilenstein 4 links auch die Rechtschreibprüfung: drehender Kreis, solange sie rechnet, grüner Haken, wenn sie fertig ist.
+- Strg und Plus oder Minus ändern die Größe der ganzen App in 5-%-Schritten.
 - Claude hat keinen eigenen Slot. Der Knopf oben rechts blendet eine halbtransparente Eingabezeile über der App ein, die sich nach dem Absenden zum Chat aufklappt. Ein Klick daneben blendet aus, die Sitzung läuft weiter.
 - Fehler als einklappbare Liste, nie als Popup.
 - Richtung „Inseln“, hell und dunkel, alles in einer Theme-Datei. Name, Logo, Farben und Icons sind eigenständig, nichts von Overleaf übernehmen.
@@ -41,7 +42,7 @@ Fertig ist ein Meilenstein, wenn die App startet, die Tests laufen und der Nutze
 
 ## Funktionen in Version 1
 
-**Workspace.** Ein Projekt ist ein normaler Ordner. Dateien anlegen, umbenennen, verschieben, in den Papierkorb löschen. Zuletzt geöffnete Projekte. ZIP-Import (Overleaf-Export). Hauptdatei automatisch erkennen, manuell änderbar. Änderungen von außen erkennen, bei Konflikten nachfragen.
+**Workspace.** Ein Projekt ist ein normaler Ordner. Dateien anlegen, duplizieren, umbenennen, verschieben, in den Papierkorb löschen. Zuletzt geöffnete Projekte. ZIP-Import (Overleaf-Export). Hauptdatei automatisch erkennen, manuell änderbar. Änderungen von außen erkennen, bei Konflikten nachfragen.
 
 **Editor.** Autosave und Strg+S. Syntaxfarben, Vervollständigung für Befehle, Umgebungen, Dateinamen, `\ref` und `\cite`. Suchen und Ersetzen in Datei und Projekt, klickbare Gliederung über alle eingebundenen Dateien. Bilder, SVG, PDF und CSV als Vorschau. Dateipfade im Text sind farbig, zeigen eine Vorschau und öffnen die Datei. Bild per Drag & Drop oder Strg+V speichern und `figure` einfügen.
 
@@ -57,7 +58,7 @@ Fertig ist ein Meilenstein, wenn die App startet, die Tests laufen und der Nutze
 
 **Claude.** Ein Chat, hinter dem das unveränderte Claude Code läuft. Bilder und Dokumente lassen sich einfügen, hineinziehen oder auswählen. Vor Änderungen zeigt Texwell den Vergleich und fragt. Dieselbe Unterhaltung lässt sich im eingebetteten Terminal weiterführen, für alles, was nur dort geht. Es sieht aus wie das Terminal von Windows, unabhängig vom Theme. Claude startet mit dem Projekt im Hintergrund, sobald der Nutzer dem Ordner einmal zugestimmt hat. Anmeldung nur in Claude Code selbst. `ANTHROPIC_API_KEY` und `ANTHROPIC_AUTH_TOKEN` werden entfernt. Snapshot vor der Sitzung und vor erkannten Änderungen, danach Diff und Zurücksetzen. „Auswahl an Claude“ und „Fehler an Claude“ fügen nur ein, abgeschickt wird vom Nutzer. Ohne Claude Code funktioniert alles andere.
 
-**Zeichnen.** SVG-Dateien und PDF-Seiten als Reiter bearbeiten: auswählen, verschieben, strecken, drehen, löschen, gruppieren, Füllung, Linie, Breite, gestrichelt, Deckkraft. Neue Rechtecke, Ellipsen, Linien, Pfeile, Linienzüge, Freihand und Text. Die Seite lässt sich an den Inhalt anpassen, das Ergebnis als PDF speichern. Erreichbar über „Zeichnen“ oben rechts.
+**Zeichnen.** SVG-Dateien und PDF-Seiten als Reiter bearbeiten: auswählen, verschieben, strecken, drehen, löschen, gruppieren, Füllung, Linie, Breite, gestrichelt, Deckkraft. Neue Rechtecke, Ellipsen, Linien, Pfeile, Linienzüge, Freihand und Text. Die Seite lässt sich an den Inhalt anpassen, das Ergebnis als PDF speichern. Erreichbar über die drei Punkte neben der Datei („Bearbeiten“). Gespeichert wird nur von Hand, bis dahin zeigt der Reiter einen Punkt.
 
 **Vorlagen.** Abschlussarbeit (Kapiteldateien, Biber), Paper, Uni-Abgabe mit Mathe, leeres Projekt. Selbst erstellt, auf Deutsch. Eigene entstehen aus dem offenen Projekt, einem Ordner oder einer ZIP-Datei. Neue Projekte liegen in einem wählbaren Arbeitsordner.
 
