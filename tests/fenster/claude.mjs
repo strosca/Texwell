@@ -194,7 +194,7 @@ await pruefen(async () => {
     await seite.keyboard.press('Tab')
     assert.equal(await feld.inputValue(), '/context ')
     await feld.fill('')
-    await seite.getByLabel('Mehr', { exact: true }).click()
+    await ebene.getByTitle('Was Claude darf').getByText('Fragt vor Änderungen').click()
     await bild('claude-mehr')
     await seite.getByRole('menuitemradio', { name: 'Fragt vor Änderungen', checked: true }).waitFor()
     await seite.getByRole('menuitemradio', { name: 'Plant nur' }).click()

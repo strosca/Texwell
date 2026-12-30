@@ -145,7 +145,6 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .menue { position: fixed; z-index: 50; min-width: 180px; padding: 6px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--rund); box-shadow: var(--schatten); }
 .menue button { display: flex; width: 100%; height: 30px; align-items: center; justify-content: space-between; gap: 16px; padding: 0 10px; border-radius: var(--rund-klein); }
 .menue button:hover, .menue button:focus { background: var(--gewaehlt); }
-.menue hr { margin: 5px 8px; border: 0; border-top: 1px solid var(--linie); }
 .menue small { color: var(--leise); font-size: var(--text-klein); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 dialog { width: min(440px, 90vw); padding: 22px; border: 0; border-radius: var(--rund); background: var(--flaeche); color: var(--tinte); box-shadow: var(--schatten); }

@@ -45,7 +45,7 @@
 - [ ] Unter der Antwort stehen die geänderten Dateien. Ein Klick auf eine zeigt vorher und nachher.
 - [ ] Eine Datei zurücksetzen, danach alles. Stimmt der Text wieder?
 - [ ] Nach Claude selbst in derselben Datei weiterschreiben, dann zurücksetzen: Texwell fragt vorher.
-- [ ] Dasselbe mit „Ändert Dateien selbst“ im Plus unten im Chat.
+- [ ] Dasselbe mit „Ändert Dateien selbst“ unten im Chat.
 - [ ] Text markieren, Strg+Umschalt+K oder Rechtsklick und „Auswahl an Claude“: Die Stelle hängt am Eingabefeld.
 - [ ] Einen Fehler einbauen, in der Fehlerliste auf das Claude-Zeichen neben der Meldung klicken.
 - [ ] Ins Terminal wechseln, dort etwas ändern lassen, zurück zum Chat: Die Änderungen stehen da.

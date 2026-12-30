@@ -1,9 +1,9 @@
 // Knopf, der ein kleines Menü öffnet. Es liegt direkt im Fenster, sonst würde es im Reiter abgeschnitten.
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Symbol } from './Symbol'
 
-export type Eintrag = { name: string; tun: () => void; hinweis?: string; /** Teil einer Auswahl: bekommt einen Haken, wenn es gilt. */ gewaehlt?: boolean; /** Linie darüber. */ trennen?: boolean }
+export type Eintrag = { name: string; tun: () => void; hinweis?: string; /** Teil einer Auswahl: bekommt einen Haken, wenn es gilt. */ gewaehlt?: boolean }
 
 export function Klappmenue({ eintraege, nachOben, children, ...knopf }: { eintraege: Eintrag[]; /** Öffnet nach oben, linksbündig. */ nachOben?: boolean; children: ReactNode; className?: string; title?: string; 'aria-label'?: string }) {
   const [ort, setOrt] = useState<React.CSSProperties | null>(null)
@@ -28,7 +28,7 @@ export function Klappmenue({ eintraege, nachOben, children, ...knopf }: { eintra
       >{children}</button>
       {ort && createPortal(
         <div className="menue" role="menu" style={ort}>
-          {eintraege.map((e) => <Fragment key={e.name}>{e.trennen && <hr />}<button role={e.gewaehlt === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={e.gewaehlt} title={e.hinweis} onClick={e.tun}>{e.name}{e.gewaehlt && <Symbol name="haken" groesse={13} />}</button></Fragment>)}
+          {eintraege.map((e) => <button key={e.name} role={e.gewaehlt === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={e.gewaehlt} title={e.hinweis} onClick={e.tun}>{e.name}{e.gewaehlt && <Symbol name="haken" groesse={13} />}</button>)}
         </div>,
         document.body,
       )}

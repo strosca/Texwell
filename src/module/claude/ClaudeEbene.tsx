@@ -99,24 +99,22 @@ const modellname = (id: string) => {
 function Fuss() {
   const { modus, modelle, modell, wunschmodell } = useClaude()
   const modi = Object.entries(modus in MODI ? MODI : { ...MODI, [modus]: ANDERE[modus] ?? modus })
-    .map(([id, name], i) => ({ name, tun: () => modusWaehlen(id), gewaehlt: id === modus, trennen: !i }))
+    .map(([id, name]) => ({ name, tun: () => modusWaehlen(id), gewaehlt: id === modus }))
   const wahl = wunschmodell || 'default'
   const aktiv = wahl === 'default' ? modellname(modell) || 'Standardmodell' : modelle.find((m) => m.value === wahl)?.displayName ?? wahl
   return (
     <div className="fuss">
-      <Klappmenue nachOben className="knopf" title="Anhängen, neue Unterhaltung und was Claude darf" aria-label="Mehr" eintraege={[
+      <Klappmenue nachOben className="knopf" title="Anhängen, neue Unterhaltung, Terminal" aria-label="Mehr" eintraege={[
         { name: 'Bild oder Dokument anhängen …', tun: () => document.querySelector<HTMLInputElement>('.claude-ebene .eingabe input[type=file]')?.click() },
         { name: 'Neue Unterhaltung', tun: neueUnterhaltung },
         { name: 'Im Terminal weitermachen', tun: zumTerminal },
-        ...modi,
       ]}><Symbol name="neu" /></Klappmenue>
       {modelle.length > 0 && (
         <Klappmenue nachOben className="knopf modell" title="Modell wechseln" aria-label={`Modell: ${aktiv}`} eintraege={modelle.map((m) => ({
           name: m.value === 'default' ? 'Standardmodell' : m.displayName, hinweis: m.description, tun: () => modellWaehlen(m.value === 'default' ? '' : m.value), gewaehlt: m.value === wahl,
         }))}>{aktiv}</Klappmenue>
       )}
-      {/* Nur zu sehen, wenn Claude etwas anderes darf als üblich. */}
-      {modus !== 'default' && <Klappmenue nachOben className="knopf" title="Was Claude darf" eintraege={modi.map((m) => ({ ...m, trennen: false }))}>{MODI[modus] ?? ANDERE[modus] ?? modus}</Klappmenue>}
+      <Klappmenue nachOben className="knopf" title="Was Claude darf" eintraege={modi}>{MODI[modus] ?? ANDERE[modus] ?? modus}<Symbol name="klappe" groesse={11} /></Klappmenue>
     </div>
   )
 }

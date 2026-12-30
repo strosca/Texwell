@@ -14,7 +14,7 @@ Alles Wünsche des Nutzers.
 - **Ein geändertes Diagramm merkt sich Texwell nebenher**, nach dem guten Lauf und in einem eigenen Ordner. Vorher hielt das den nächsten Lauf auf, gemessen rund 10 s.
 - **Das Claude-Fenster ist so tief wie sein Inhalt** und fährt weich aus, höchstens bis zur bisherigen Tiefe. Die Breite lässt sich am linken Rand ziehen, die Tiefe am unteren, sobald die Grenze erreicht ist. Beides bleibt gemerkt und gilt für alle Projekte, Doppelklick stellt zurück.
 - **Im Chat gelten Schrift und Größe der übrigen App**, auch im Eingabefeld.
-- **Senden und Abbrechen sind im Orange von Claude.** Unter dem Feld stehen nur ein Plus und das aktive Modell. Im Plus liegen Anhängen, neue Unterhaltung, Terminal und was Claude darf. Darf Claude mehr oder weniger als üblich, steht das neben dem Modell.
+- **Senden und Abbrechen sind im Orange von Claude.** Unter dem Feld stehen ein Plus, das aktive Modell und was Claude darf. Im Plus liegen Anhängen, neue Unterhaltung und Terminal.
 
 ## Übersicht im Editor (30.12.2026)
 
