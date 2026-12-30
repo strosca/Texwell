@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { faltbar, struktur, umgebend } from './struktur'
+import { faltbar, haengend, naechsterEinzug, struktur, umgebend } from './struktur'
 
 const TEXT = String.raw`\section{Eins}
 \begin{figure}
@@ -48,4 +48,20 @@ test('Einklappen: Umgebung bis vor \\end, Abschnitt bis zum nächsten', () => {
 test('Der letzte Abschnitt endet vor \\end{document}', () => {
   const t = '\\begin{document}\n\\section{A}\nx\n\\end{document}\n', s = struktur(t)
   expect(t.slice(s.titel[0].ende)).toBe('\\end{document}\n')
+})
+
+test('Lange Zeilen gehen hinter der Klammer weiter, in der das meiste steht', () => {
+  expect(haengend('  \\begin{groupplot}[projekt, group style={group size=2 by 1, horizontal sep=1.6cm},')).toBe(20)
+  expect(haengend('\\caption{Gauß-Impulse und ihre normierten Spektren. Gleiche Farben gehören zusammen.}')).toBe(9)
+  expect(haengend('  \\addplot[kurveA] {exp(-x^2/(2*0.25))}; \\addlegendentry{$\\sigma=0{,}5$}; \\addplot {x};')).toBe(4)
+  expect(haengend('  Fließtext mit \\textbf{etwas Fettem}, der einfach lange weitergeht.')).toBe(2)
+  expect(haengend('\\item Ein Punkt, der sich über mehr als eine Zeile zieht.')).toBe(6)
+  expect(haengend('\\newcommand{\\einSehrLangerBefehlsname}[1]{\\einAnderer{und noch viel mehr Text, der hier darin steht}}')).toBeLessThanOrEqual(32)
+})
+
+test('Eingabetaste: unter das Argument, danach zurück', () => {
+  expect(naechsterEinzug(['  \\begin{axis}[width=5cm,'], 2)).toBe(15)
+  expect(naechsterEinzug(['  \\begin{axis}[width=5cm,', '               ymin=0]'], 2)).toBe(4)
+  expect(naechsterEinzug(['\\caption{Eins', '         zwei}'], 2)).toBe(0)
+  for (const z of ['Text', '  \\begin{axis}[', '\\foo{%', '\\left[0,1', 'im Intervall [0,1)', '\\draw[red] (0,0);']) expect(naechsterEinzug([z], 2)).toBeNull()
 })

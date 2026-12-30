@@ -82,3 +82,58 @@ export function faltbar(s: Struktur, text: { sliceString(von: number, bis: numbe
   const b = s.bloecke.filter((b) => b.name !== 'document' && b.auf >= anfang && b.auf <= ende).sort((a, b) => b.bis - a.bis)[0]
   return b && b.zu > ende ? { from: ende, to: b.zu } : null
 }
+
+/** Weiter rechts beginnt eine Fortsetzung nie, sonst bleibt in schmalen Slots kein Platz. */
+const MAX_HANG = 32
+const breite = (text: string) => { let n = 0; for (const z of text) n += z === '\t' ? TAB - (n % TAB) : 1; return n }
+
+type Gruppe = { zeichen: string; zeile: number; ort: number; ende: number }
+/** Klammern über mehrere Zeilen. `zu` nennt auch, was in der letzten Zeile schließt, aber früher begann. */
+function gruppen(zeilen: string[]) {
+  const alle: Gruppe[] = [], offen: Gruppe[] = [], zu: Gruppe[] = []
+  zeilen.forEach((z, zeile) => {
+    for (const m of z.matchAll(/\\[^]|%.*|[{}[\]]/g)) {
+      const t = m[0]
+      if (t === '{' || t === '[') offen.push({ zeichen: t, zeile, ort: m.index, ende: -1 })
+      else if (t === '}' || t === ']') {
+        const i = offen.findLastIndex((g) => g.zeichen === (t === '}' ? '{' : '['))
+        if (i < 0) continue
+        const g = offen.splice(i)[0]
+        g.ende = m.index
+        alle.push(g)
+        if (g.zeile < zeile && zeile === zeilen.length - 1) zu.push(g)
+      }
+    }
+  })
+  return { alle, offen, zu }
+}
+/** Gehört die Klammer zu einem Befehl oder einer Einstellung, und steht dahinter schon etwas? */
+const argument = (zeile: string, ort: number) => /(\\[a-zA-Z@]+\*?|[\]}=])$/.test(zeile.slice(0, ort)) && !/\\(left|right|big|Big|bigg|Bigg)[lr]?$/.test(zeile.slice(0, ort)) && /^[^%\s]/.test(zeile.slice(ort + 1).trimStart()) && !/^\s*\\begin(?![a-zA-Z])/.test(zeile.slice(ort + 1))
+
+/** Bei dieser Spalte geht eine zu lange Zeile in der Anzeige weiter: hinter der Klammer, in der das meiste steht. */
+export function haengend(zeile: string): number {
+  const rand = einzug(zeile), text = zeile.trim()
+  if (!text.startsWith('\\')) return Math.min(MAX_HANG, rand)
+  const { alle, offen } = gruppen([zeile])
+  const laengste = [...alle, ...offen.map((g) => ({ ...g, ende: zeile.length }))].filter((g) => argument(zeile, g.ort)).sort((a, b) => b.ende - b.ort - (a.ende - a.ort) || a.ort - b.ort)[0]
+  const befehl = /^\\item\s/.test(text) ? 6 : /[;,\]}]$/.test(text) ? 2 : 0
+  if (laengste && laengste.ende - laengste.ort > text.length / 2) {
+    const spalte = breite(zeile.slice(0, laengste.ort + 1))
+    return spalte <= MAX_HANG ? spalte : Math.min(MAX_HANG, rand + TAB)
+  }
+  return Math.min(MAX_HANG, rand + befehl)
+}
+
+/** Einzug der nächsten Zeile nach der Eingabetaste. `null`: wie die Zeile davor. */
+export function naechsterEinzug(zeilen: string[], einheit: number): number | null {
+  const letzte = zeilen.length - 1, { offen, zu } = gruppen(zeilen)
+  const g = offen.at(-1)
+  if (g && g.zeile === letzte && argument(zeilen[letzte], g.ort)) {
+    const spalte = breite(zeilen[letzte].slice(0, g.ort + 1))
+    return spalte <= MAX_HANG + TAB ? spalte : null
+  }
+  // Das Argument ist zu Ende: zurück zu der Zeile, in der es begann.
+  const erste = zu.sort((a, b) => a.zeile - b.zeile || a.ort - b.ort)[0]
+  if (!erste || !argument(zeilen[erste.zeile], erste.ort)) return null
+  return einzug(zeilen[erste.zeile]) + (/^\s*\\begin(?![a-zA-Z])/.test(zeilen[erste.zeile]) ? einheit : 0)
+}

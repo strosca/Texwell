@@ -1,17 +1,15 @@
 // Hilfen beim Lesen: Linien zwischen Anfang und Ende, Farben für Klammern, eingerückte Umbrüche, Einklappen.
 // Alles davon ist nur gemalt. Am Text ändert sich nichts, und beim Kopieren kommt nichts davon mit.
-import { codeFolding, foldGutter, foldService } from '@codemirror/language'
+import { codeFolding, foldGutter, foldService, getIndentUnit, indentService } from '@codemirror/language'
 import { EditorState, StateField, type Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
-import { einzug, faltbar, struktur, TAB, umgebend, type Struktur } from './struktur'
+import { faltbar, haengend, naechsterEinzug, struktur, TAB, umgebend, type Struktur } from './struktur'
 
 const feld = StateField.define<Struktur>({
   create: (s) => struktur(s.doc.toString()),
   update: (alt, tr) => (tr.docChanged ? struktur(tr.newDoc.toString()) : alt),
 })
 
-/** Tiefer eingerückt wird ein Umbruch nicht, sonst bleibt in schmalen Slots kein Platz. */
-const MAX_EINZUG = 24
 const PAAR = Decoration.mark({ class: 'cm-paar' })
 const KLAMMERN = [0, 1, 2, 3].map((i) => Decoration.mark({ class: `cm-klammer-${i}` }))
 
@@ -31,7 +29,7 @@ function malen(view: EditorView): DecorationSet {
       const ebene = titel.get(n)
       // Teil, Kapitel und Abschnitt beginnen mit einer feinen Linie.
       if (ebene !== undefined && ebene <= 2 && n > 1) striche.push(['var(--fuehrung)', '0 0', '100% 1px'])
-      const tiefe = Math.min(MAX_EINZUG, zeile.length > 40 ? einzug(zeile.text) : 0)
+      const tiefe = zeile.length > 40 ? haengend(zeile.text) : 0
       const stil = [
         tiefe && `--einzug:${tiefe}ch`,
         // Einzeln statt als `background`, sonst verlöre die aktive Zeile ihre Farbe.
@@ -64,11 +62,17 @@ export const uebersicht = [
   linien,
   EditorState.tabSize.of(TAB),
   foldService.of((state, von, bis) => faltbar(state.field(feld), state.doc, von, bis)),
+  // Nach der Eingabetaste stehen Argumente untereinander.
+  indentService.of((kontext, ort) => {
+    const { doc } = kontext.state, zeile = doc.lineAt(ort)
+    const davor = doc.sliceString(doc.line(Math.max(1, zeile.number - 60)).from, ort).split('\n')
+    return naechsterEinzug(davor, getIndentUnit(kontext.state)) ?? undefined
+  }),
   codeFolding({ placeholderText: '…' }),
   foldGutter({ markerDOM: pfeil }),
   EditorState.phrases.of({ unfold: 'Ausklappen', 'folded code': 'eingeklappter Text' }),
   EditorView.theme({
-    // Umbrochene Zeilen gehen dort weiter, wo die Zeile beginnt.
+    // Umbrochene Zeilen gehen dort weiter, wo die Zeile oder ihr Argument beginnt.
     '.cm-line': { paddingLeft: 'calc(10px + var(--einzug, 0ch))', textIndent: 'calc(-1 * var(--einzug, 0ch))' },
     '.cm-titel': { fontWeight: '700' },
     '.cm-paar': { backgroundColor: 'var(--fuehrung-paar)', borderRadius: '3px' },

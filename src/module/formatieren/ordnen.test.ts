@@ -183,7 +183,7 @@ xmin=0]
 	\addplot {x};
 \end{axis}
 \begin{axis}[width=8cm,
-		xmin=0]
+             xmin=0]
 	\addplot {x};
 \end{axis}
 `.replace(/\t/g, '  '))
@@ -210,4 +210,51 @@ test('Alle mitgelieferten Vorlagen lassen sich formatieren', () => {
 test('Der Cursor bleibt: nur der Leerraum wird ersetzt', () => {
   expect(leerraumAenderungen('a  b\nc', 'a b\n\tc\n')).toEqual([{ from: 1, to: 3, insert: ' ' }, { from: 4, to: 5, insert: '\n\t' }, { from: 6, to: 6, insert: '\n' }])
   expect(leerraumAenderungen('ab', 'a c')).toBeNull()
+})
+
+test('Argumente über mehrere Zeilen stehen untereinander', () => {
+  expect(fertig(r`\begin{tikzpicture}
+  \begin{groupplot}[projekt, group style={group size=2 by 1,
+  horizontal sep=1.6cm},
+  width=7.6cm,
+      ymin=0]
+  \nextgroupplot[title={Zeit},
+  xlabel={$t$}]
+  \addplot[kurveA] {x};
+  \draw[->] (0,0) -- (1,1) node[right] {a};
+  $[0,1)$
+  \end{groupplot}
+\end{tikzpicture}
+\caption{Ein langer Titel,
+der weitergeht}
+\footnote{
+hängt
+}
+Text \footnote{Mitten im Satz
+weiter}
+\frame{\begin{center}
+x
+\end{center}}`)).toBe(r`\begin{tikzpicture}
+  \begin{groupplot}[projekt, group style={group size=2 by 1,
+                                          horizontal sep=1.6cm},
+                    width=7.6cm,
+                    ymin=0]
+    \nextgroupplot[title={Zeit},
+                   xlabel={$t$}]
+    \addplot[kurveA] {x};
+    \draw[->] (0,0) -- (1,1) node[right] {a};
+    $[0,1)$
+  \end{groupplot}
+\end{tikzpicture}
+\caption{Ein langer Titel,
+         der weitergeht}
+\footnote{
+  hängt
+}
+Text \footnote{Mitten im Satz
+  weiter}
+\frame{\begin{center}
+    x
+\end{center}}
+`)
 })

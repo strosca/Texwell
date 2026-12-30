@@ -102,6 +102,13 @@ await pruefen(async () => {
     await seite.waitForTimeout(50)
     assert.equal(await striche('mitte'), 1)
   })
+  await schritt('Eingabetaste stellt Argumente untereinander', async () => {
+    await seite.keyboard.press('Enter')
+    await seite.keyboard.type('\\caption{Eins,')
+    await seite.keyboard.press('Enter')
+    await seite.keyboard.type('zwei')
+    await seite.waitForFunction((p) => /\\caption\{Eins,\n {9}zwei/.test(window.dateien[p]), P)
+  })
   await schritt('Tippen bleibt auch bei 300 Seiten flüssig', async () => {
     const ms = await seite.evaluate(async ([p, t]) => { window.dateien['kapitel/gross.tex'] = t.repeat(900); window.vonAussen(p, t); return 0 }, [P, TEXT])
     assert.equal(ms, 0)

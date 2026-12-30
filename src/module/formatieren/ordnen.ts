@@ -18,6 +18,8 @@ const HEIKEL = /\\(verb|Verb|lstinline|mintinline|mint|url|path|nolinkurl|href|c
 const UEBERSCHRIFT = /^\\(part|chapter|section|subsection|subsubsection)\*?\s*[[{]/
 const FORMELN = new Set([...AUSGERICHTET, 'equation', 'equation*', 'gather', 'gather*', 'gathered', 'multline', 'multline*'])
 const MAX_SPALTE = 60
+/** Beginnt ein Argument weiter rechts, rückt die nächste Zeile nur um Stufen ein. */
+const MAX_ARGUMENT = 40
 
 const stelle = (text: string, i: number) => {
   // Eine ungerade Zahl von `\` davor heißt: Das Zeichen gehört zum Befehl.
@@ -38,7 +40,7 @@ const ohneWoertliches = (zeile: string) =>
     .replace(/\\(?:verb|Verb|lstinline)\*?(?:\[[^\]]*\])?([^\sa-zA-Z*{[])(.*?)\1/g, (t) => 'x'.repeat(t.length))
     .replace(/\\(?:url|path|nolinkurl|href|lstinline)\s*\{([^{}]*)\}/g, (t) => t.replace(/%/g, 'x'))
 
-type Offen = { art: '{' | '[' | '\\[' | '$$' | 'umgebung'; name: string; zeile: number; punkt: boolean; /** Ob die Zeile, die es öffnet, selbst eine Fortsetzung ist. */ zusatz: number; /** Einzug der ersten Zeile darin, wie er in der Datei steht. */ basis?: number }
+type Offen = { art: '{' | '[' | '\\[' | '$$' | 'umgebung'; name: string; zeile: number; punkt: boolean; /** Ob die Zeile, die es öffnet, selbst eine Fortsetzung ist. */ zusatz: number; /** Einzug der ersten Zeile darin, wie er in der Datei steht. */ basis?: number; /** Dahinter steht schon ein Argument: Die nächsten kommen genau darunter. */ unter?: { zeile: Zeile; spalte: number } }
 type Marke = { typ: '{' | '}' | '[' | ']' | '\\[' | '\\]' | '$$' | 'begin' | 'end'; name: string; ort: number; ende: number }
 
 function marken(code: string): Marke[] {
@@ -66,7 +68,7 @@ function trennen(code: string, an: '&' | '\\\\'): string[] {
 /** Leerraum am Ende weg, aber `\ ` behält sein Leerzeichen. */
 const hinten = (t: string) => { const k = t.trimEnd(); return k.length < t.length && k.endsWith('\\') && !stelle(k, k.length - 1) ? k + ' ' : k }
 
-type Zeile = { text: string; /** Wörtlich übernehmen. */ fest: boolean; einzug: number; /** Nummer der Tabelle, zu der die Zeile gehört. */ tabelle: number; nr: number }
+type Zeile = { text: string; /** Wörtlich übernehmen. */ fest: boolean; einzug: number; /** Statt am Rand beginnt der Einzug unter dieser Stelle. */ unter?: Offen['unter']; /** Nummer der Tabelle, zu der die Zeile gehört. */ tabelle: number; nr: number }
 
 /** Setzt Umgebungen, `\item` und Tabellenzeilen auf eigene Zeilen, wo schon ein Leerzeichen steht. */
 function umbrechen(code: string, inTabelle: boolean): string[] {
@@ -171,7 +173,7 @@ export function ordnen(text: string, { bib = false } = {}): Ergebnis {
       s = s.trimStart()
       const sichtbar = bib ? s : teilen(ohneWoertliches(s))[0]
       const zutun = marken(sichtbar)
-      const war = offen.length
+      const war = offen.length, vorher = [...offen]
       let tiefst = war
       const reihe = inTabelle()
       const beginnt = zutun.length ? sichtbar.slice(0, zutun[0].ort).trim() === '' : false
@@ -181,19 +183,23 @@ export function ordnen(text: string, { bib = false } = {}): Ergebnis {
       let vorn = beginnt, einzug = war, bis = 0
       // In Formeln und Zeichnungen rücken viele ein, was zur Zeile davor gehört. Das bleibt als eine Stufe erhalten.
       const um = offen.at(-1), gezeichnet = offen.some((o) => ZEICHNUNGEN.has(o.name))
-      let haengt = !bib && k === 0 && um?.basis !== undefined && spalte > um.basis && (gezeichnet || FORMELN.has(um.name) || um.art === '\\[' || um.art === '$$') && !trennen(sichtbar, '&')[1] ? 1 : 0
+      let haengt = !bib && k === 0 && um?.basis !== undefined && spalte > um.basis && !um.unter && (gezeichnet || FORMELN.has(um.name) || um.art === '\\[' || um.art === '$$') && !trennen(sichtbar, '&')[1] ? 1 : 0
       const schliesst = /^(\]|\}|\\end\s*\{|\\\])/.test(sichtbar)
       if (um && k === 0 && um.basis === undefined && sichtbar.trim() && !schliesst) um.basis = spalte
-      for (const m of zutun) {
+      const neu: { o: Offen; ende: number }[] = []
+      for (const [mi, m] of zutun.entries()) {
         if (vorn && sichtbar.slice(bis, m.ort).trim() !== '' && bis) vorn = false
         bis = m.ende
         if (problem) return
         const oben = offen.at(-1)
+        const zahl = offen.length
         if (m.typ === '{') hoch({ art: '{', name: '' })
         else if (m.typ === '[') {
           // Einstellungen über mehrere Zeilen. Ein `[` mitten im Text oder in `\\\\[2pt]` zählt nicht.
           const nachBegin = zutun.some((b) => b.typ === 'begin' && b.ende === m.ort && ZEICHNUNGEN.has(b.name))
-          if (oben?.art === '[' || nachBegin || (sichtbar.slice(m.ende).trim() === '' && sichtbar[m.ort - 1] !== '\\')) hoch({ art: '[', name: '' })
+          // An einem Befehl der Zeichnung, aber nur, wenn es in dieser Zeile offen bleibt.
+          const amBefehl = gezeichnet && /\\(?!(?:left|right|[bB]igg?)[lr]?$)[a-zA-Z]+\*?$/.test(sichtbar.slice(0, m.ort)) && zutun.slice(mi + 1).reduce((n, x) => (n < 1 ? n : n + (x.typ === '[' ? 1 : x.typ === ']' ? -1 : 0)), 1) > 0
+          if (oben?.art === '[' || nachBegin || amBefehl || (sichtbar.slice(m.ende).trim() === '' && sichtbar[m.ort - 1] !== '\\')) hoch({ art: '[', name: '' })
         } else if (m.typ === ']') { if (oben?.art === '[') runter() }
         else if (m.typ === '}') {
           // In Definitionen steht `\begin` oft in einer Klammer und `\end` in der nächsten.
@@ -226,6 +232,7 @@ export function ordnen(text: string, { bib = false } = {}): Ergebnis {
             runter()
           } else if (!drin) return meldung(oben?.art === 'umgebung' ? oben.zeile : nr, oben?.art === 'umgebung' ? `„\\begin{${oben.name}}“ wird nicht geschlossen. In Zeile ${nr} steht stattdessen „\\end{${m.name}}“.` : `Zu „\\end{${m.name}}“ fehlt das „\\begin{${m.name}}“.`)
         }
+        if (offen.length > zahl && /^[{[]$/.test(m.typ)) neu.push({ o: offen.at(-1)!, ende: m.ende })
         if (vorn) einzug = Math.min(einzug, offen.length)
       }
       // Was in einem Listenpunkt steht, rückt eins weiter ein als sein `\item`.
@@ -233,11 +240,22 @@ export function ordnen(text: string, { bib = false } = {}): Ergebnis {
       const liste = offen[einzug - 1]
       if (/^\\item(?![a-zA-Z])/.test(sichtbar) && liste?.art === 'umgebung' && LISTEN.includes(liste.name)) liste.punkt = true
       const zusatz = offen.slice(0, einzug).reduce((n, o) => n + o.zusatz, 0) + haengt
+      // Steht die Zeile in einem Argument, zählen Stufen erst ab dessen Klammer.
+      const j = vorher.slice(0, einzug).findLastIndex((o) => o.unter)
+      const drin = vorher.slice(j + 1, einzug)
+      const inArgument = j < 0 ? 0 : drin.length + drin.filter((o, n) => o.punkt && !(n === drin.length - 1 && /^\\item(?![a-zA-Z])/.test(sichtbar))).length + drin.reduce((n, o) => n + o.zusatz, 0) + haengt
       if (imText && !gezeichnet && !offen.some((o) => ZEICHNUNGEN.has(o.name)) && !HEIKEL.test(s) && (!reihe || reihe.tiefe > tiefst)) {
         const [c, rest] = teilen(s)
         s = c.replace(/([^\s\\]) {2,}(?=\S)/g, '$1 ') + rest
       }
-      const z: Zeile = { text: s, fest: false, einzug: s ? einzug + stufen + zusatz : 0, tabelle: 0, nr }
+      const z: Zeile = { text: s, fest: false, einzug: !s ? 0 : j < 0 ? einzug + stufen + zusatz : inArgument, unter: s && j >= 0 ? vorher[j].unter : undefined, tabelle: 0, nr }
+      for (const { o, ende } of neu) {
+        // Nur am Befehl oder an einer Einstellung, und nur, wenn dahinter schon etwas steht.
+        const davor = sichtbar.slice(0, ende - 1), danach = sichtbar.slice(ende).trim()
+        if (bib || reihe || !offen.includes(o) || !danach || /^\\begin(?![a-zA-Z])/.test(danach) || !/(\\[a-zA-Z@]+\*?|[\]}=])$/.test(davor) || !sichtbar.startsWith('\\') && !offen.some((x) => x.art === '[')) continue
+        const spalte = [...s.slice(0, ende)].length
+        if (s.slice(0, ende) === sichtbar.slice(0, ende) && spalte <= MAX_ARGUMENT) o.unter = { zeile: z, spalte }
+      }
       if (reihe && tiefst >= reihe.tiefe && s && !/^%/.test(s)) tabellen.get(reihe.nr)!.zeilen.push(z)
       aus.push(z)
     })
@@ -249,6 +267,7 @@ export function ordnen(text: string, { bib = false } = {}): Ergebnis {
   if (problem) return { problem }
   for (const t of tabellen.values()) tabelleOrdnen(t.zeilen, t.mathe)
 
+  const rand = (z: Zeile): string => (z.unter ? rand(z.unter.zeile) + ' '.repeat(z.unter.spalte) : '') + sprung.repeat(z.einzug)
   const fertig: string[] = []
   let anfang = !ganz && imText
   aus.forEach((z, i) => {
@@ -259,8 +278,8 @@ export function ordnen(text: string, { bib = false } = {}): Ergebnis {
       return
     }
     const davor = fertig.at(-1)
-    if (anfang && !z.einzug && UEBERSCHRIFT.test(z.text) && davor && !/^\s*(%|\\(begin|part|chapter|section|subsection|subsubsection|label|clearpage|cleardoublepage|newpage|appendix)(?![a-zA-Z]))/.test(davor) && !/%/.test(davor) && !aus[i - 1]?.fest) fertig.push('')
-    fertig.push(sprung.repeat(z.einzug) + z.text)
+    if (anfang && !z.einzug && !z.unter && UEBERSCHRIFT.test(z.text) && davor && !/^\s*(%|\\(begin|part|chapter|section|subsection|subsubsection|label|clearpage|cleardoublepage|newpage|appendix)(?![a-zA-Z]))/.test(davor) && !/%/.test(davor) && !aus[i - 1]?.fest) fertig.push('')
+    fertig.push(rand(z) + z.text)
     if (/^\\begin\s*\{document\}/.test(z.text)) anfang = true
   })
   while (fertig.length && !fertig.at(-1)) fertig.pop()
