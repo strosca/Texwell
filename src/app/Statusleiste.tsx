@@ -8,7 +8,7 @@ import { texte } from '../module/projekt/texte'
 import { useProjekt } from '../module/projekt/projekt'
 import { woerter } from '../module/projekt/index'
 import { gliederung, type Punkt } from '../module/editor/gliederung'
-import { Formatierhinweis } from '../module/formatieren/Formatierhinweis'
+import { Formatierstand } from '../module/formatieren/Formatierstand'
 import { Sprachstand, Sprachwahl } from '../module/sprache/Funde'
 import { useSprache } from '../module/sprache/sprache'
 import { zoomen } from './zoom'
@@ -91,9 +91,9 @@ export function Statusleiste() {
       <Kompilierstand />
       <Sprachstand />
       <Sprachwahl />
+      <Formatierstand />
       <Standort punkte={punkte} />
       <span className="fuellung" />
-      <Formatierhinweis />
       {zoom !== 100 && <button className="teil" title="Größe der Oberfläche (Strg und Plus oder Minus). Klick stellt 100 % ein." onClick={() => zoomen(0)}>Größe {zoom} %</button>}
       {cursor.pfad === aktiv && dokument(aktiv) && <span className="teil">{cursor.markiert ? `${cursor.markiert} Zeichen markiert` : `Zeile ${cursor.zeile}, Spalte ${cursor.spalte}`}</span>}
       {haupt && zahl > 0 && <span className="teil" title="Wörter im ganzen Dokument, ungefähr: ohne Befehle, Formeln, Kommentare und Literatur">≈ {zahl.toLocaleString('de-DE')} Wörter</span>}

@@ -8,14 +8,14 @@ Alles Wünsche des Nutzers.
 
 - **Keine eigene Titelleiste von Windows mehr**, wie in VS Code. Minimieren, Maximieren und Schließen stehen rechts in der Kopfleiste, an freien Stellen lässt sich das Fenster ziehen. Der Preis: Beim Zeigen auf „Maximieren“ erscheint die Layoutauswahl von Windows 11 nicht. Windows+Z, Windows+Pfeile und Ziehen an den Rand gehen.
 - **Argumente auf neuen Zeilen stehen unter dem ersten Argument**, beim Formatieren und mit der Eingabetaste. Steht die Klammer sehr weit rechts, bleibt es beim normalen Einzug. Geprüft am Projekt des Nutzers: Alle 69 Seiten sind Bildpunkt für Bildpunkt gleich.
-- **Die Statusleiste bietet „Formatieren“ an**, wenn sich an der offenen Datei etwas ändern würde. Fehlt nur eine Klammer oder ein `\end`, bleibt der Knopf weg, das meldet schon LaTeX. In den Einstellungen abschaltbar, für alle Projekte.
+- **Die Statusleiste zeigt immer, ob die offene Datei formatiert ist**: „Formatiert“, „Formatieren“ zum Anklicken oder „Nicht formatierbar“, wenn etwa ein `\end` fehlt. Erst erschien nur der Knopf bei Bedarf, dann war nicht zu erkennen, ob es ihn gibt. In den Einstellungen abschaltbar, für alle Projekte.
 - **Jedes Diagramm hängt nur an den Dateien, die es benutzt.** Vorher galt: Bindet eines ein Bild ein, hingen alle an jedem Bild und PDF im Projekt. Ein Commit schreibt das PDF des Dokuments neu, danach wurden alle gezeichnet. Das passierte dem Nutzer beim Einrücken, das Einrücken selbst war nicht schuld. Steht ein Dateiname nicht ausgeschrieben da, zählen weiter alle dieser Art.
 - **Einrücken und Umbrechen zeichnen nichts neu**, ebenso eine Datei, die mit gleichem Inhalt neu geschrieben wurde. Das PDF aus dem Commit löst auch keinen Lauf mehr aus.
 - **Ein geändertes Diagramm merkt sich Texwell nebenher**, nach dem guten Lauf und in einem eigenen Ordner. Vorher hielt das den nächsten Lauf auf, gemessen rund 10 s.
 - **Das Claude-Fenster ist so tief wie sein Inhalt** und fährt weich aus, höchstens bis zur bisherigen Tiefe. Die Breite lässt sich am linken Rand ziehen, die Tiefe am unteren, sobald die Grenze erreicht ist. Beides bleibt gemerkt und gilt für alle Projekte, Doppelklick stellt zurück.
 - **Im Chat gelten Schrift und Größe der übrigen App**, auch im Eingabefeld.
 - **Senden und Abbrechen sind im Orange von Claude.** Unter dem Feld stehen ein Plus, das aktive Modell und was Claude darf. Im Plus liegen Anhängen, neue Unterhaltung und Terminal.
-- **Rechts daneben steht, was vom Abo noch übrig ist.** Texwell fragt das Claude Code selbst (`get_usage`), ohne Nachricht und ohne Zugangsdaten zu lesen. Die Frage steht in keiner Anleitung. Ändert sie sich, fehlt nur die Anzeige.
+- **Ein Ring rechts daneben zeigt, was vom Abo noch übrig ist**, ein Klick beide Limits genauer. Texwell fragt das Claude Code selbst (`get_usage`), ohne Nachricht und ohne Zugangsdaten zu lesen. Die Frage steht in keiner Anleitung. Ändert sie sich, fehlt nur die Anzeige.
 
 ## Übersicht im Editor (30.12.2026)
 
@@ -24,7 +24,7 @@ Wunsch des Nutzers: Der Code soll leichter zusammenzuhalten sein, wie in VS Code
 - **Feine Linien verbinden Anfang und Ende** von Umgebungen, mehrzeiligen Klammern und Formeln. Die um den Cursor ist kräftiger, ihr `\begin` und `\end` sind hinterlegt.
 - **Klammern haben je nach Tiefe eine andere Farbe**, die äußersten sind blasser als der Text.
 - **Umbrochene Zeilen bleiben eingerückt**, Überschriften sind fett.
-- **Vor Überschriften ist Platz mit einer Wellenlinie**, Wunsch des Nutzers, die gerade Linie war zu unauffällig. Vor Kapiteln ist sie am größten, vor Unterabschnitten kurz, darunter bleibt nur Platz. Es ist keine Leerzeile, die Zeilennummern zählen durch.
+- **Vor Überschriften ist Platz mit einer Wellenlinie**, Wunsch des Nutzers, die gerade Linie war zu unauffällig. Sie ist grau und fein wie in Claude Code, vor Kapiteln und Abschnitten über die ganze Breite, vor Unterabschnitten kurz. Darunter bleibt nur Platz. Es ist keine Leerzeile, die Zeilennummern zählen durch.
 - **Umgebungen und Abschnitte lassen sich einklappen**, mit dem Pfeil neben der Zeilennummer.
 - **Alles ist nur gemalt.** Datei, Syntaxfarben und Kopiertes bleiben, wie sie sind. In die Zwischenablage kommt reiner Text, auch der aus eingeklappten Stellen.
 - **Eigene Lösung** statt eines Zusatzpakets: Fertige Linien richten sich nach dem Einzug, bei LaTeX zählen aber `\begin` und `\end`.

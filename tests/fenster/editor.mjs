@@ -57,9 +57,25 @@ await pruefen(async () => {
     await bild('editor-dunkel')
     await seite.evaluate(() => { document.documentElement.dataset.thema = 'hell' })
   })
+  await schritt('Bricht die erste Zeile um, beginnt die Linie neben ihrer Fortsetzung', async () => {
+    const vorher = await datei(P)
+    await seite.evaluate((p) => window.vonAussen(p, '\\begin{tikzpicture}\n  \\begin{axis}[width=8cm, height=6.8cm, domain=0:1, samples=29, zmin=-1.1, zmax=1.1, grid=major,\n                ztick=1]\n    \\draw;\n  \\end{axis}\n\\end{tikzpicture}\n'), P)
+    await stelle('width=8cm').waitFor()
+    const maße = await stelle('width=8cm').evaluate((e) => {
+      const s = getComputedStyle(e), zeile = parseFloat(s.lineHeight), letzte = s.backgroundSize.split(', ').at(-1)
+      return { zeilen: Math.round(e.offsetHeight / zeile), letzte, ort: s.backgroundPosition.split(', ').at(-1) }
+    })
+    assert(maße.zeilen > 1, 'bricht um')
+    assert.match(maße.letzte, /^1px calc\(100% - [\d.]+(px|lh)\)$/)
+    assert.match(maße.ort, /100%$/)
+    await bild('editor-umbruch')
+    await seite.evaluate(([p, t]) => window.vonAussen(p, t), [P, vorher])
+    await stelle('Der Versuch').waitFor()
+  })
   await schritt('Vor Überschriften ist Platz mit einer Welle, je nach Ebene', async () => {
-    const hoehen = await editor.locator('.cm-trennung').evaluateAll((l) => l.map((e) => [e.className.at(-1), e.offsetHeight, getComputedStyle(e).maskImage.includes('svg') && getComputedStyle(e).maskComposite.startsWith('intersect')]))
-    assert.deepEqual(hoehen, [['3', 24, true], ['2', 34, true]], 'nicht vor der ersten Zeile')
+    const hoehen = await editor.locator('.cm-trennung').evaluateAll((l) => l.map((e) => [e.className.at(-1), e.offsetHeight, getComputedStyle(e).maskImage.includes('svg')]))
+    assert.deepEqual(hoehen, [['3', 22, true], ['2', 30, true]], 'nicht vor der ersten Zeile')
+    await seite.waitForTimeout(100) // die Zeilennummern ziehen im nächsten Bild nach
     const nummer = await kasten(editor.locator('.cm-lineNumbers .cm-gutterElement').getByText('16', { exact: true }))
     assert(Math.abs(nummer.y - (await kasten(stelle('\\subsection'))).y) < 3, 'Zeilennummer steht neben der Überschrift')
     const vorher = await datei(P)

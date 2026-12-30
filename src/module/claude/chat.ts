@@ -208,8 +208,9 @@ export function zumChat() {
 export function zeigen(offen = !jetzt().offen) {
   setzen(offen ? { offen, neues: false } : { offen })
   // Inzwischen kann ein Fenster abgelaufen oder anderswo etwas verbraucht sein.
-  if (offen && Date.now() - gefragtUm > 60_000) verbrauchFragen()
+  if (offen) verbrauchAuffrischen()
 }
+export const verbrauchAuffrischen = () => { if (Date.now() - gefragtUm > 60_000) verbrauchFragen() }
 
 let begonnen = false
 /** Einmal beim Start der App. Claude startet mit dem Projekt und wartet dann im Hintergrund. */

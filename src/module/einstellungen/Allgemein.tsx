@@ -66,7 +66,7 @@ export function Allgemein() {
           <button className="knopf zweit" onClick={() => void waehlen().catch(melden)}>Ändern …</button>
         </div>
         <label>
-          <span>Formatieren in der Statusleiste anbieten<small>Der Knopf erscheint, wenn Einzüge oder Umbrüche nicht ordentlich sind. Strg+Alt+F geht immer.</small></span>
+          <span>Formatieren in der Statusleiste<small>Zeigt, ob die offene Datei ordentlich ist. Ein Klick räumt auf. Strg+Alt+F geht immer.</small></span>
           <input type="checkbox" checked={hinweis} onChange={hinweisSetzen} />
         </label>
         {version && <p><small>Texwell {version}</small></p>}

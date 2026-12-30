@@ -43,8 +43,7 @@
   --fuehrung: color-mix(in srgb, var(--leise) 32%, transparent);
   --fuehrung-aktiv: color-mix(in srgb, var(--akzent) 75%, transparent);
   --fuehrung-paar: color-mix(in srgb, var(--akzent) 16%, transparent);
-  --trennung: var(--akzent); /* Wellen vor Kapiteln und Abschnitten */
-  --trennung-fein: color-mix(in srgb, var(--akzent) 65%, transparent);
+  --trennung: color-mix(in srgb, var(--leise) 60%, transparent); /* Wellen vor Kapiteln und Abschnitten */
   --klammer-1: var(--akzent-zwei);
   --klammer-2: var(--code-mathe);
   --klammer-3: var(--akzent);

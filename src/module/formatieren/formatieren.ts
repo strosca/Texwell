@@ -11,12 +11,15 @@ const formatierbar = (pfad: string) => {
 }
 const geordnet = (pfad: string, text: string) => ordnen(text, { bib: /\.bib$/i.test(pfad) })
 
-/** An wie vielen Stellen das Formatieren etwas ändern würde. 0 auch dann, wenn es gerade nicht geht. */
-export function unordentlich(pfad: string) {
-  const text = formatierbar(pfad)?.text
-  if (!text) return 0
-  const e = geordnet(pfad, text)
-  return 'problem' in e ? 0 : leerraumAenderungen(text, e.text)?.length ?? 0
+export type Befund = { /** So viele Stellen würden sich ändern. */ stellen: number; /** Warum es gerade nicht geht. */ problem: string }
+/** Sieht nach, ohne etwas zu ändern. `null`: Diese Datei wird nicht formatiert. */
+export function pruefen(pfad: string): Befund | null {
+  const d = formatierbar(pfad)
+  if (!d) return null
+  const text = d.text, e = geordnet(pfad, text)
+  if ('problem' in e) return { stellen: 0, problem: `${e.problem.zeile ? `Zeile ${e.problem.zeile}: ` : ''}${e.problem.text}` }
+  const n = leerraumAenderungen(text, e.text)
+  return n && { stellen: n.length, problem: '' }
 }
 
 export function formatieren() {

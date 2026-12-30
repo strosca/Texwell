@@ -4,11 +4,11 @@
 
 - [ ] Das Fenster an der oberen Leiste ziehen, auch an den Bildschirmrand, und am Rand größer und kleiner ziehen. Doppelklick auf die Leiste maximiert. Das konnte nicht automatisch geprüft werden.
 - [ ] Ein `\draw[…]` oder `\begin{axis}[…]` mit mehreren Zeilen: Nach der Eingabetaste und nach Strg+Alt+F stehen die Argumente untereinander.
-- [ ] Etwas unordentlich einrücken: Unten rechts erscheint „Formatieren“, ein Klick räumt auf. Stört der Knopf beim Schreiben? In den Einstellungen lässt er sich abschalten.
+- [ ] Etwas unordentlich einrücken: Unten in der Leiste wird aus „Formatiert“ „Formatieren“, ein Klick räumt auf. Stört das beim Schreiben? In den Einstellungen lässt er sich abschalten.
 - [ ] Im großen Projekt kompilieren, einmal zeichnet es dabei alles neu. Danach ein Diagramm nur einrücken und einen Commit machen: Es wird nichts neu gezeichnet.
 - [ ] Ein Diagramm ändern: Nur dieses ist neu, die anderen sehen aus wie vorher.
 - [ ] Claude etwas Kurzes und etwas Langes fragen: Das Fenster fährt nur so weit aus wie nötig. Läuft die Bewegung bei einer echten Antwort ruhig?
-- [ ] Unten rechts im Claude-Fenster steht, was vom Abo übrig ist. Stimmt es mit `/usage` im Terminal überein?
+- [ ] Unten rechts im Claude-Fenster zeigt ein Ring, was vom Abo übrig ist. Ein Klick darauf zeigt beide Limits. Stimmt es mit `/usage` im Terminal überein?
 - [ ] Den linken Rand des Claude-Fensters ziehen, bei einer langen Antwort auch den unteren. Nach dem Neustart gilt die Größe noch.
 
 ## Kompilieren: Zeitpunkt und Tempo

@@ -21,7 +21,7 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .kopf { flex: none; height: var(--hoehe-kopf); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 0 0 16px; }
 /* Ersatz für die Titelleiste von Windows, bündig in der Ecke oben rechts */
 .fensterleiste { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 4px; height: var(--hoehe-kopf); color: var(--leise); }
-.fensterknoepfe { flex: none; align-self: stretch; display: flex; margin-left: 8px; }
+.fensterknoepfe { flex: none; align-self: stretch; display: flex; margin-left: 38px; /* 1 cm Abstand, damit man nicht versehentlich schließt */ }
 .fensterknoepfe button { display: grid; place-items: center; width: 46px; color: var(--tinte); cursor: default; }
 .fensterknoepfe button:hover { background: var(--gewaehlt); }
 .fensterknoepfe .schliessen:hover { background: var(--fenster-zu); color: var(--fenster-zu-tinte); }
@@ -51,6 +51,7 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .status .sprachwahl:hover { background: var(--gewaehlt); color: var(--tinte); }
 .status .sprachwahl option { background: var(--flaeche); color: var(--tinte); }
 .status .sprachstand { min-width: 104px; }
+.status .formatierstand { min-width: 124px; }
 .status .ampel.fund { background: var(--fund-grammatik); }
 .status .balken { flex: none; position: relative; width: 150px; height: 5px; border-radius: 3px; background: var(--linie); overflow: hidden; }
 .status .balken i { display: block; height: 100%; border-radius: 3px; background: var(--akzent); transition: width 0.25s ease-out; }
@@ -287,9 +288,21 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .befehle small { overflow: hidden; text-overflow: ellipsis; color: var(--leise); }
 .fuss { display: flex; align-items: center; gap: 2px; padding: 0 8px 6px; color: var(--leise); font-size: var(--text-klein); }
 .terminal + .fuss, .klappe + .fuss { padding-top: 6px; }
-.fuss .uebrig { flex: none; padding: 0 8px; cursor: default; font-variant-numeric: tabular-nums; }
-.fuss .knapp { color: var(--claude); font-weight: 600; }
-.fuss .leer-fast { color: var(--fehler); font-weight: 600; }
+.fuss .uebrig { flex: none; font-variant-numeric: tabular-nums; }
+.uebrig circle { fill: none; stroke: var(--claude); stroke-width: 2.6; }
+.uebrig .spur { stroke: var(--linie); }
+.fuss .uebrig.knapp { color: var(--claude); font-weight: 600; }
+.fuss .uebrig.leer-fast { color: var(--fehler); font-weight: 600; }
+.uebrig.leer-fast .rest { stroke: var(--fehler); }
+.limits { display: grid; gap: 14px; width: 270px; padding: 8px 10px; }
+.limit { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; align-items: baseline; }
+.limit strong { font-variant-numeric: tabular-nums; }
+.limit .spur { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--linie); overflow: hidden; }
+.limit .spur i { display: block; height: 100%; border-radius: 3px; background: var(--claude); }
+.limit small { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+.limit.knapp strong { color: var(--claude); }
+.limit.leer-fast strong { color: var(--fehler); }
+.limit.leer-fast .spur i { background: var(--fehler); }
 .fuss .modell { color: var(--tinte); }
 .fuss .knopf { height: 26px; min-width: 28px; padding: 0 7px; }
 

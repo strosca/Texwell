@@ -11,7 +11,7 @@ const feld = StateField.define<Struktur>({
 })
 
 /** Platz vor einer Überschrift, je höher die Ebene, desto mehr. Bis `\subsection` steht darin eine Welle. */
-const PLATZ = [44, 44, 34, 24, 12]
+const PLATZ = [42, 42, 30, 22, 12]
 class Trennung extends WidgetType {
   constructor(readonly ebene: number) { super() }
   eq(t: Trennung) { return t.ebene === this.ebene }
@@ -36,7 +36,7 @@ const trennen = (s: EditorState) => {
   const orte = s.field(feld).titel.filter((t) => t.zeile > 1 && t.ebene < PLATZ.length)
   return Decoration.set(orte.filter((t, i) => t.ort !== orte[i - 1]?.ort).map((t) => TRENNUNGEN[t.ebene]!.range(t.ort)))
 }
-const welle = (lang: number, hoch: number, dick: number) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${lang}' height='${hoch}'><path d='M${-lang / 4} ${hoch / 2}q${lang / 4} ${dick - hoch} ${lang / 2} 0t${lang / 2} 0t${lang / 2} 0' fill='none' stroke='#000' stroke-width='${dick}'/></svg>`)}") repeat-x 0 50% / ${lang}px ${hoch}px intersect`
+const WELLE = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='14' height='6'><path d='M-3.5 3q3.5 -4 7 0t7 0t7 0' fill='none' stroke='#000' stroke-width='1.2'/></svg>")}") repeat-x 0 50% / 14px 6px`
 
 const PAAR = Decoration.mark({ class: 'cm-paar' })
 const KLAMMERN = [0, 1, 2, 3].map((i) => Decoration.mark({ class: `cm-klammer-${i}` }))
@@ -55,6 +55,9 @@ function malen(view: EditorView): DecorationSet {
       for (const b of nah) if (b.zeile < n && b.bis > n) spalten.set(b.spalte, spalten.get(b.spalte) || b === hier)
       const striche = [...spalten].map(([spalte, aktiv]) => [`var(--fuehrung${aktiv ? '-aktiv' : ''})`, `calc(5px + ${spalte}ch) 0`, aktiv ? '2px 100%' : '1px 100%'])
       const ebene = titel.get(n)
+      // Bricht die erste Zeile um, beginnt die Linie schon neben ihrer Fortsetzung.
+      if (zeile.length > 20) for (const [spalte, aktiv] of new Map(nah.filter((b) => b.zeile === n).map((b) => [b.spalte, b === hier] as const)))
+        striche.push([`var(--fuehrung${aktiv ? '-aktiv' : ''})`, `calc(5px + ${spalte}ch) 100%`, `${aktiv ? 2 : 1}px calc(100% - 1lh)`])
       const tiefe = zeile.length > 40 ? haengend(zeile.text) : 0
       const stil = [
         tiefe && `--einzug:${tiefe}ch`,
@@ -102,10 +105,10 @@ export const uebersicht = [
     // Umbrochene Zeilen gehen dort weiter, wo die Zeile oder ihr Argument beginnt.
     '.cm-line': { paddingLeft: 'calc(10px + var(--einzug, 0ch))', textIndent: 'calc(-1 * var(--einzug, 0ch))' },
     '.cm-titel': { fontWeight: '700' },
-    '.cm-trennung': { marginLeft: '10px' },
-    '.cm-trennung-0, .cm-trennung-1': { background: 'var(--trennung)', mask: `${welle(22, 10, 2.2)}, linear-gradient(90deg, #000 50%, transparent)` },
-    '.cm-trennung-2': { background: 'var(--trennung)', width: '45%', mask: `${welle(16, 7, 1.7)}, linear-gradient(90deg, #000 30%, transparent)` },
-    '.cm-trennung-3': { background: 'var(--trennung-fein)', width: '64px', mask: `${welle(16, 6, 1.5)}, linear-gradient(#000, #000)` },
+    // Vor Kapiteln und Abschnitten über die ganze Breite, vor Unterabschnitten ein kurzes Stück.
+    '.cm-trennung': { marginLeft: '10px', marginRight: '14px' },
+    '.cm-trennung-0, .cm-trennung-1, .cm-trennung-2, .cm-trennung-3': { background: 'var(--trennung)', mask: WELLE },
+    '.cm-trennung-3': { width: '70px' },
     '.cm-paar': { backgroundColor: 'var(--fuehrung-paar)', borderRadius: '3px' },
     '.cm-klammer-0': { color: 'var(--leise)' },
     '.cm-klammer-1': { color: 'var(--klammer-1)' },

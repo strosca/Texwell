@@ -12,6 +12,7 @@ import { Eingabe } from './Eingabe'
 import { groesse, groesseSetzen, platz, SCHMAL, useGroesse, useTiefe, zielhoehe } from './groesse'
 import { Markdown } from './Markdown'
 import { Terminal } from './Terminal'
+import { Verbrauch } from './Verbrauch'
 import { beschreiben, type Eintrag } from './verlauf'
 
 const MODI: Record<string, string> = { default: 'Fragt vor Änderungen', acceptEdits: 'Ändert Dateien selbst', plan: 'Plant nur', auto: 'Entscheidet selbst' }
@@ -96,20 +97,6 @@ const modellname = (id: string) => {
   return name ? `${name[0]!.toUpperCase()}${name.slice(1)} ${gross}${klein ? `.${klein}` : ''}` : id
 }
 
-const LIMITS = { fenster: '5-Stunden-Fenster', woche: 'Woche' }
-const KNAPP = 75, SEHR_KNAPP = 90
-
-/** Was vom Abo noch übrig ist. Die Woche steht nur da, wenn sie knapper ist und zu Ende geht. */
-function Uebrig() {
-  const alle = useClaude((s) => s.verbrauch)
-  const woche = alle.find((v) => v.art === 'woche'), fenster = alle.find((v) => v.art === 'fenster')
-  const v = woche && (!fenster || (woche.prozent >= KNAPP && woche.prozent > fenster.prozent)) ? woche : fenster
-  if (!v) return null
-  const zeit = (ms: number) => new Date(ms).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
-  const titel = ['Noch übrig von deinem Abo', ...alle.map((a) => `${LIMITS[a.art]}: ${100 - a.prozent} %${a.bis ? `, beginnt neu ${zeit(a.bis)} Uhr` : ''}`)].join('\n')
-  return <span className={`uebrig ${v.prozent >= SEHR_KNAPP ? 'leer-fast' : v.prozent >= KNAPP ? 'knapp' : ''}`} title={titel}>{v.art === 'woche' && 'Woche: '}{100 - v.prozent} % übrig</span>
-}
-
 function Fuss() {
   const { modus, modelle, modell, wunschmodell } = useClaude()
   const modi = Object.entries(modus in MODI ? MODI : { ...MODI, [modus]: ANDERE[modus] ?? modus })
@@ -118,19 +105,19 @@ function Fuss() {
   const aktiv = wahl === 'default' ? modellname(modell) || 'Standardmodell' : modelle.find((m) => m.value === wahl)?.displayName ?? wahl
   return (
     <div className="fuss">
-      <Klappmenue nachOben className="knopf" title="Anhängen, neue Unterhaltung, Terminal" aria-label="Mehr" eintraege={[
+      <Klappmenue lage="oben links" className="knopf" title="Anhängen, neue Unterhaltung, Terminal" aria-label="Mehr" eintraege={[
         { name: 'Bild oder Dokument anhängen …', tun: () => document.querySelector<HTMLInputElement>('.claude-ebene .eingabe input[type=file]')?.click() },
         { name: 'Neue Unterhaltung', tun: neueUnterhaltung },
         { name: 'Im Terminal weitermachen', tun: zumTerminal },
       ]}><Symbol name="neu" /></Klappmenue>
       {modelle.length > 0 && (
-        <Klappmenue nachOben className="knopf modell" title="Modell wechseln" aria-label={`Modell: ${aktiv}`} eintraege={modelle.map((m) => ({
+        <Klappmenue lage="oben links" className="knopf modell" title="Modell wechseln" aria-label={`Modell: ${aktiv}`} eintraege={modelle.map((m) => ({
           name: m.value === 'default' ? 'Standardmodell' : m.displayName, hinweis: m.description, tun: () => modellWaehlen(m.value === 'default' ? '' : m.value), gewaehlt: m.value === wahl,
         }))}>{aktiv}</Klappmenue>
       )}
-      <Klappmenue nachOben className="knopf" title="Was Claude darf" eintraege={modi}>{MODI[modus] ?? ANDERE[modus] ?? modus}<Symbol name="klappe" groesse={11} /></Klappmenue>
+      <Klappmenue lage="oben links" className="knopf" title="Was Claude darf" eintraege={modi}>{MODI[modus] ?? ANDERE[modus] ?? modus}<Symbol name="klappe" groesse={11} /></Klappmenue>
       <span className="fuellung" />
-      <Uebrig />
+      <Verbrauch />
     </div>
   )
 }
