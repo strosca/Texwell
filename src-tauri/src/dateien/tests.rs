@@ -161,3 +161,17 @@ fn exportiert_ausserhalb_nur_pdf_und_svg() {
     assert!(ausgabe_ort(&p, &ort("start.bat")).is_err());
     assert!(ausgabe_ort(&p, "../a.pdf").is_err());
 }
+
+#[test]
+fn das_pdf_aus_dem_commit_loest_keinen_lauf_aus() {
+    let (_halten, p) = projekt();
+    for (name, text) in [("arbeit.tex", "x"), ("arbeit.pdf", "1"), ("bild.pdf", "1"), (".texwell/anzeige/arbeit.pdf", "1")] {
+        fs::create_dir_all(p.join(name).parent().unwrap()).unwrap();
+        fs::write(p.join(name), text).unwrap();
+    }
+    let alt = fingerabdruck(&p).unwrap();
+    fs::write(p.join("arbeit.pdf"), "zwei").unwrap();
+    assert_eq!(fingerabdruck(&p).unwrap(), alt);
+    fs::write(p.join("bild.pdf"), "zwei").unwrap();
+    assert_ne!(fingerabdruck(&p).unwrap(), alt);
+}

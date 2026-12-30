@@ -175,8 +175,13 @@ pub fn texte(projekt: &Path) -> Ergebnis<Vec<Projekttext>> {
 /// Ändert sich, sobald sich im Projekt irgendeine sichtbare Datei ändert.
 pub fn fingerabdruck(projekt: &Path) -> Ergebnis<String> {
     let mut h = DefaultHasher::new();
+    // Das PDF, das ein Commit neben die Hauptdatei legt, ist ein Ergebnis und kein Grund für einen neuen Lauf.
+    let ergebnis = |p: &str| {
+        let ort = projekt.join(p);
+        p.ends_with(".pdf") && ort.with_extension("tex").is_file() && ort.parent().zip(ort.file_name()).is_some_and(|(o, n)| o.join(".texwell/anzeige").join(n).is_file())
+    };
     alle_dateien(baum(projekt)?, &mut |e| {
-        if e.kinder.is_none() && let Ok(m) = fs::metadata(projekt.join(&e.pfad)) {
+        if e.kinder.is_none() && !ergebnis(&e.pfad) && let Ok(m) = fs::metadata(projekt.join(&e.pfad)) {
             (&e.pfad, m.len(), m.modified().ok()).hash(&mut h);
         }
     });

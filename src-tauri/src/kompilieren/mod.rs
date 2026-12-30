@@ -40,6 +40,16 @@ pub enum Engine {
     Lualatex,
 }
 
+impl Engine {
+    fn programm(self) -> &'static str {
+        match self {
+            Engine::Pdflatex => "pdflatex.exe",
+            Engine::Xelatex => "xelatex.exe",
+            Engine::Lualatex => "lualatex.exe",
+        }
+    }
+}
+
 #[derive(Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Auftrag {
@@ -196,24 +206,34 @@ pub fn fehlende_datei(log: &str) -> Option<String> {
     })
 }
 
-/// Speichert den Vorspann für die nächsten Läufe. Läuft nebenher und hält nichts auf.
-pub fn vorspann_speichern(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Werkstatt) -> Ergebnis<()> {
-    if auftrag.engine != Engine::Pdflatex || !auftrag.merken || auftrag.shell_escape {
+/// Bereitet nach einem guten Lauf die nächsten vor: speichert den Vorspann und nimmt geänderte
+/// Diagramme auf. Läuft nebenher und hält nichts auf.
+pub fn vorarbeiten(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Werkstatt) -> Ergebnis<()> {
+    if !auftrag.merken || auftrag.shell_escape {
         return Ok(());
     }
     let orte = Orte::neu(projekt, &auftrag.haupt)?;
     let abbruch = Abbruch::default();
     werkstatt.nebenher_beenden(Some(abbruch.clone()));
-    Vorspann { tex, orte: &orte }.bauen(&abbruch)
+    let vorlauf = Vorspann { tex, orte: &orte };
+    let mut start = (None, String::new());
+    if auftrag.engine == Engine::Pdflatex {
+        // Klappt das nicht, lassen sich die Diagramme trotzdem aufnehmen.
+        let _ = vorlauf.bauen(&abbruch);
+        start = vorlauf.zuletzt();
+    }
+    Gedaechtnis { tex, orte: &orte, programm: auftrag.engine.programm() }.nebenher((&start.0, &start.1), &abbruch, HOECHSTENS)
 }
 
 /// Alles, was außer dem Text das Ergebnis bestimmt, etwa Literatur und Bilder.
 fn drumherum(projekt: &Path, orte: &Orte, art: &str) -> Ergebnis<u64> {
-    fn sammeln(basis: &Path, liste: Vec<Eintrag>, h: &mut DefaultHasher) {
+    fn sammeln(basis: &Path, liste: Vec<Eintrag>, eigenes: &str, h: &mut DefaultHasher) {
         for e in liste {
             match e.kinder {
-                Some(k) => sammeln(basis, k, h),
+                Some(k) => sammeln(basis, k, eigenes, h),
                 None if e.pfad.to_lowercase().ends_with(".tex") => {}
+                // Das PDF des Dokuments, das ein Commit ablegt.
+                None if e.pfad.rsplit('/').next() == Some(eigenes) => {}
                 None => {
                     let m = fs::metadata(basis.join(&e.pfad)).ok();
                     (&e.pfad, m.as_ref().map(|m| m.len()), m.and_then(|m| m.modified().ok())).hash(h);
@@ -223,7 +243,7 @@ fn drumherum(projekt: &Path, orte: &Orte, art: &str) -> Ergebnis<u64> {
     }
     let mut h = DefaultHasher::new();
     (art, &orte.name).hash(&mut h);
-    sammeln(projekt, baum(projekt)?, &mut h);
+    sammeln(projekt, baum(projekt)?, &format!("{}.pdf", orte.stamm), &mut h);
     Ok(h.finish())
 }
 
@@ -298,20 +318,16 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
     let gedaechtnis = Gedaechtnis {
         tex,
         orte: &orte,
-        programm: match auftrag.engine {
-            Engine::Pdflatex => "pdflatex.exe",
-            Engine::Xelatex => "xelatex.exe",
-            Engine::Lualatex => "lualatex.exe",
-        },
+        programm: auftrag.engine.programm(),
     };
     // Mit einer latexmkrc oder shell-escape kann das Projekt alles verändern, auch den Aufruf selbst.
     let merken = auftrag.merken && !auftrag.shell_escape;
-    let vorspann = Vorspann { tex, orte: &orte };
+    let vorlauf = Vorspann { tex, orte: &orte };
     let mut mit_vorspann = merken && auftrag.engine == Engine::Pdflatex;
     // Was nur mit gespeichertem Vorspann scheiterte, ist vielleicht gar kein Fehler im Text.
     let mut verdacht: Option<String> = None;
     if auftrag.neu {
-        vorspann.vergessen();
+        vorlauf.vergessen();
         werkstatt.rund.lock().unwrap().remove(&schluessel);
         werkstatt.vergeblich.lock().unwrap().clear();
         gedaechtnis.vergessen();
@@ -320,9 +336,9 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         melden("Kompiliert".into());
         // Bleibt der Eintrag stehen, wurde der Lauf abgebrochen.
         let halb = !werkstatt.unterbrochen.lock().unwrap().insert(schluessel.clone());
-        let fertig = if mit_vorspann { vorspann.finden() } else { None };
-        let start = vorspann.starten(fertig.as_ref())?;
-        let format = fertig.as_ref().map(|f| format!("-fmt=.texwell/vorspann/{}", f.schluessel));
+        let fertig = if mit_vorspann { vorlauf.finden() } else { None };
+        let start = vorlauf.starten(fertig.as_ref())?;
+        let format = fertig.as_ref().map(vorspann::aufruf);
         // Das Merken ist nur Beiwerk: Klappt es nicht, wird normal kompiliert.
         let vorbereitet = if merken { gedaechtnis.vorbereiten((&format, &start), abbruch, HOECHSTENS, melden, &balken).unwrap_or(Vorbereitet::Ohne) } else { Vorbereitet::Ohne };
         if abbruch.ist_ab() {
@@ -426,10 +442,10 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         }
         if ende.ok {
             if let Some(s) = &verdacht {
-                vorspann.vermerken(s, false);
+                vorlauf.vermerken(s, false);
             } else if let Some(f) = &fertig && !f.bewaehrt && text(&orte.hilfs("log")).contains(".texwell/vorspann/start.tex") {
                 // War nichts zu tun, hat latexmk es gar nicht benutzt.
-                vorspann.vermerken(&f.schluessel, true);
+                vorlauf.vermerken(&f.schluessel, true);
             }
             // Gilt nur, wenn sich in der Zwischenzeit nichts geändert hat.
             if genuegt || drumherum(projekt, &orte, &format!("{:?} {start} {}", auftrag.engine, auftrag.merken))? == stand {

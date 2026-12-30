@@ -62,6 +62,11 @@ fn einwand(log: &str) -> Option<String> {
     log[ab..].lines().take_while(|z| !z.starts_with("prevdepth")).find(|z| !harmlos(z)).map(str::to_owned)
 }
 
+const START: &str = "\\input{.texwell/vorspann/start.tex}";
+pub fn aufruf(f: &Fertig) -> String {
+    format!("-fmt=.texwell/vorspann/{}", f.schluessel)
+}
+
 pub struct Vorspann<'a> {
     pub tex: &'a Tex,
     pub orte: &'a Orte,
@@ -124,7 +129,17 @@ impl Vorspann<'_> {
         if (fertig.is_some() || ziel.is_file()) && fs::read(&ziel).ok().as_deref() != Some(text.as_bytes()) {
             atomar(&ziel, text.as_bytes()).map_err(|e| fehler("Der Vorspann ließ sich nicht vorbereiten", e))?;
         }
-        Ok(if fertig.is_some() { "\\input{.texwell/vorspann/start.tex}".into() } else { String::new() })
+        Ok(if fertig.is_some() { START.into() } else { String::new() })
+    }
+
+    /// Was der letzte Lauf benutzt hat, ohne etwas zu ändern: Aufruf und Start des Dokuments.
+    pub fn zuletzt(&self) -> (Option<String>, String) {
+        let ohne = (None, String::new());
+        let Some(f) = self.finden().filter(|f| f.bewaehrt) else { return ohne };
+        if !super::text(&self.ordner().join("start.tex")).contains(&f.schluessel) {
+            return ohne;
+        }
+        (Some(aufruf(&f)), START.into())
     }
 
     pub fn vermerken(&self, schluessel: &str, geht: bool) {

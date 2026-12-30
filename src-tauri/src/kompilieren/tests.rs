@@ -154,8 +154,14 @@ fn diagramme_mit(tex: &Tex, engine: Engine) {
     assert_eq!(gezeichnet(&a), nichts, "{engine:?}: Text geändert");
     fs::write(t.p.join("Kapitel ü/eins.tex"), eins.replace("red", "orange")).unwrap();
     assert_eq!(gezeichnet(&a), ["orange"], "{engine:?}: nur das geänderte");
+    let sichtbar = fs::read(Orte::neu(&t.p, &a.haupt).unwrap().hilfs("pdf")).unwrap();
+    vorarbeiten(tex, &t.p, &a, &w).unwrap();
+    assert_eq!(fs::read(Orte::neu(&t.p, &a.haupt).unwrap().hilfs("pdf")).unwrap(), sichtbar, "{engine:?}: nebenher bleibt das PDF unberührt");
+    assert!(!t.p.join(".texwell/gemerkt/bau").exists());
     fs::write(t.p.join("Größe 1.tex"), haupt("Noch mehr.\n\n")).unwrap();
     assert_eq!(gezeichnet(&a), nichts, "{engine:?}: das geänderte ist jetzt gemerkt");
+    fs::write(t.p.join("Kapitel ü/eins.tex"), eins.replace("red", "orange").replace("\\zeichnen", "      \\zeichnen")).unwrap();
+    assert_eq!(gezeichnet(&a), nichts, "{engine:?}: nur eingerückt");
     fs::write(t.p.join("Größe 1.tex"), haupt("\\small\n")).unwrap();
     // Abbildungen setzen die Schriftgröße zurück, das Diagramm in der Liste nicht.
     assert_eq!(gezeichnet(&a), ["blue"], "{engine:?}: andere Schriftgröße passt nicht zum gemerkten");
@@ -188,7 +194,7 @@ fn vorspann_wird_wiederverwendet() {
         assert!(text.contains("Über Öfen") && text.contains("Siehe 1."), "{text}");
     };
     gut(los(), false, "Eins");
-    vorspann_speichern(&tex, &t.p, &a, &w).unwrap();
+    vorarbeiten(&tex, &t.p, &a, &w).unwrap();
     fs::write(t.p.join("Größe 1.tex"), haupt("", "Anders")).unwrap();
     gut(los(), true, "Anders");
     // Jetzt nur Text: ein Durchgang ohne latexmk.
@@ -215,13 +221,13 @@ fn vorspann_wird_wiederverwendet() {
     // Eine Datei des Vorspanns ändert sich: Das alte Format gilt sofort nicht mehr.
     fs::write(t.p.join("Kapitel ü/vorn.tex"), "\\newcommand{\\wert}{Ganz neu}\n").unwrap();
     gut(los(), false, "Ganz neu");
-    vorspann_speichern(&tex, &t.p, &a, &w).unwrap();
+    vorarbeiten(&tex, &t.p, &a, &w).unwrap();
     fs::write(t.p.join("Größe 1.tex"), haupt("", "Fünf")).unwrap();
     gut(los(), true, "Ganz neu");
     // Eine Farbe im Vorspann kann ein Format nicht behalten.
     fs::write(t.p.join("Größe 1.tex"), haupt("\\usepackage{xcolor}\\color{blue}\n", "Blau")).unwrap();
     gut(los(), false, "Blau");
-    vorspann_speichern(&tex, &t.p, &a, &w).unwrap();
+    vorarbeiten(&tex, &t.p, &a, &w).unwrap();
     gut(los(), false, "Blau");
 }
 
@@ -237,14 +243,26 @@ fn dauer_mit_vielen_diagrammen() {
     let datei = p.join(kapitel);
     let text = fs::read_to_string(&datei).unwrap();
     let zuerst = text.find("\n\n").unwrap();
-    let _ = vorspann_speichern(&tex, &p, &auftrag(&haupt), &w);
     for (name, neu) in [("erster Lauf", text.clone()), ("noch mal ein Wort", format!("{} Wort{}", &text[..zuerst], &text[zuerst..])), ("und noch eins", format!("{} Worte{}", &text[..zuerst], &text[zuerst..])), ("wie am Anfang", text.clone()), ("ein Wort geändert", format!("{} Wort{}", &text[..zuerst], &text[zuerst..])), ("Diagramm geändert", text.replacen("\\end{tikzpicture}", "\\draw (0,0) circle (1pt);\n\\end{tikzpicture}", 1)), ("danach wieder Text", format!("{} Wort{}", &text[..zuerst], &text[zuerst..]).replacen("\\end{tikzpicture}", "\\draw (0,0) circle (1pt);\n\\end{tikzpicture}", 1))] {
         fs::write(&datei, neu).unwrap();
         let uhr = Instant::now();
         let zuerst_da = Mutex::new(None);
         let r = uebersetzen(&tex, &p, &auftrag(&haupt), &w, &w.anmelden(), &Melder { schritt: &|m| println!("  {:?} {m}", uhr.elapsed()), anteil: &|_| {}, zwischenstand: &|| { zuerst_da.lock().unwrap().get_or_insert(uhr.elapsed()); } }).unwrap();
         println!("{name}: {:?} nach {:?}, erstes PDF nach {:?}", r.art, uhr.elapsed(), zuerst_da.lock().unwrap());
+        let uhr = Instant::now();
+        vorarbeiten(&tex, &p, &auftrag(&haupt), &w).unwrap();
+        println!("  nebenher: {:?}", uhr.elapsed());
     }
+    // Ein Commit legt das PDF neu ab, und jede Zeile ist anders eingerückt: Kein Diagramm darf neu entstehen.
+    let bilder = || fs::read_dir(p.join(".texwell/gemerkt")).unwrap().flatten().map(|e| e.file_name()).filter(|n| n.to_string_lossy().starts_with("bilder-")).collect::<std::collections::BTreeSet<_>>();
+    let vorher = bilder();
+    fs::write(p.join(&haupt).with_extension("pdf"), "neu").unwrap();
+    fs::write(&datei, text.lines().map(|z| if z.trim().is_empty() { "\n".into() } else { format!("  {}\n", z) }).collect::<String>()).unwrap();
+    let uhr = Instant::now();
+    assert_eq!(lauf(&tex, &p, &auftrag(&haupt), &w).art, Art::Gut);
+    println!("nur eingerückt: {:?}", uhr.elapsed());
+    vorarbeiten(&tex, &p, &auftrag(&haupt), &w).unwrap();
+    assert!(bilder().is_subset(&vorher), "neu gezeichnet");
 }
 
 /// Lädt rund 400 MB. Aufruf: `TEXWELL_ZIEL=<leerer Ordner> cargo test --release einrichten -- --ignored`

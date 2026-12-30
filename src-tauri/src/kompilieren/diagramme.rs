@@ -15,16 +15,24 @@ use super::{
 use crate::dateien::{Eintrag, Ergebnis, atomar, baum, fehler, lesen};
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     fs,
     hash::{DefaultHasher, Hash, Hasher},
     path::{Path, PathBuf},
+    sync::{Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
 
 const LAYER: &str = include_str!("diagramme.tex");
-/// Ab so vielen neuen Diagrammen lohnt der eigene Lauf sofort.
+/// Ein Lauf und das Aufnehmen nebenher schreiben dasselbe Verzeichnis.
+static VERZEICHNIS: Mutex<()> = Mutex::new(());
+fn sperren() -> MutexGuard<'static, ()> {
+    VERZEICHNIS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+/// Ab so vielen neuen Diagrammen lohnt der eigene Lauf sofort. Weniger nimmt Texwell nebenher auf.
 const VIELE: usize = 4;
+/// Ordner für das Aufnehmen nebenher.
+const BAU: &str = "bau";
 /// Auch alte Fassungen bleiben eine Weile, damit Rückgängigmachen schnell ist.
 const AUFHEBEN: usize = 400;
 
@@ -54,8 +62,6 @@ struct Verzeichnis {
     fertig: BTreeMap<String, Gemerkt>,
     /// Lassen sich nicht merken, etwa weil sie Fehler enthalten.
     nie: HashMap<String, u64>,
-    /// Beim letzten Lauf schon da, aber noch nicht gemerkt.
-    gesehen: HashSet<String>,
     /// Wie oft ein Diagramm nicht mehr zu seiner Umgebung passte.
     unpassend: HashMap<String, u32>,
 }
@@ -97,6 +103,133 @@ fn legt_fest(b: &str) -> bool {
     const ANFANG: [&str; 15] = ["new", "renew", "provide", "Declare", "New", "Renew", "Provide", "set", "define", "pgf", "usetikz", "usepgf", "tikz", "colorlet", "addto"];
     const NAMEN: [&str; 13] = ["def", "gdef", "edef", "xdef", "let", "color", "sisetup", "pagecolor", "selectcolormodel", "input", "makeatletter", "fontsize", "selectfont"];
     NAMEN.contains(&b) || (ANFANG.iter().any(|a| b.starts_with(a)) && !matches!(b, "newpage" | "newline" | "setcounter"))
+}
+
+/// Kann ein Diagramm, das jedes Mal gezeichnet wird, spätere verändern? Sonst endet alles mit ihm.
+fn wirkt_weiter(text: &str) -> bool {
+    ["global", "gdef", "xdef", "aftergroup", "directlua", "csname", "counter"].iter().any(|t| text.contains(t))
+        || befehle(text).any(|b| b.contains('@') || ["input", "include", "import"].contains(&b) || ["new", "Declare", "New", "Provide"].iter().any(|a| b.starts_with(a)))
+}
+
+/// Der Text so, wie TeX ihn liest: ohne Einzüge und Kommentare, Umbrüche als Leerzeichen. Wer nur
+/// einrückt, zeichnet damit nichts neu. Können Leerzeichen zählen, bleibt alles, wie es ist.
+fn schlicht(text: &str) -> String {
+    if ["catcode", "obey", "listing", "lstset", "minted", "erbatim", "{comment}", "scantokens", "linechar", "filecontents"].iter().any(|t| text.contains(t)) {
+        return text.to_owned();
+    }
+    let mut aus = String::with_capacity(text.len());
+    let mut luecke = false;
+    for zeile in text.split('\n') {
+        let z = zeile.trim_matches([' ', '\t', '\r']);
+        if z.is_empty() {
+            aus.push('\n'); // Leerzeile, für TeX ein Absatz
+            luecke = false;
+            continue;
+        }
+        let (mut befehl, mut kommentar) = (false, false);
+        for c in z.chars() {
+            if !befehl && matches!(c, ' ' | '\t') {
+                luecke = true;
+                continue;
+            }
+            if std::mem::take(&mut luecke) {
+                aus.push(' ');
+            }
+            if !befehl && c == '%' {
+                aus.push('\u{1}'); // verbindet mit der nächsten Zeile, trennt aber Befehle
+                kommentar = true;
+                break;
+            }
+            aus.push(c);
+            befehl = c == '\\' && !befehl;
+        }
+        if befehl {
+            aus.push('\u{2}');
+        }
+        luecke = !kommentar && !befehl;
+    }
+    aus
+}
+
+const BILDER: [&str; 5] = ["png", "jpg", "jpeg", "pdf", "eps"];
+
+/// Das Argument nach `\includegraphics` und Ähnlichem, hinter Stern und Optionen.
+fn dateiargument(rest: &str) -> Option<&str> {
+    let mut r = rest.trim_start_matches('*').trim_start();
+    if r.starts_with('[') {
+        let mut tiefe = 0;
+        let ende = r.char_indices().find(|(_, c)| {
+            tiefe += match c {
+                '{' => 1,
+                '}' => -1,
+                _ => 0,
+            };
+            tiefe == 0 && *c == ']'
+        })?;
+        r = r[ende.0 + 1..].trim_start();
+    }
+    let r = r.strip_prefix('{')?;
+    Some(&r[..r.find('}')?])
+}
+
+/// Welche Bilder und Daten des Projekts dieser Text benutzt. Steht ein Name nicht ausgeschrieben da
+/// oder passt er zu keiner Datei, zählen alle dieser Art. `eigenes`: das PDF des Dokuments selbst.
+fn gemeint<'a>(text: &str, alle: &'a [String], eigenes: &str) -> BTreeSet<&'a str> {
+    let klein = text.to_ascii_lowercase();
+    let mut gefunden = BTreeSet::new();
+    let endung = |p: &str| p.rsplit('/').next().and_then(|n| n.rsplit_once('.')).map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+    let suchen = |name: &str, da: &[&'a str]| -> Vec<&'a str> {
+        let mut n = name.trim().trim_matches('"');
+        while let Some(k) = n.strip_prefix("./").or_else(|| n.strip_prefix("../")) {
+            n = k;
+        }
+        let passt = |p: &str| p == n || p.strip_suffix(n).is_some_and(|v| v.ends_with('/'));
+        if n.is_empty() || n.contains(['\\', '#', '$', '{', '^', '%']) {
+            return vec![];
+        }
+        da.iter().filter(|p| { let p = p.to_ascii_lowercase(); passt(&p) || p.rsplit_once('.').is_some_and(|(ohne, _)| passt(ohne)) }).copied().collect()
+    };
+
+    let bilder: Vec<&'a str> = alle.iter().map(String::as_str).filter(|p| BILDER.contains(&endung(p).as_str()) && *p != eigenes).collect();
+    for wort in ["graphics", "pgfimage", "pgfdeclareimage"] {
+        for (i, _) in klein.match_indices(wort) {
+            let rest = &klein[i + wort.len()..];
+            let paket = klein[..i].ends_with(['{', ',', ' ']) && rest.starts_with(['}', ',']);
+            if rest.starts_with(|c: char| c.is_ascii_alphabetic()) || paket {
+                continue;
+            }
+            let treffer = if wort == "pgfdeclareimage" { vec![] } else { dateiargument(rest).map(|a| suchen(a, &bilder)).unwrap_or_default() };
+            gefunden.extend(if treffer.is_empty() { &bilder } else { &treffer });
+        }
+    }
+
+    let arten: BTreeSet<String> = alle.iter().map(|p| endung(p)).filter(|e| !e.is_empty() && !BILDER.contains(&e.as_str()) && !["tex", "ltx", "bib"].contains(&e.as_str())).collect();
+    for art in &arten {
+        let punkt = format!(".{art}");
+        let da: Vec<&'a str> = alle.iter().map(String::as_str).filter(|p| endung(p) == *art).collect();
+        for (i, _) in klein.match_indices(&punkt) {
+            let bis = i + punkt.len();
+            if klein[bis..].starts_with(|c: char| c.is_ascii_alphanumeric()) {
+                continue;
+            }
+            let trenner = klein[..i].rfind(['{', '}', '[', ']', '=', ',', '"', '\\', '#', '$', '\n']);
+            let klar = trenner.is_none_or(|t| !matches!(klein.as_bytes()[t], b'}' | b'\\' | b'#' | b'$'));
+            let name = klein[trenner.map_or(0, |t| t + 1)..bis].trim();
+            let mut treffer = if klar { suchen(name, &da) } else { vec![] };
+            if klar && treffer.is_empty() {
+                treffer = suchen(name.rsplit(char::is_whitespace).next().unwrap_or(""), &da);
+            }
+            gefunden.extend(if treffer.is_empty() { &da } else { &treffer });
+        }
+    }
+    gefunden
+}
+
+/// Woran sich zeigt, dass eine Datei anders ist. Neu geschrieben heißt noch nicht geändert.
+fn abdruck(datei: &Path) -> String {
+    let m = fs::metadata(datei).ok();
+    let gross = m.as_ref().is_some_and(|m| m.len() > 8 * 1024 * 1024);
+    hash(|h| if gross { m.map(|m| (m.len(), m.modified().ok())).hash(h) } else { fs::read(datei).ok().hash(h) })
 }
 
 /// Umgebungen, in denen TeX den Text direkt aus der Datei liest. In anderen könnte er schon
@@ -170,8 +303,8 @@ fn durchsehen(text: &str) -> Datei {
                         if allein && !auskommentiert && tiefe == 0 && stapel.iter().all(|u| UMGEBUNGEN.contains(&u.as_str())) && !unsicher(koerper) {
                             let zeile = |bis: usize| text[..bis].bytes().filter(|c| *c == b'\n').count() + 1;
                             d.diagramme.push((zeile(i), zeile(schluss), koerper.to_owned()));
-                        } else {
-                            d.festlegungen.push_str(koerper); // kann global wirken
+                        } else if wirkt_weiter(koerper) {
+                            d.festlegungen.push_str(koerper);
                         }
                         i = schluss + SCHLUSS.len();
                         continue;
@@ -238,18 +371,18 @@ pub fn finden(ordner: &Path, haupt: &str, dazu: &str) -> Ergebnis<Vec<Diagramm>>
         return Ok(vec![]);
     }
 
-    let mut festes = format!("{dazu}\n{vorspann}");
+    let mut festes = format!("{dazu}\n{}", schlicht(vorspann));
     let mut besucht = HashSet::from([haupt.to_owned()]);
     let mut warten = durchsehen(vorspann).eingebunden;
     while let Some(roh) = warten.pop() {
         if let Some(p) = ziel(&roh) && besucht.insert(p.clone()) {
             let t = text(&p);
             warten.extend(durchsehen(&t).eingebunden);
-            festes.push_str(&t);
+            festes.push_str(&schlicht(&t));
         }
     }
     for p in alle.iter().filter(|p| [".sty", ".cls", ".tikz", ".def", ".cfg"].iter().any(|e| p.to_lowercase().ends_with(e))) {
-        festes.push_str(&text(p));
+        festes.push_str(&schlicht(&text(p)));
     }
 
     let mut gefunden = Vec::new();
@@ -271,30 +404,24 @@ pub fn finden(ordner: &Path, haupt: &str, dazu: &str) -> Ergebnis<Vec<Diagramm>>
         }
     }
 
-    // Daten zählen mit, sobald ihre Endung irgendwo in einem Diagramm oder einer Definition vorkommt.
-    let koerper: String = gefunden.iter().map(|g| g.3.as_str()).collect::<String>() + &hier;
-    let mit_bildern = koerper.contains("graphics") || koerper.contains("pgfimage");
-    let mut daten = Vec::new();
-    for p in &alle {
-        let Some(endung) = Path::new(p).extension().map(|e| e.to_string_lossy().to_lowercase()) else { continue };
-        if ["tex", "ltx", "bib"].contains(&endung.as_str()) {
-            continue;
-        }
-        let bild = ["png", "jpg", "jpeg", "pdf", "eps"].contains(&endung.as_str());
-        let punkt = format!(".{endung}");
-        if (bild && mit_bildern) || (!bild && (koerper.contains(&punkt) || festes.contains(&punkt))) {
-            let m = fs::metadata(ordner.join(p)).ok();
-            daten.push((p, m.as_ref().map(|m| m.len()), m.and_then(|m| m.modified().ok())));
-        }
-    }
-    let salz = hash(|h| (LAYER, &festes, &hier, &daten).hash(h));
+    // Bilder und Daten zählen nur für die Diagramme, die sie benutzen. Was eine Definition nennt, zählt für alle.
+    let eigenes = format!("{}.pdf", haupt.rsplit_once('.').map_or(haupt, |(s, _)| s));
+    let mut abdruecke = HashMap::<&str, String>::new();
+    let mut benutzt = |t: &str| -> Vec<(&str, String)> {
+        gemeint(t, &alle, &eigenes).into_iter().map(|p| (p, abdruecke.entry(p).or_insert_with(|| abdruck(&ordner.join(p))).clone())).collect()
+    };
+    let hier = schlicht(&hier);
+    let fuer_alle = benutzt(&format!("{festes}\n{hier}"));
+    let salz = hash(|h| (LAYER, &festes, &hier, &fuer_alle).hash(h));
     let mut wie_oft = HashMap::<(String, String), u32>::new();
     Ok(gefunden
         .into_iter()
         .map(|(datei, von, bis, k)| {
+            let k = schlicht(&k);
+            let daten = benutzt(&k);
             let nr = wie_oft.entry((datei.clone(), k.clone())).or_default();
             *nr += 1;
-            let schluessel = hash(|h| (&salz, &datei, &k, *nr).hash(h));
+            let schluessel = hash(|h| (&salz, &datei, &k, *nr, &daten).hash(h));
             Diagramm { datei, von, bis, schluessel }
         })
         .collect())
@@ -315,6 +442,13 @@ pub enum Vorbereitet {
     Ohne,
     /// Der Lauf brach ab, sein Protokoll sagt warum. Ein zweiter Versuch brächte dasselbe.
     Gescheitert(Ende),
+}
+
+/// Was ein Aufnahmelauf ergeben hat.
+#[derive(Default)]
+struct Ausbeute {
+    fertig: Vec<(String, Gemerkt)>,
+    nie: Vec<String>,
 }
 
 pub struct Gedaechtnis<'a> {
@@ -341,6 +475,7 @@ impl Gedaechtnis<'_> {
     }
 
     pub fn vergessen(&self) {
+        let _sperre = sperren();
         let _ = fs::remove_dir_all(self.ordner());
     }
 
@@ -358,19 +493,19 @@ impl Gedaechtnis<'_> {
         if diagramme.is_empty() {
             return Ok(Vorbereitet::Ohne);
         }
+        let _sperre = sperren();
         let mut v = self.laden();
         v.lauf += 1;
         let neu: Vec<_> = diagramme.iter().filter(|d| !v.fertig.contains_key(&d.schluessel) && !v.nie.contains_key(&d.schluessel)).cloned().collect();
-        // Woran der Nutzer gerade arbeitet, ändert sich gleich wieder. Aufgenommen wird erst, was gleich blieb.
-        if neu.len() >= VIELE || neu.iter().any(|d| v.gesehen.contains(&d.schluessel)) {
-            if neu.len() >= VIELE {
-                abbruch.schonen(true);
-                melden(format!("Zeichnet {} Diagramme, danach geht es schneller", neu.len()));
-            }
-            let fertig = balken.zusaetzlich(neu.len(), || self.aufnehmen(vorspann, &mut v, &diagramme, &neu, abbruch, hoechstens, balken));
+        // Einzelne zeichnet der Lauf selbst, danach nimmt `nebenher` sie auf.
+        if neu.len() >= VIELE {
+            abbruch.schonen(true);
+            melden(format!("Zeichnet {} Diagramme, danach geht es schneller", neu.len()));
+            let ausbeute = balken.zusaetzlich(neu.len(), || self.aufnehmen(vorspann, &v, &diagramme, &neu, abbruch, hoechstens, |s| balken.lesen(s), None));
             abbruch.schonen(false);
-            if let Some(ende) = fertig? {
-                return Ok(Vorbereitet::Gescheitert(ende));
+            match ausbeute? {
+                Ok(a) => self.eintragen(&mut v, a)?,
+                Err(ende) => return Ok(Vorbereitet::Gescheitert(ende)),
             }
         }
         let lauf = v.lauf;
@@ -382,7 +517,6 @@ impl Gedaechtnis<'_> {
                 *n = lauf;
             }
         }
-        v.gesehen = diagramme.iter().map(|d| d.schluessel.clone()).filter(|s| !v.fertig.contains_key(s)).collect();
         self.aufraeumen(&mut v);
         let zeilen = diagramme.iter().filter_map(|d| {
             let g = v.fertig.get(&d.schluessel)?;
@@ -398,6 +532,41 @@ impl Gedaechtnis<'_> {
         Ok(Vorbereitet::Mit(self.anweisung("liste.tex")))
     }
 
+    /// Gleich sichern: Auch wenn dieser Lauf überholt ist, war das Zeichnen nicht umsonst.
+    fn eintragen(&self, v: &mut Verzeichnis, a: Ausbeute) -> Ergebnis<()> {
+        for (s, g) in a.fertig {
+            v.fertig.insert(s, Gemerkt { zuletzt: v.lauf, ..g });
+        }
+        for s in a.nie {
+            v.nie.insert(s, v.lauf);
+        }
+        self.sichern(v).map_err(|e| fehler("Die gemerkten Diagramme ließen sich nicht speichern", e))
+    }
+
+    /// Nimmt nach einem guten Lauf die wenigen Diagramme auf, die sich geändert haben. In einem
+    /// eigenen Ordner, damit der nächste Lauf nicht darauf warten muss.
+    pub fn nebenher(&self, vorspann: (&Option<String>, &str), abbruch: &Abbruch, hoechstens: Duration) -> Ergebnis<()> {
+        let diagramme = self.finden()?;
+        let v = {
+            let _sperre = sperren();
+            self.laden()
+        };
+        let neu: Vec<_> = diagramme.iter().filter(|d| !v.fertig.contains_key(&d.schluessel) && !v.nie.contains_key(&d.schluessel)).cloned().collect();
+        if neu.is_empty() || neu.len() >= VIELE || abbruch.ist_ab() {
+            return Ok(());
+        }
+        let bau = self.ordner().join(BAU);
+        fs::create_dir_all(&bau).map_err(|e| fehler("Die Diagramme ließen sich nicht vorbereiten", e))?;
+        super::ordner_spiegeln(&baum(&self.orte.ordner)?, &bau);
+        let ausbeute = self.aufnehmen(vorspann, &v, &diagramme, &neu, abbruch, hoechstens, |_| {}, Some(&bau));
+        if let Ok(Ok(a)) = ausbeute && !abbruch.ist_ab() {
+            let _sperre = sperren();
+            self.eintragen(&mut self.laden(), a)?;
+        }
+        let _ = fs::remove_dir_all(&bau);
+        Ok(())
+    }
+
     fn aufraeumen(&self, v: &mut Verzeichnis) {
         let mut alter: Vec<_> = v.fertig.values().map(|g| g.zuletzt).collect();
         alter.sort_unstable_by(|a, b| b.cmp(a));
@@ -409,15 +578,18 @@ impl Gedaechtnis<'_> {
         let gebraucht: HashSet<_> = v.fertig.values().map(|g| g.archiv.clone()).collect();
         for e in fs::read_dir(self.ordner()).into_iter().flatten().flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
-            if name.starts_with("bilder-") && !gebraucht.contains(&name) {
+            // Ganz neue können gerade erst nebenher entstanden und noch nicht eingetragen sein.
+            let frisch = e.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|t| t < Duration::from_secs(60)));
+            if name.starts_with("bilder-") && !frisch && !gebraucht.contains(&name) {
                 let _ = fs::remove_file(e.path());
             }
         }
     }
 
-    /// Ein Lauf, der jedes neue Diagramm zusätzlich als eigene Seite ausgibt. `Some`: TeX brach ab.
+    /// Ein Lauf, der jedes neue Diagramm zusätzlich als eigene Seite ausgibt. `Err` innen: TeX brach ab.
+    /// `bau`: eigener Ordner für alles, was dabei entsteht. Sonst neben den üblichen Hilfsdateien.
     #[allow(clippy::too_many_arguments)]
-    fn aufnehmen(&self, (format, start): (&Option<String>, &str), v: &mut Verzeichnis, alle: &[Diagramm], neu: &[Diagramm], abbruch: &Abbruch, hoechstens: Duration, balken: &Balken) -> Ergebnis<Option<Ende>> {
+    fn aufnehmen(&self, (format, start): (&Option<String>, &str), v: &Verzeichnis, alle: &[Diagramm], neu: &[Diagramm], abbruch: &Abbruch, hoechstens: Duration, lesen: impl Fn(&[u8]), bau: Option<&Path>) -> Ergebnis<Result<Ausbeute, Ende>> {
         let io = |e| fehler("Die Diagramme ließen sich nicht vorbereiten", e);
         let ordner = self.ordner();
         fs::create_dir_all(&ordner).map_err(io)?;
@@ -430,27 +602,29 @@ impl Gedaechtnis<'_> {
                 liste += &format!("\\twfertig{{{}}}{{{}}}{{{{{}}}{{.texwell/gemerkt/{}}}{{{}}}{{{}}}{{{}}}{{{}}}{{{}}}}}\n", d.datei, d.von, d.schluessel, g.archiv, g.seite, g.breite, g.hoehe, g.tiefe, g.umstand);
             }
         }
-        atomar(&ordner.join("aufnahme.tex"), liste.as_bytes()).map_err(io)?;
-        let pdf = self.orte.hilfs("pdf");
-        let index = self.orte.ordner.join(".texwell").join("texwell-diagramme.idx");
+        let (aufnahme, wohin) = if bau.is_some() { (format!("{BAU}/aufnahme.tex"), format!(".texwell/gemerkt/{BAU}")) } else { ("aufnahme.tex".into(), ".texwell".to_owned()) };
+        atomar(&ordner.join(&aufnahme), liste.as_bytes()).map_err(io)?;
+        let hilfs = |endung: &str| self.orte.ordner.join(&wohin).join(format!("{}.{endung}", self.orte.stamm));
+        let pdf = hilfs("pdf");
+        let index = self.orte.ordner.join(&wohin).join("texwell-diagramme.idx");
         for alt in [&pdf, &index] {
             // Dieses PDF enthält Zusatzseiten. Ohne Datei baut latexmk es sicher neu.
             let _ = fs::remove_file(alt);
         }
         let mut befehl = self.tex.befehl(self.programm);
         super::umgebung(&mut befehl, self.orte);
-        befehl.args(format).args(["-no-shell-escape", "-interaction=nonstopmode", "-file-line-error", "-output-directory=.texwell"]);
-        befehl.arg(format!("-jobname={}", self.orte.stamm)).arg(format!("{}{start}\\input{{{}}}", self.anweisung("aufnahme.tex"), self.orte.name));
-        let mut ende = ausfuehren_mit(&mut befehl, Some(abbruch), hoechstens, |_| {}, |s| balken.lesen(s)).map_err(|e| fehler("LaTeX ließ sich nicht starten", e))?;
-        let log = super::text(&self.orte.hilfs("log"));
+        befehl.args(format).args(["-no-shell-escape", "-interaction=nonstopmode", "-file-line-error"]).arg(format!("-output-directory={wohin}"));
+        befehl.arg(format!("-jobname={}", self.orte.stamm)).arg(format!("{}{start}\\input{{{}}}", self.anweisung(&aufnahme), self.orte.name));
+        let mut ende = ausfuehren_mit(&mut befehl, Some(abbruch), hoechstens, |_| {}, lesen).map_err(|e| fehler("LaTeX ließ sich nicht starten", e))?;
+        let log = super::text(&hilfs("log"));
         if !pdf.is_file() || !log.contains("Output written on") {
             ende.ok = false;
-            return Ok(Some(ende));
+            return Ok(Err(ende));
         }
-        let lauf = ordner.join("lauf.pdf");
+        let lauf = bau.unwrap_or(&ordner).join("lauf.pdf");
         fs::rename(&pdf, &lauf).map_err(io)?;
         // Ohne eigene Notizen liest latexmk sonst dieses Protokoll und erwartet das PDF daraus.
-        let _ = fs::remove_file(self.orte.hilfs("log"));
+        let _ = fs::remove_file(hilfs("log"));
 
         // Wer während des Laufs geschrieben hat, hat womöglich Zeilen verschoben.
         let jetzt = self.finden()?;
@@ -482,23 +656,20 @@ impl Gedaechtnis<'_> {
             // Nichts verloren: Dann wird eben jedes Mal gezeichnet.
             gut.clear();
         }
+        let mut aus = Ausbeute::default();
         for (i, (s, _, [breite, hoehe, tiefe, umstand])) in gut.iter().enumerate() {
             let g = Gemerkt { archiv: archiv.clone(), seite: i as u32 + 1, breite: (*breite).into(), hoehe: (*hoehe).into(), tiefe: (*tiefe).into(), umstand: (*umstand).into(), zuletzt: v.lauf };
-            v.fertig.insert((*s).to_owned(), g);
+            aus.fertig.push(((*s).to_owned(), g));
         }
         if !abbruch.ist_ab() {
-            for d in neu.iter().filter(|d| jetzt.contains(d) && !v.fertig.contains_key(&d.schluessel)) {
-                v.nie.insert(d.schluessel.clone(), v.lauf);
-            }
+            aus.nie = neu.iter().filter(|d| jetzt.contains(d) && !gut.iter().any(|g| g.0 == d.schluessel)).map(|d| d.schluessel.clone()).collect();
         }
-        // Gleich sichern: Auch wenn dieser Lauf überholt ist, war das Zeichnen nicht umsonst.
-        self.sichern(v).map_err(io)?;
-        Ok(None)
+        Ok(Ok(aus))
     }
 
     /// Behält vom Wegwerf-PDF nur die Seiten mit Diagrammen.
     fn archivieren(&self, lauf: &Path, archiv: &str, seiten: impl Iterator<Item = u32>, abbruch: &Abbruch) -> Ergebnis<bool> {
-        let ordner = self.ordner();
+        let ordner = lauf.parent().unwrap_or(lauf).to_path_buf();
         let name = archiv.trim_end_matches(".pdf");
         let mut text = String::from(
             "\\pdfoutput=1 \\pdfminorversion=7 \\pdfhorigin=0pt \\pdfvorigin=0pt \\hoffset=0pt \\voffset=0pt \\pdfsuppresswarningpagegroup=1\n\\def\\s#1{\\setbox0\\hbox{\\pdfximage page #1 mediabox {lauf.pdf}\\pdfrefximage\\pdflastximage}\\pdfpagewidth\\wd0 \\pdfpageheight\\ht0 \\csname tex_shipout:D\\endcsname\\box0 }\n",
@@ -510,12 +681,13 @@ impl Gedaechtnis<'_> {
         let quelle = ordner.join(format!("{name}.tex"));
         fs::write(&quelle, text).map_err(|e| fehler("Die Diagramme ließen sich nicht ablegen", e))?;
         let mut befehl = self.tex.befehl("pdflatex.exe");
-        befehl.current_dir(lauf.parent().unwrap_or(&ordner)).args(["-interaction=batchmode", "-halt-on-error", name]);
+        befehl.current_dir(&ordner).args(["-interaction=batchmode", "-halt-on-error", name]);
         let ende = ausfuehren(&mut befehl, Some(abbruch), Duration::from_secs(120), |_| {}).map_err(|e| fehler("LaTeX ließ sich nicht starten", e))?;
         for rest in ["tex", "log", "aux"] {
             let _ = fs::remove_file(ordner.join(format!("{name}.{rest}")));
         }
-        Ok(ende.ok && ordner.join(archiv).is_file())
+        let fertig = self.ordner().join(archiv);
+        Ok(ende.ok && ordner.join(archiv).is_file() && (ordner.join(archiv) == fertig || fs::rename(ordner.join(archiv), fertig).is_ok()))
     }
 
     /// Nach dem Lauf: Diagramme vergessen, deren Umgebung sich geändert hat, etwa die Textbreite.
@@ -524,6 +696,7 @@ impl Gedaechtnis<'_> {
         if alt.is_empty() {
             return;
         }
+        let _sperre = sperren();
         let mut v = self.laden();
         for s in alt.into_iter().collect::<HashSet<_>>() {
             v.fertig.remove(s);
@@ -572,6 +745,56 @@ mod tests {
         geaendert("vor.tex", "\\tikzset{a/.style={blue}}\n", true);
         fs::write(t.path().join("x.dat"), "1 2\n3 4\n").unwrap();
         assert_ne!(hol()[0].schluessel, alt[0].schluessel, "Daten");
+    }
+
+    /// Ein Commit legt das PDF des Dokuments neu ab. Das darf kein einziges Diagramm neu zeichnen.
+    #[test]
+    fn jedes_diagramm_haengt_nur_an_seinen_dateien() {
+        let bild = |k: &str| format!("\\begin{{tikzpicture}}\n{k}\n\\end{{tikzpicture}}\n");
+        let text = format!(
+            "\\documentclass{{a}}\n\\usepackage{{graphicx}}\n\\begin{{document}}\n{}{}{}{}{}{}\\end{{document}}\n",
+            bild("\\draw (0,0);"),
+            bild("\\node {\\includegraphics[width={2cm}]{foto}};"),
+            bild("\\addplot table[x=t] {daten/a.dat};"),
+            bild("\\foreach \\i in {1,2} \\addplot table {daten/\\i.dat};"),
+            bild("\\node {\\includegraphics{\\bild}};"),
+            bild("\\draw (0,1) node {\\ref{x}};"),
+        );
+        let t = projekt(&[("main.tex", &text), ("main.pdf", "1"), ("bilder/foto.png", "1"), ("anderes.pdf", "1"), ("daten/a.dat", "1"), ("daten/1.dat", "1")]);
+        let hol = || finden(t.path(), "main.tex", "").unwrap().into_iter().map(|d| d.schluessel).collect::<Vec<_>>();
+        let alt = hol();
+        assert_eq!(alt.len(), 5);
+        let anders = |pfad: &str, inhalt: &str| {
+            let vorher = fs::read(t.path().join(pfad)).unwrap();
+            fs::write(t.path().join(pfad), inhalt).unwrap();
+            let neu = hol();
+            fs::write(t.path().join(pfad), vorher).unwrap();
+            (0..5).filter(|i| neu[*i] != alt[*i]).collect::<Vec<_>>()
+        };
+        let nichts: [usize; 0] = [];
+        assert_eq!(anders("main.pdf", "2"), nichts);
+        assert_eq!(anders("daten/a.dat", "1"), nichts, "neu geschrieben, aber gleich");
+        assert_eq!(anders("bilder/foto.png", "2"), [1, 4]);
+        assert_eq!(anders("anderes.pdf", "2"), [4]);
+        assert_eq!(anders("daten/a.dat", "2"), [2, 3]);
+        assert_eq!(anders("daten/1.dat", "2"), [3]);
+        assert_eq!(anders("main.tex", &text.replace("(0,1)", "(0,2)")), nichts, "ein nicht merkbares stört die anderen nicht");
+        assert_eq!(anders("main.tex", &text.replace("(0,1)", "(0,2) \\setcounter{a}{1}")), [0, 1, 2, 3, 4], "außer es wirkt weiter");
+        assert_eq!(anders("main.tex", &text.replace("\\draw (0,0);", "    \\draw  (0,0); % Notiz")), [0], "ein Kommentar verbindet Zeilen");
+        assert_eq!(anders("main.tex", &text.replace("\\draw (0,0);", "\t\\draw\n   (0,0);")), nichts, "nur eingerückt und umbrochen");
+        assert_eq!(anders("main.tex", &text.replace("\\begin{document}", "\\newcommand{\\b}[1]{\\includegraphics{x/#1}}\n\\begin{document}")).len(), 5);
+    }
+
+    #[test]
+    fn gleich_ist_nur_was_tex_gleich_liest() {
+        let gleich = |a: &str, b: &str| schlicht(a) == schlicht(b);
+        assert!(gleich("a  b\n   c\t\\foo   d", " a b c \\foo\nd"));
+        assert!(gleich("a%x\n  b", "a% ganz anders\nb"));
+        assert!(gleich("50\\% a", "50\\%  a"));
+        for (a, b) in [("a\n\nb", "a\nb"), ("a%\nb", "a\nb"), ("\\foo%\nbar", "\\foobar"), ("ab", "a b"), ("a\\ b", "a\\b"), ("50\\% a", "50\\% b"), ("\\\\% a\nc", "\\\\ a\nc"), ("a\\\nb", "a\\b")] {
+            assert!(!gleich(a, b), "{a:?} {b:?}");
+        }
+        assert!(!gleich("\\catcode32=12 a  b", "\\catcode32=12 a b"));
     }
 
     #[test]
