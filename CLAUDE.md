@@ -39,6 +39,7 @@ src/                      Oberfläche (React, TypeScript)
     anordnung.ts          Reiter und Slots: öffnen, schließen, merken
     Slots.tsx             Dockview mit den Inhalten der Reiter
     speicherstand.ts      Zeichen neben dem Projektnamen: Ist alles gespeichert?
+    Fensterleiste.tsx     Ersatz für die Titelleiste von Windows, Fläche zum Ziehen des Fensters
     zoom.ts               Größe der ganzen Oberfläche (Strg und Plus oder Minus)
   gemeinsam/rust.ts       einzige Verbindung zum Rust-Teil
   module/dateien/         Dateibaum
@@ -65,7 +66,7 @@ src/                      Oberfläche (React, TypeScript)
   module/vorlagen/        eigene Vorlagen, Projekte als ZIP öffnen und exportieren
   module/claude/          Ebene über der App: chat.ts (Sitzung, lebt außerhalb von React),
                           verlauf.ts (JSON-Zeilen verstehen), sicherung.ts (Stand vor und nach jeder Antwort,
-                          Zurücksetzen), einfuegen.ts (Auswahl und Fehler an Claude), anhang.ts, Markdown, Terminal
+                          Zurücksetzen), groesse.ts (Tiefe nach Inhalt, Ränder zum Ziehen), einfuegen.ts (Auswahl und Fehler an Claude), anhang.ts, Markdown, Terminal
 src-tauri/src/            Windows-Teil (Rust)
   dateien/                lesen, atomar schreiben, Papierkorb, beobachten, Entwürfe
   einstellungen/          zuletzt geöffnet, Anordnung pro Projekt, Hell/Dunkel
@@ -116,13 +117,16 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - An LTeX+ geht immer nur eine Prüfung zugleich, und die Ausgabe `stderr` wird verworfen: Darin stehen Teile des Textes.
 - Lesehilfen im Editor nur malen (`uebersicht.ts`), nie Zeichen einfügen. So bleiben Datei und Kopiertes reiner LaTeX-Text.
 - Klassennamen in `app.css` gelten überall. Vor einem neuen Namen nachsehen, ob es ihn schon gibt.
+- Windows zeichnet keine Titelleiste (`decorations: false`). Jede Ansicht, die das ganze Fenster füllt, braucht die Knöpfe und `ziehbar` aus `Fensterleiste.tsx`.
 - Hinweise nur über `melden()`. Nichts einblenden, was die Oberfläche verschiebt.
 - Menüs und Ähnliches mit `position: fixed` gehören per `createPortal` in `document.body`. In einem Reiter werden sie versetzt und abgeschnitten.
 - Fremdes SVG kommt nur durch `einlesen` in die Oberfläche und nur in den Schattenbaum.
 - `pdftocairo` immer mit `-noshrink -nocenter` aufrufen, auch zum Nachmessen. Sonst verkleinert es den Inhalt unbemerkt.
 - `public/druck.html` darf kein `<style>` enthalten. Tauri sperrt sonst die Stil-Attribute der Zeichnung.
 - Automatische Läufe speichern nicht selbst. Sonst löst jedes Tippen über den Fingerabdruck den nächsten Lauf aus.
+- Einzelne neue Diagramme nimmt `nebenher` in `.texwell/gemerkt/bau` auf. Es darf die Hilfsdateien des sichtbaren Laufs nicht anfassen.
 - Gemerkte Diagramme dürfen nie falsch sein. Im Zweifel in `diagramme.rs` als unsicher einstufen, dann wird jedes Mal gezeichnet. `diagramme.tex` muss mit pdfLaTeX, XeLaTeX und LuaLaTeX laufen.
+- Welche Dateien ein Diagramm benutzt, bestimmt `gemeint`: Im Zweifel zählen alle dieser Art. `schlicht` darf nur gleichsetzen, was TeX gleich liest.
 - Dasselbe gilt für den gespeicherten Vorspann. Ein Format vergisst PDF-Objekte und alles, was schon auf der Seite steht, ohne Fehlermeldung. `vorspann.tex` erkennt das und lehnt ab. Wer dort etwas ändert, vergleicht die Seiten als Bild.
 - Der Durchgang ohne latexmk zählt nur, wenn danach alle Hilfsdateien gleich sind und sich außer `.tex` nichts geändert hat (`rund`, `notizen`).
 - Eine Paketinstallation nie abbrechen, sonst ist TeX Live beschädigt.

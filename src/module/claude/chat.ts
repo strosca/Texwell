@@ -11,7 +11,6 @@ import { abschliessen, mitschreiben, mitSicherung, vergessen, vorherSichern } fr
 type Zustand = Verlauf & {
   /** Sichtbar über der App. */
   offen: boolean
-  breit: boolean
   ansicht: 'chat' | 'terminal'
   bereit: boolean
   /** Es gibt etwas, das der Nutzer noch nicht gesehen hat. */
@@ -20,7 +19,7 @@ type Zustand = Verlauf & {
   wunschmodell: string
 }
 const FRISCH = { ...LEER, ansicht: 'chat' as const, bereit: false, neues: false }
-export const useClaude = create<Zustand>(() => ({ ...FRISCH, offen: false, breit: false, wunschmodell: '' }))
+export const useClaude = create<Zustand>(() => ({ ...FRISCH, offen: false, wunschmodell: '' }))
 const { getState: jetzt, setState: setzen } = useClaude
 
 const FEHLT = 'Claude Code wurde nicht gefunden. Installiere es in PowerShell mit „irm https://claude.ai/install.ps1 | iex“ und versuche es dann noch einmal.'

@@ -1,5 +1,14 @@
 # Testliste
 
+## Fenster, Argumente, Diagramme und Claude
+
+- [ ] Das Fenster an der oberen Leiste ziehen, auch an den Bildschirmrand, und am Rand größer und kleiner ziehen. Doppelklick auf die Leiste maximiert. Das konnte nicht automatisch geprüft werden.
+- [ ] Ein `\draw[…]` oder `\begin{axis}[…]` mit mehreren Zeilen: Nach der Eingabetaste und nach Strg+Alt+F stehen die Argumente untereinander.
+- [ ] Im großen Projekt kompilieren, einmal zeichnet es dabei alles neu. Danach ein Diagramm nur einrücken und einen Commit machen: Es wird nichts neu gezeichnet.
+- [ ] Ein Diagramm ändern: Nur dieses ist neu, die anderen sehen aus wie vorher.
+- [ ] Claude etwas Kurzes und etwas Langes fragen: Das Fenster fährt nur so weit aus wie nötig. Läuft die Bewegung bei einer echten Antwort ruhig?
+- [ ] Den linken Rand des Claude-Fensters ziehen, bei einer langen Antwort auch den unteren. Nach dem Neustart gilt die Größe noch.
+
 ## Kompilieren: Zeitpunkt und Tempo
 
 - [ ] Im großen Projekt schreiben: Texwell kompiliert erst, wenn du kurz innehältst. Passt die Länge der Pause?
@@ -34,7 +43,7 @@
 - [ ] Unter der Antwort stehen die geänderten Dateien. Ein Klick auf eine zeigt vorher und nachher.
 - [ ] Eine Datei zurücksetzen, danach alles. Stimmt der Text wieder?
 - [ ] Nach Claude selbst in derselben Datei weiterschreiben, dann zurücksetzen: Texwell fragt vorher.
-- [ ] Dasselbe mit „Ändert Dateien selbst“ unten im Chat.
+- [ ] Dasselbe mit „Ändert Dateien selbst“ im Plus unten im Chat.
 - [ ] Text markieren, Strg+Umschalt+K oder Rechtsklick und „Auswahl an Claude“: Die Stelle hängt am Eingabefeld.
 - [ ] Einen Fehler einbauen, in der Fehlerliste auf das Claude-Zeichen neben der Meldung klicken.
 - [ ] Ins Terminal wechseln, dort etwas ändern lassen, zurück zum Chat: Die Änderungen stehen da.
@@ -93,7 +102,7 @@
 - [ ] Daneben klicken, Anordnung zurücksetzen, wieder öffnen: Die Unterhaltung ist noch da.
 - [ ] Einen Screenshot mit Strg+V einfügen, ein PDF und ein Word-Dokument hineinziehen: Versteht Claude sie?
 - [ ] Claude etwas ändern lassen: Texwell zeigt vorher und nachher und fragt. „Nein“ lässt die Datei, wie sie ist.
-- [ ] Terminal-Knopf unten im Chat: Dieselbe Unterhaltung geht dort weiter, „Zurück zum Chat“ ebenso.
+- [ ] Im Plus unten im Chat „Im Terminal weitermachen“: Dieselbe Unterhaltung geht dort weiter, „Zurück zum Chat“ ebenso.
 
 # Testliste Nachträge zu Meilenstein 2
 

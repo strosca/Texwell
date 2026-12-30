@@ -81,7 +81,7 @@ export function Eingabe({ anhaenge, setAnhaenge }: { anhaenge: Anhang[]; setAnha
       )}
       {fehler && <div className="falsch" role="alert">{fehler}</div>}
       <div className="reihe">
-        <button className="knopf" title="Bild oder Dokument anhängen" aria-label="Bild oder Dokument anhängen" onClick={() => datei.current!.click()}><Symbol name="klammer" /></button>
+        <button className="knopf anhaengen" title="Bild oder Dokument anhängen" aria-label="Bild oder Dokument anhängen" onClick={() => datei.current!.click()}><Symbol name="klammer" /></button>
         <input ref={datei} type="file" multiple hidden onChange={(e) => { void dazu([...(e.target.files ?? [])]); e.target.value = '' }} />
         <textarea ref={feld} rows={1} value={text} placeholder="Frag Claude …" aria-label="Nachricht an Claude" onKeyDown={taste}
           onChange={(e) => { setText(e.target.value); setGewaehlt(0); setZu(false) }}
@@ -94,7 +94,7 @@ export function Eingabe({ anhaenge, setAnhaenge }: { anhaenge: Anhang[]; setAnha
           }} />
         {laeuft && !kannSenden
           ? <button className="knopf rund" title="Antwort abbrechen" aria-label="Antwort abbrechen" onClick={unterbrechen}><Symbol name="stopp" /></button>
-          : <button className="knopf haupt rund" title="Senden (Eingabe)" aria-label="Senden" disabled={!kannSenden} onClick={los}><Symbol name="senden" /></button>}
+          : <button className="knopf rund" title="Senden (Eingabe)" aria-label="Senden" disabled={!kannSenden} onClick={los}><Symbol name="senden" /></button>}
       </div>
     </div>
   )

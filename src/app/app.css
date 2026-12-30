@@ -18,9 +18,18 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .knopf.haupt:hover:not(:disabled) { background: var(--akzent); filter: brightness(1.12); }
 .knopf.zweit { background: var(--gewaehlt); padding: 0 14px; border-radius: calc(var(--hoehe-knopf) / 2); }
 
-.kopf { flex: none; height: var(--hoehe-kopf); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 12px 0 16px; }
+.kopf { flex: none; height: var(--hoehe-kopf); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 0 0 16px; }
+/* Ersatz für die Titelleiste von Windows, bündig in der Ecke oben rechts */
+.fensterleiste { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 4px; height: var(--hoehe-kopf); color: var(--leise); }
+.fensterknoepfe { flex: none; align-self: stretch; display: flex; margin-left: 8px; }
+.fensterknoepfe button { display: grid; place-items: center; width: 46px; color: var(--tinte); cursor: default; }
+.fensterknoepfe button:hover { background: var(--gewaehlt); }
+.fensterknoepfe .schliessen:hover { background: var(--fenster-zu); color: var(--fenster-zu-tinte); }
+.fensterknoepfe .symbol { stroke-width: 1; }
 .kopf .links, .kopf .mitte, .kopf .rechts { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.kopf .rechts { justify-content: flex-end; }
+.kopf .rechts { align-self: stretch; justify-content: flex-end; }
+@media (max-width: 1250px) { .kopf .rechts .wort { display: none; } }
+@media (max-width: 1000px) { .kopf { grid-template-columns: minmax(0, 1fr) auto max-content; } }
 .kopf .auto { color: var(--leise); }
 .kopf .auto i { position: relative; width: 26px; height: 15px; border-radius: 8px; background: var(--linie); transition: background 0.15s; }
 .kopf .auto i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--flaeche); transition: transform 0.15s; }
@@ -136,6 +145,7 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .menue { position: fixed; z-index: 50; min-width: 180px; padding: 6px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--rund); box-shadow: var(--schatten); }
 .menue button { display: flex; width: 100%; height: 30px; align-items: center; justify-content: space-between; gap: 16px; padding: 0 10px; border-radius: var(--rund-klein); }
 .menue button:hover, .menue button:focus { background: var(--gewaehlt); }
+.menue hr { margin: 5px 8px; border: 0; border-top: 1px solid var(--linie); }
 .menue small { color: var(--leise); font-size: var(--text-klein); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 dialog { width: min(440px, 90vw); padding: 22px; border: 0; border-radius: var(--rund); background: var(--flaeche); color: var(--tinte); box-shadow: var(--schatten); }
@@ -158,20 +168,32 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .claude-knopf .punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--akzent-zwei); }
 @keyframes funke { to { transform: rotate(360deg); } }
 
-.claude-ebene { --hoch: min(74vh, 780px); position: fixed; z-index: 40; top: calc(var(--hoehe-kopf) + 2px); right: 12px; max-height: calc(100vh - var(--hoehe-kopf) - 14px); width: min(480px, calc(100vw - 24px)); display: flex; flex-direction: column; border: 1px solid color-mix(in srgb, var(--linie) 70%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--flaeche) var(--ebene-klar), transparent); backdrop-filter: blur(22px) saturate(1.4); box-shadow: var(--schatten); transform-origin: calc(100% - 40px) 0; transition: opacity 0.16s, transform 0.16s ease-out, width var(--ebene-dauer) cubic-bezier(0.2, 0.8, 0.2, 1), background var(--ebene-dauer); }
+.claude-ebene { position: fixed; z-index: 40; top: calc(var(--hoehe-kopf) + 2px); right: 12px; max-height: calc(100vh - var(--hoehe-kopf) - 14px); width: min(var(--breite), calc(100vw - 24px)); display: flex; flex-direction: column; border: 1px solid color-mix(in srgb, var(--linie) 70%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--flaeche) var(--ebene-klar), transparent); backdrop-filter: blur(22px) saturate(1.4); box-shadow: var(--schatten); transform-origin: calc(100% - 40px) 0; transition: opacity 0.16s, transform 0.16s ease-out, width var(--ebene-dauer) cubic-bezier(0.2, 0.8, 0.2, 1), background var(--ebene-dauer); }
 .claude-ebene[data-offen='false'] { /* Nur beim Ausblenden verzögert. Beim Einblenden nähme das Eingabefeld sonst keinen Fokus an. */ transition: opacity 0.16s, transform 0.16s ease-out, visibility 0.16s; visibility: hidden; opacity: 0; transform: translateY(-8px) scale(0.97); }
 .claude-ebene.gross { background: color-mix(in srgb, var(--flaeche-chat) var(--ebene-chat), transparent); }
-.claude-ebene.breit { width: min(860px, calc(100vw - 24px)); }
+.claude-ebene.zieht, .claude-ebene.zieht .klappe { transition: none; }
+.claude-ebene > .griff { position: absolute; z-index: 1; outline-offset: -2px; touch-action: none; }
+.claude-ebene > .links { left: -4px; top: 18px; bottom: 18px; width: 9px; cursor: ew-resize; }
+/* Die Tiefe lässt sich ziehen, sobald die Grenze erreicht ist. Vorher bestimmt sie der Inhalt. */
+.claude-ebene > .unten { bottom: -4px; left: 18px; right: 18px; height: 9px; cursor: ns-resize; }
+.claude-ebene > .ecke { bottom: -4px; left: -4px; width: 22px; height: 22px; cursor: nesw-resize; }
+.claude-ebene:not([data-voll]) > .unten, .claude-ebene:not([data-voll]) > .ecke { display: none; }
+.claude-ebene > .links::after, .claude-ebene > .unten::after { content: ''; position: absolute; border-radius: 2px; background: var(--akzent); opacity: 0; transition: opacity 0.15s; }
+.claude-ebene > .links::after { left: 3px; top: calc(50% - min(20px, 40%)); width: 3px; height: min(40px, 80%); }
+.claude-ebene > .unten::after { top: 3px; left: calc(50% - 20px); width: 40px; height: 3px; }
+.claude-ebene > .griff:hover::after, .claude-ebene.zieht > .griff:active::after { opacity: 1; }
 .claude-ebene.ziel { border-color: var(--akzent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 35%, transparent), var(--schatten); }
 .claude-ebene > * { flex: none; }
 .claude-ebene .klappe { flex: 0 1 auto; min-height: 0; height: 0; overflow: hidden; border-radius: 18px 18px 0 0; transition: height var(--ebene-dauer) cubic-bezier(0.2, 0.8, 0.2, 1); }
-.claude-ebene.gross .klappe { height: var(--hoch); }
 .claude-ebene .inhalt { height: 100%; }
 .claude-ebene .terminal { height: 100%; padding: 10px 4px 8px 12px; overflow: hidden; background: var(--terminal-grund); }
 .claude-ebene .terminal .xterm-viewport, .claude-ebene .terminal .xterm-scrollable-element { background-color: var(--terminal-grund) !important; }
 
-.verlauf { height: 100%; overflow: auto; padding: 16px 18px 8px; display: flex; flex-direction: column; gap: 10px; user-select: text; outline: none; }
-.verlauf > * { flex: none; max-width: 100%; }
+/* Der Platz für die Bildlaufleiste ist immer frei, sonst bricht der Text beim Ausfahren neu um. */
+.verlauf { height: 100%; overflow: hidden auto; scrollbar-gutter: stable; user-select: text; outline: none; }
+.claude-ebene:not([data-voll]) .verlauf { scrollbar-color: transparent transparent; }
+.beitraege { display: flex; flex-direction: column; gap: 10px; padding: 16px 8px 8px 18px; }
+.beitraege > * { flex: none; max-width: 100%; }
 .verlauf .frage { align-self: flex-end; max-width: 88%; padding: 8px 14px; border-radius: 16px 16px 4px 16px; background: var(--gewaehlt); white-space: pre-wrap; overflow-wrap: anywhere; }
 .verlauf .frage .anlagen { padding: 2px 0 6px; }
 .verlauf .frage img { max-width: 100%; max-height: 160px; border-radius: 8px; background: var(--blatt); }
@@ -242,10 +264,17 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .eingabe { position: relative; padding: 8px; }
 .eingabe .reihe { display: flex; align-items: flex-end; gap: 4px; }
 .gross .eingabe .reihe { padding: 3px; border: 1px solid var(--linie); border-radius: 16px; background: var(--flaeche); }
-.eingabe textarea { flex: 1; min-width: 0; min-height: 36px; max-height: 32vh; padding: 7px 6px; border: 0; outline: none; resize: none; background: none; color: inherit; font: 15px / 22px var(--schrift); user-select: text; }
+.eingabe textarea { flex: 1; min-width: 0; min-height: 36px; max-height: 32vh; padding: 7px 6px; border: 0; outline: none; resize: none; background: none; color: inherit; font: var(--text) / 22px var(--schrift); user-select: text; }
 .eingabe textarea::placeholder { color: var(--leise); }
 .eingabe .reihe .knopf { width: 36px; height: 36px; padding: 0; flex: none; }
-.eingabe .reihe .rund { border-radius: 50%; }
+.eingabe .reihe .rund { border-radius: 50%; background: var(--claude); color: var(--auf-claude); }
+.eingabe .reihe .rund:hover:not(:disabled) { background: var(--claude); filter: brightness(1.1); }
+.eingabe .reihe .rund:disabled { opacity: 0.45; }
+.eingabe .rund .symbol { stroke-width: 2; }
+.eingabe [aria-label='Antwort abbrechen'] .symbol { fill: currentColor; stroke-linejoin: round; }
+/* Im Chat steht das Anhängen im Menü unter dem Feld. */
+.gross .eingabe .anhaengen { display: none; }
+.gross .eingabe textarea { padding-left: 12px; }
 .eingabe .falsch { padding: 0 8px 6px; color: var(--fehler); }
 .anlagen { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 4px 8px; }
 .anlage { display: inline-flex; align-items: center; gap: 6px; max-width: 200px; height: 34px; padding: 0 8px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); font-size: var(--text-klein); }
@@ -259,13 +288,11 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .befehle small { overflow: hidden; text-overflow: ellipsis; color: var(--leise); }
 .fuss { display: flex; align-items: center; gap: 2px; padding: 0 8px 6px; color: var(--leise); font-size: var(--text-klein); }
 .terminal + .fuss, .klappe + .fuss { padding-top: 6px; }
-.fuss select { height: 26px; min-width: 0; padding: 0 4px; border: 0; border-radius: var(--rund-klein); background: transparent; color: inherit; font: inherit; }
-.fuss select:hover { background: var(--gewaehlt); }
-.fuss option { background: var(--flaeche); color: var(--tinte); }
+.fuss .modell { color: var(--tinte); }
 .fuss .knopf { height: 26px; min-width: 28px; padding: 0 7px; }
 
 /* Startseite */
-.start { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: max(24px, 7vh) 24px 24px; }
+.start { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: max(8px, 3vh) 24px 24px; }
 .start header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
 .start h1 { margin: 0; font-size: 30px; }
 .start h2 { margin: 0 0 14px; font-size: var(--text-gross); }
@@ -620,8 +647,6 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .konflikt .seite small { color: var(--leise); font-size: var(--text-klein); }
 .konflikt .wahl { display: flex; gap: 4px; margin-top: 6px; }
 
-.start { position: relative; }
-.start .ecke { position: absolute; top: 14px; right: 16px; color: var(--leise); }
 .start .einstellungen { flex: none; height: auto; width: min(690px, 100%); border-radius: var(--rund); background: var(--flaeche); }
 .einstellungen .stufen { flex: none; display: flex; align-items: center; font-variant-numeric: tabular-nums; }
 .einstellungen .regel small { overflow-wrap: anywhere; }

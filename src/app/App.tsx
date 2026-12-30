@@ -23,6 +23,7 @@ import { baumLaden, starten, useProjekt } from '../module/projekt/projekt'
 import { Slots } from './Slots'
 import { Kopfleiste } from './Kopfleiste'
 import { Startseite } from './Startseite'
+import { Fensterleiste } from './Fensterleiste'
 
 const abgleichen = () => {
   void baumLaden().catch(() => {})
@@ -104,7 +105,7 @@ export function App() {
   return (
     <div className="app">
       {projekt && <Kopfleiste />}
-      {projekt ? <Slots key={projekt.pfad} /> : bereit && <Startseite />}
+      {projekt ? <Slots key={projekt.pfad} /> : bereit ? <Startseite /> : <Fensterleiste />}
       {projekt && <Probleme />}
       {projekt && <Funde />}
       {projekt && <Statusleiste />}

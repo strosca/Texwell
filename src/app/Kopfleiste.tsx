@@ -8,6 +8,7 @@ import { alsVorlageSpeichern, alsZipExportieren } from '../module/vorlagen/vorla
 import { abbrechen, kompilieren, projektEinstellen, useKompilieren } from '../module/kompilieren/kompilieren'
 import { projekteinstellungen, projektOeffnen, projektSchliessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
 import { melden } from '../gemeinsam/meldung'
+import { Fensterknoepfe, ziehbar } from './Fensterleiste'
 import { useSpeicherstand } from './speicherstand'
 import { anordnungZuruecksetzen, werkzeugOeffnen } from './anordnung'
 
@@ -37,7 +38,7 @@ function GitKnopf() {
   const titel = streit ? 'Der letzte Pull ist noch nicht abgeschlossen'
     : !u?.repository ? 'Git und GitHub'
       : [n ? `${n} ${n === 1 ? 'Datei' : 'Dateien'} seit dem letzten Commit geändert` : 'Alles eingecheckt', u.adresse && u.voraus && `${u.voraus} ${u.voraus === 1 ? 'Commit' : 'Commits'} noch nicht auf GitHub`].filter(Boolean).join(', ')
-  return <button className="knopf" title={titel} onClick={() => werkzeugOeffnen('git')}><Symbol name="zweig" />Git{n > 0 && <span className={`marke ${streit ? 'streit' : ''}`}>{n}</span>}</button>
+  return <button className="knopf" title={titel} onClick={() => werkzeugOeffnen('git')}><Symbol name="zweig" /><span className="wort">Git</span>{n > 0 && <span className={`marke ${streit ? 'streit' : ''}`}>{n}</span>}</button>
 }
 
 export function Kopfleiste() {
@@ -58,7 +59,7 @@ export function Kopfleiste() {
     }
   }, [menue])
   return (
-    <header className="kopf">
+    <header className="kopf" {...ziehbar}>
       <span className="links">
       <button className="knopf startknopf" title="Zur Startseite" aria-label="Zur Startseite" onClick={() => void projektSchliessen().catch(melden)}><Logo /></button>
       <button className="knopf projekt" title={projekt.pfad} aria-haspopup="menu" aria-expanded={menue} onClick={() => setMenue(!menue)}>
@@ -67,7 +68,7 @@ export function Kopfleiste() {
       </button>
       <Gespeichert />
       {menue && (
-        <div className="menue" role="menu" style={{ left: 56, top: 46, maxWidth: 420 }}>
+        <div className="menue" role="menu" data-tauri-drag-region="false" style={{ left: 56, top: 46, maxWidth: 420 }}>
           {zuletzt.filter((p) => p !== projekt.pfad).slice(0, 6).map((p) => (
             <button key={p} role="menuitem" title={p} onClick={() => void projektOeffnen(p).catch(melden)}>{ordnername(p)} <small>{p}</small></button>
           ))}
@@ -82,10 +83,11 @@ export function Kopfleiste() {
       </span>
       <span className="mitte"><Kompilieren /></span>
       <span className="rechts">
-        <button className="knopf" title="Frühere Stände des Projekts" onClick={() => werkzeugOeffnen('historie')}><Symbol name="uhr" />Historie</button>
+        <button className="knopf" title="Frühere Stände des Projekts" onClick={() => werkzeugOeffnen('historie')}><Symbol name="uhr" /><span className="wort">Historie</span></button>
         <GitKnopf />
         <ClaudeKnopf />
         <button className="knopf" title="Einstellungen" aria-label="Einstellungen" onClick={() => werkzeugOeffnen('einstellungen')}><Symbol name="regler" /></button>
+        <Fensterknoepfe />
       </span>
     </header>
   )

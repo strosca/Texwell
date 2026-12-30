@@ -2,6 +2,19 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Fenster, Argumente, Diagramme und Claude (30.12.2026)
+
+Alles Wünsche des Nutzers.
+
+- **Keine eigene Titelleiste von Windows mehr**, wie in VS Code. Minimieren, Maximieren und Schließen stehen rechts in der Kopfleiste, an freien Stellen lässt sich das Fenster ziehen. Der Preis: Beim Zeigen auf „Maximieren“ erscheint die Layoutauswahl von Windows 11 nicht. Windows+Z, Windows+Pfeile und Ziehen an den Rand gehen.
+- **Argumente auf neuen Zeilen stehen unter dem ersten Argument**, beim Formatieren und mit der Eingabetaste. Steht die Klammer sehr weit rechts, bleibt es beim normalen Einzug. Geprüft am Projekt des Nutzers: Alle 69 Seiten sind Bildpunkt für Bildpunkt gleich.
+- **Jedes Diagramm hängt nur an den Dateien, die es benutzt.** Vorher galt: Bindet eines ein Bild ein, hingen alle an jedem Bild und PDF im Projekt. Ein Commit schreibt das PDF des Dokuments neu, danach wurden alle gezeichnet. Das passierte dem Nutzer beim Einrücken, das Einrücken selbst war nicht schuld. Steht ein Dateiname nicht ausgeschrieben da, zählen weiter alle dieser Art.
+- **Einrücken und Umbrechen zeichnen nichts neu**, ebenso eine Datei, die mit gleichem Inhalt neu geschrieben wurde. Das PDF aus dem Commit löst auch keinen Lauf mehr aus.
+- **Ein geändertes Diagramm merkt sich Texwell nebenher**, nach dem guten Lauf und in einem eigenen Ordner. Vorher hielt das den nächsten Lauf auf, gemessen rund 10 s.
+- **Das Claude-Fenster ist so tief wie sein Inhalt** und fährt weich aus, höchstens bis zur bisherigen Tiefe. Die Breite lässt sich am linken Rand ziehen, die Tiefe am unteren, sobald die Grenze erreicht ist. Beides bleibt gemerkt und gilt für alle Projekte, Doppelklick stellt zurück.
+- **Im Chat gelten Schrift und Größe der übrigen App**, auch im Eingabefeld.
+- **Senden und Abbrechen sind im Orange von Claude.** Unter dem Feld stehen nur ein Plus und das aktive Modell. Im Plus liegen Anhängen, neue Unterhaltung, Terminal und was Claude darf. Darf Claude mehr oder weniger als üblich, steht das neben dem Modell.
+
 ## Übersicht im Editor (30.12.2026)
 
 Wunsch des Nutzers: Der Code soll leichter zusammenzuhalten sein, wie in VS Code.

@@ -5,7 +5,8 @@
 
 :root {
   --schrift: 'Figtree Variable', 'Segoe UI', sans-serif;
-  --claude: #d97757; /* Farbe des Claude-Zeichens, in jedem Theme gleich */
+  --claude: #d97757; /* Farbe des Claude-Zeichens und von Senden und Abbrechen, in jedem Theme gleich */
+  --auf-claude: #ffffff;
   --schrift-code: 'JetBrains Mono', Consolas, monospace;
   --text: 13.5px;
   --text-klein: 12.5px;
@@ -23,6 +24,9 @@
   --hoehe-zeile: 28px;
   --hoehe-kopf: 50px;
   --hoehe-status: 26px;
+
+  --fenster-zu: #c42b1c; /* Schließen-Knopf unter der Maus, wie überall in Windows */
+  --fenster-zu-tinte: #ffffff;
 
   --ebene-klar: 60%; /* Claude als schmale Leiste: wie viel Fläche durchkommt */
   --ebene-chat: 93%; /* als Chat, zum Lesen fast deckend */

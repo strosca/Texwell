@@ -18,12 +18,21 @@ pub struct Einstellungen {
     thema: Option<String>,
     /// Größe der Oberfläche in Prozent.
     zoom: Option<u32>,
+    #[serde(rename = "claudeFenster")]
+    claude_fenster: Option<Fenstergroesse>,
     /// Hier entstehen neue Projekte. Leer heißt: „Texwell“ in den Dokumenten.
     arbeitsordner: Option<String>,
     /// Gilt für alle Projekte.
     sprache: Spracheinstellungen,
     layouts: BTreeMap<String, serde_json::Value>,
     projekte: BTreeMap<String, Projekteinstellungen>,
+}
+
+/// Fenster von Claude, in Bildpunkten. Ohne Tiefe richtet sie sich nach der App.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct Fenstergroesse {
+    breite: u32,
+    tiefe: Option<u32>,
 }
 
 /// Rechtschreibung und Grammatik.
@@ -176,6 +185,11 @@ pub fn thema_merken(app: AppHandle, sperre: State<Sperre>, thema: Option<String>
 #[tauri::command(async)]
 pub fn zoom_merken(app: AppHandle, sperre: State<Sperre>, zoom: u32) -> Ergebnis<()> {
     aendern(&app, &sperre, |e| e.zoom = Some(zoom)).map(drop)
+}
+
+#[tauri::command(async)]
+pub fn claude_fenster_merken(app: AppHandle, sperre: State<Sperre>, groesse: Fenstergroesse) -> Ergebnis<()> {
+    aendern(&app, &sperre, |e| e.claude_fenster = Some(groesse)).map(drop)
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 // Claude oben rechts über der App: zuerst nur eine Eingabezeile, nach dem Absenden der ganze Chat.
 // Ausblenden versteckt nur. Die Sitzung läuft in chat.ts weiter.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Klappmenue } from '../../gemeinsam/Klappmenue'
 import { ClaudeZeichen, Symbol } from '../../gemeinsam/Symbol'
 import { useProjekt } from '../projekt/projekt'
 import { Geaendert, Gesichert } from './Aenderungen'
@@ -8,6 +9,7 @@ import { Aenderung, Rueckfrage } from './Anfragen'
 import type { Anhang } from './anhang'
 import { modellWaehlen, modusWaehlen, neueUnterhaltung, useClaude, zeigen, zumChat, zumTerminal } from './chat'
 import { Eingabe } from './Eingabe'
+import { groesse, groesseSetzen, platz, SCHMAL, useGroesse, useTiefe, zielhoehe } from './groesse'
 import { Markdown } from './Markdown'
 import { Terminal } from './Terminal'
 import { beschreiben, type Eintrag } from './verlauf'
@@ -20,7 +22,7 @@ export function ClaudeKnopf() {
   const wartet = anfragen.length > 0
   return (
     <button className={`knopf claude-knopf ${laeuft ? 'laeuft' : ''}`} aria-expanded={offen} title="Claude ein- oder ausblenden (Strg+K)" onClick={() => zeigen()}>
-      <ClaudeZeichen /><span>Claude</span>
+      <ClaudeZeichen /><span className="wort">Claude</span>
       {!offen && (neues || wartet) && <i className="punkt" title={wartet ? 'Claude wartet auf deine Antwort' : 'Claude ist fertig'} />}
     </button>
   )
@@ -65,57 +67,97 @@ function Verlauf() {
   useLayoutEffect(() => {
     const l = liste.current!
     if (letzter?.art === 'nutzer') unten.current = true
-    if (unten.current) l.scrollTop = l.scrollHeight
+    if (unten.current) l.scrollTop = l.scrollHeight - zielhoehe(l)
   }, [eintraege, anfragen, laeuft])
   useEffect(() => {
     const l = liste.current!
-    const o = new ResizeObserver(() => { if (unten.current) l.scrollTop = l.scrollHeight })
+    // Beim Ausfahren steht der Text still und wird nur aufgedeckt, deshalb zählt die Zielhöhe.
+    const o = new ResizeObserver(() => { if (unten.current) l.scrollTop = l.scrollHeight - zielhoehe(l) })
     o.observe(l)
+    o.observe(l.firstElementChild!)
     return () => o.disconnect()
   }, [])
   const schreibt = letzter?.art === 'text' && letzter.offen && letzter.text
   return (
     <div className="verlauf" ref={liste} role="log" aria-label="Unterhaltung mit Claude" tabIndex={-1}
-      onScroll={(e) => { const l = e.currentTarget; unten.current = l.scrollHeight - l.scrollTop - l.clientHeight < 40 }}>
+      onScroll={(e) => { const l = e.currentTarget; unten.current = l.scrollHeight - l.scrollTop - zielhoehe(l) < 40 }}>
+      <div className="beitraege">
       {eintraege.map((e, i) => <Beitrag key={i} e={e} />)}
       {anfragen.map((a) => <Rueckfrage key={a.id} a={a} />)}
       {laeuft && !anfragen.length && !schreibt && <p className="arbeitet" role="status">Claude arbeitet <i /><i /><i /></p>}
+      </div>
     </div>
   )
+}
+
+/** „claude-opus-5-6-20260101“ wird zu „Opus 5.6“. */
+const modellname = (id: string) => {
+  const [, name, gross, klein] = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2})(?!\d))?/.exec(id) ?? []
+  return name ? `${name[0]!.toUpperCase()}${name.slice(1)} ${gross}${klein ? `.${klein}` : ''}` : id
 }
 
 function Fuss() {
-  const { modus, modelle, modell, wunschmodell, breit } = useClaude()
-  const modi = modus in MODI ? MODI : { ...MODI, [modus]: ANDERE[modus] ?? modus }
+  const { modus, modelle, modell, wunschmodell } = useClaude()
+  const modi = Object.entries(modus in MODI ? MODI : { ...MODI, [modus]: ANDERE[modus] ?? modus })
+    .map(([id, name], i) => ({ name, tun: () => modusWaehlen(id), gewaehlt: id === modus, trennen: !i }))
+  const wahl = wunschmodell || 'default'
+  const aktiv = wahl === 'default' ? modellname(modell) || 'Standardmodell' : modelle.find((m) => m.value === wahl)?.displayName ?? wahl
   return (
     <div className="fuss">
-      <select aria-label="Was Claude darf" value={modus} onChange={(e) => modusWaehlen(e.target.value)}>
-        {Object.entries(modi).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </select>
+      <Klappmenue nachOben className="knopf" title="Anhängen, neue Unterhaltung und was Claude darf" aria-label="Mehr" eintraege={[
+        { name: 'Bild oder Dokument anhängen …', tun: () => document.querySelector<HTMLInputElement>('.claude-ebene .eingabe input[type=file]')?.click() },
+        { name: 'Neue Unterhaltung', tun: neueUnterhaltung },
+        { name: 'Im Terminal weitermachen', tun: zumTerminal },
+        ...modi,
+      ]}><Symbol name="neu" /></Klappmenue>
       {modelle.length > 0 && (
-        <select aria-label="Modell" title={modell && `Zuletzt geantwortet hat ${modell}`} value={wunschmodell || 'default'} onChange={(e) => modellWaehlen(e.target.value === 'default' ? '' : e.target.value)}>
-          {modelle.map((m) => <option key={m.value} value={m.value} title={m.description}>{m.value === 'default' ? 'Standardmodell' : m.displayName}</option>)}
-        </select>
+        <Klappmenue nachOben className="knopf modell" title="Modell wechseln" aria-label={`Modell: ${aktiv}`} eintraege={modelle.map((m) => ({
+          name: m.value === 'default' ? 'Standardmodell' : m.displayName, hinweis: m.description, tun: () => modellWaehlen(m.value === 'default' ? '' : m.value), gewaehlt: m.value === wahl,
+        }))}>{aktiv}</Klappmenue>
       )}
-      <span className="fuellung" />
-      <button className="knopf" title="Neue Unterhaltung" aria-label="Neue Unterhaltung" onClick={neueUnterhaltung}><Symbol name="neu" /></button>
-      <button className="knopf" title="Im Terminal weitermachen" aria-label="Im Terminal weitermachen" onClick={zumTerminal}><Symbol name="terminal" /></button>
-      <Breite breit={breit} />
+      {/* Nur zu sehen, wenn Claude etwas anderes darf als üblich. */}
+      {modus !== 'default' && <Klappmenue nachOben className="knopf" title="Was Claude darf" eintraege={modi.map((m) => ({ ...m, trennen: false }))}>{MODI[modus] ?? ANDERE[modus] ?? modus}</Klappmenue>}
     </div>
   )
 }
 
-const Breite = ({ breit }: { breit: boolean }) => (
-  <button className="knopf" title={breit ? 'Schmaler' : 'Breiter'} aria-label={breit ? 'Schmaler' : 'Breiter'} onClick={() => useClaude.setState({ breit: !breit })}><Symbol name="breite" /></button>
-)
+/** Rand zum Ziehen: links die Breite, unten die Tiefe, in der Ecke beides. Doppelklick stellt zurück. */
+function Griff({ wo }: { wo: 'links' | 'unten' | 'ecke' }) {
+  const setzen = (e: HTMLElement, breite: number, tiefe: number) =>
+    groesseSetzen({ ...(wo !== 'unten' && { breite }), ...(wo !== 'links' && { tiefe: Math.min(tiefe, platz(e)) }) })
+  const jetzt = (e: HTMLElement) => [e.offsetWidth, e.querySelector<HTMLElement>('.klappe')!.offsetHeight] as const
+  return (
+    <div className={`griff ${wo}`} role="separator" tabIndex={wo === 'ecke' ? -1 : 0} aria-orientation={wo === 'unten' ? 'horizontal' : 'vertical'} aria-label={{ links: 'Breite ändern', unten: 'Tiefe ändern', ecke: 'Größe ändern' }[wo]}
+      onDoubleClick={() => groesseSetzen({ ...(wo !== 'unten' && { breite: SCHMAL }), ...(wo !== 'links' && { tiefe: null }) })}
+      onKeyDown={(k) => {
+        const [x, y] = { ArrowLeft: [20, 0], ArrowRight: [-20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[k.key] ?? [0, 0]
+        if (wo === 'unten' ? !y : !x) return
+        k.preventDefault()
+        const e = k.currentTarget.parentElement!
+        setzen(e, groesse().breite + x!, zielhoehe(e.querySelector('.inhalt')!) + y!)
+      }}
+      onPointerDown={(p) => {
+        if (p.button !== 0) return
+        p.preventDefault()
+        const griff = p.currentTarget, e = griff.parentElement!, [b, t] = jetzt(e), { clientX: x, clientY: y } = p
+        griff.setPointerCapture(p.pointerId)
+        e.classList.add('zieht')
+        const ziehen = (q: PointerEvent) => setzen(e, b + x - q.clientX, t + q.clientY - y)
+        griff.addEventListener('pointermove', ziehen)
+        griff.addEventListener('lostpointercapture', () => { griff.removeEventListener('pointermove', ziehen); e.classList.remove('zieht') }, { once: true })
+      }} />
+  )
+}
 
 export function ClaudeEbene() {
-  const { offen, breit, ansicht, eintraege, anfragen } = useClaude()
+  const { breite } = useGroesse()
+  const { offen, ansicht, eintraege, anfragen } = useClaude()
   const [anhaenge, setAnhaenge] = useState<Anhang[]>([])
   const [ziel, setZiel] = useState(false)
   const ebene = useRef<HTMLElement>(null)
   const terminal = ansicht === 'terminal'
   const gross = terminal || eintraege.length > 0 || anfragen.length > 0
+  useTiefe(ebene, terminal, gross)
 
   useEffect(() => {
     const dazu = (e: Event) => setAnhaenge((alle) => [...alle, (e as CustomEvent<Anhang>).detail])
@@ -126,10 +168,10 @@ export function ClaudeEbene() {
     if (!offen) return
     const daneben = (e: PointerEvent) => {
       const wo = e.target as Element
-      if (!ebene.current?.contains(wo) && !wo.closest?.('.claude-knopf, dialog')) zeigen(false)
+      if (!ebene.current?.contains(wo) && !wo.closest?.('.claude-knopf, dialog, .menue')) zeigen(false)
     }
     // Im Terminal gehört Escape Claude Code. Ein offener Dialog schließt sich zuerst selbst.
-    const taste = (e: KeyboardEvent) => e.key === 'Escape' && !terminal && !document.querySelector('dialog[open]') && zeigen(false)
+    const taste = (e: KeyboardEvent) => e.key === 'Escape' && !terminal && !document.querySelector('dialog[open], .menue') && zeigen(false)
     addEventListener('pointerdown', daneben, true)
     addEventListener('keydown', taste)
     return () => {
@@ -140,7 +182,7 @@ export function ClaudeEbene() {
 
   const mitDateien = (e: React.DragEvent) => e.dataTransfer.types.includes('Files')
   return (
-    <aside ref={ebene} className={`claude-ebene ${gross ? 'gross' : ''} ${breit ? 'breit' : ''} ${ziel ? 'ziel' : ''}`} data-offen={offen} inert={!offen} aria-label="Claude"
+    <aside ref={ebene} className={`claude-ebene ${gross ? 'gross' : ''} ${ziel ? 'ziel' : ''}`} data-offen={offen} inert={!offen} aria-label="Claude" style={{ '--breite': `${breite}px` } as React.CSSProperties}
       onDragOver={(e) => { if (mitDateien(e) && !terminal) { e.preventDefault(); setZiel(true) } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setZiel(false) }}
       onDrop={(e) => {
@@ -151,8 +193,9 @@ export function ClaudeEbene() {
       }}>
       <div className="klappe"><div className="inhalt">{terminal ? <Terminal /> : <Verlauf />}</div></div>
       {terminal
-        ? <div className="fuss"><button className="knopf" onClick={zumChat}><Symbol name="chat" />Zurück zum Chat</button><span className="fuellung" /><Breite breit={breit} /></div>
+        ? <div className="fuss"><button className="knopf" onClick={zumChat}><Symbol name="chat" />Zurück zum Chat</button></div>
         : <><Eingabe anhaenge={anhaenge} setAnhaenge={setAnhaenge} />{gross && <Fuss />}</>}
+      <Griff wo="links" /><Griff wo="unten" /><Griff wo="ecke" />
     </aside>
   )
 }

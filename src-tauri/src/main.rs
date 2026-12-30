@@ -70,6 +70,7 @@ fn main() {
             einstellungen::layout_merken,
             einstellungen::thema_merken,
             einstellungen::zoom_merken,
+            einstellungen::claude_fenster_merken,
             einstellungen::projekt_einstellen,
             kompilieren::befehle::tex_ort,
             kompilieren::befehle::tex_einrichten,

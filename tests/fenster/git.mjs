@@ -19,7 +19,7 @@ await pruefen(async () => {
     await seite.waitForFunction(() => window.zoom === 1.05)
     await seite.getByTitle('Zurück auf 100 %').click()
     await bild('start-einstellungen')
-    await seite.getByRole('button', { name: 'Schließen' }).click()
+    await seite.getByRole('button', { name: 'Schließen', exact: true }).click()
     await bild('start')
   })
   await schritt('Eine ZIP-Datei als Projekt öffnen und wieder exportieren', async () => {

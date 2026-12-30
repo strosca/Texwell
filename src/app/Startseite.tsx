@@ -8,6 +8,7 @@ import { rust, type Vorlage } from '../gemeinsam/rust'
 import { Logo, Symbol } from '../gemeinsam/Symbol'
 import { projektOeffnen, projektVergessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
 import { Allgemein } from '../module/einstellungen/Allgemein'
+import { Fensterleiste } from './Fensterleiste'
 import { importieren, vorlageLoeschen, zipOeffnen } from '../module/vorlagen/vorlagen'
 
 const ordnerDavor = (pfad: string) => pfad.replace(/[\\/][^\\/]+[\\/]?$/, '')
@@ -97,10 +98,14 @@ function Zuletzt() {
 export function Startseite() {
   const [einstellen, setEinstellen] = useState(false)
   return (
+    <>
+    <Fensterleiste>
+      <button className="knopf" onClick={() => setEinstellen(!einstellen)}><Symbol name={einstellen ? 'zu' : 'regler'} />{einstellen ? 'Schließen' : 'Einstellungen'}</button>
+    </Fensterleiste>
     <main className="start">
       <header><Logo groesse={40} /><h1>Texwell</h1></header>
-      <button className="knopf ecke" onClick={() => setEinstellen(!einstellen)}><Symbol name={einstellen ? 'zu' : 'regler'} />{einstellen ? 'Schließen' : 'Einstellungen'}</button>
       {einstellen ? <div className="einstellungen"><Allgemein /></div> : <div className="spalten"><Zuletzt /><NeuesProjekt /></div>}
     </main>
+    </>
   )
 }
