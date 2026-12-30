@@ -21,7 +21,8 @@ Wunsch des Nutzers: Der Code soll leichter zusammenzuhalten sein, wie in VS Code
 
 - **Feine Linien verbinden Anfang und Ende** von Umgebungen, mehrzeiligen Klammern und Formeln. Die um den Cursor ist kräftiger, ihr `\begin` und `\end` sind hinterlegt.
 - **Klammern haben je nach Tiefe eine andere Farbe**, die äußersten sind blasser als der Text.
-- **Umbrochene Zeilen bleiben eingerückt**, Überschriften sind fett, vor `\section` und höher steht eine feine Linie.
+- **Umbrochene Zeilen bleiben eingerückt**, Überschriften sind fett.
+- **Vor Überschriften ist Platz mit einer Wellenlinie**, Wunsch des Nutzers, die gerade Linie war zu unauffällig. Vor Kapiteln ist sie am größten, vor Unterabschnitten kurz, darunter bleibt nur Platz. Es ist keine Leerzeile, die Zeilennummern zählen durch.
 - **Umgebungen und Abschnitte lassen sich einklappen**, mit dem Pfeil neben der Zeilennummer.
 - **Alles ist nur gemalt.** Datei, Syntaxfarben und Kopiertes bleiben, wie sie sind. In die Zwischenablage kommt reiner Text, auch der aus eingeklappten Stellen.
 - **Eigene Lösung** statt eines Zusatzpakets: Fertige Linien richten sich nach dem Einzug, bei LaTeX zählen aber `\begin` und `\end`.

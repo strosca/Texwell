@@ -57,6 +57,20 @@ await pruefen(async () => {
     await bild('editor-dunkel')
     await seite.evaluate(() => { document.documentElement.dataset.thema = 'hell' })
   })
+  await schritt('Vor Überschriften ist Platz mit einer Welle, je nach Ebene', async () => {
+    const hoehen = await editor.locator('.cm-trennung').evaluateAll((l) => l.map((e) => [e.className.at(-1), e.offsetHeight, getComputedStyle(e).maskImage.includes('svg') && getComputedStyle(e).maskComposite.startsWith('intersect')]))
+    assert.deepEqual(hoehen, [['3', 24, true], ['2', 34, true]], 'nicht vor der ersten Zeile')
+    const nummer = await kasten(editor.locator('.cm-lineNumbers .cm-gutterElement').getByText('16', { exact: true }))
+    assert(Math.abs(nummer.y - (await kasten(stelle('\\subsection'))).y) < 3, 'Zeilennummer steht neben der Überschrift')
+    const vorher = await datei(P)
+    await seite.evaluate((p) => window.vonAussen(p, '\\chapter{A}\nText\n\n\\chapter{Kapitel}\nText des Kapitels.\n\n\\section{Abschnitt}\nText des Abschnitts.\n\n\\subsection{Unterabschnitt}\nText.\n\n\\subsubsection{Noch tiefer}\nText.\n'), P)
+    await stelle('Noch tiefer').waitFor()
+    await seite.evaluate(() => { document.documentElement.dataset.thema = 'dunkel' })
+    await bild('editor-kapitel')
+    await seite.evaluate(() => { document.documentElement.dataset.thema = 'hell' })
+    await seite.evaluate(([p, t]) => window.vonAussen(p, t), [P, vorher])
+    await stelle('Der Versuch').waitFor()
+  })
   await schritt('Umbrochene Zeilen bleiben eingerückt, der Cursor trifft trotzdem', async () => {
     const rand = await stelle('\\addplot').evaluate((e) => {
       const r = document.createRange(); r.selectNodeContents(e)

@@ -19,6 +19,7 @@
 
 ## Übersicht im Editor
 
+- [ ] Ein Kapitel mit mehreren Abschnitten öffnen: Vor jeder Überschrift ist Platz mit einer Welle. Gefällt dir Stärke und Abstand?
 - [ ] Eine Datei mit Abbildungen und Formeln öffnen: Linien verbinden `\begin` und `\end`, die um den Cursor ist kräftiger. Sind sie zu stark oder zu blass?
 - [ ] Mit der Maus neben die Zeilennummern: Pfeile klappen Umgebungen und Abschnitte ein.
 - [ ] Etwas Eingeklapptes markieren, kopieren und in Word oder den Texteditor einfügen: Es kommt der ganze Text, ohne Farben.
