@@ -4,6 +4,7 @@
 
 - [ ] Das Fenster an der oberen Leiste ziehen, auch an den Bildschirmrand, und am Rand größer und kleiner ziehen. Doppelklick auf die Leiste maximiert. Das konnte nicht automatisch geprüft werden.
 - [ ] Ein `\draw[…]` oder `\begin{axis}[…]` mit mehreren Zeilen: Nach der Eingabetaste und nach Strg+Alt+F stehen die Argumente untereinander.
+- [ ] Etwas unordentlich einrücken: Unten rechts erscheint „Formatieren“, ein Klick räumt auf. Stört der Knopf beim Schreiben? In den Einstellungen lässt er sich abschalten.
 - [ ] Im großen Projekt kompilieren, einmal zeichnet es dabei alles neu. Danach ein Diagramm nur einrücken und einen Commit machen: Es wird nichts neu gezeichnet.
 - [ ] Ein Diagramm ändern: Nur dieses ist neu, die anderen sehen aus wie vorher.
 - [ ] Claude etwas Kurzes und etwas Langes fragen: Das Fenster fährt nur so weit aus wie nötig. Läuft die Bewegung bei einer echten Antwort ruhig?

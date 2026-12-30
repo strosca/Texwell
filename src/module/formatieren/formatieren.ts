@@ -5,10 +5,24 @@ import { dokument, useDokumente } from '../editor/dokumente'
 import { springen } from '../editor/springen'
 import { leerraumAenderungen, ordnen } from './ordnen'
 
+const formatierbar = (pfad: string) => {
+  const d = dokument(pfad)
+  return d && !useDokumente.getState().offen[pfad]?.manuell && /\.(tex|ltx|sty|cls|tikz|bib)$/i.test(pfad) ? d : null
+}
+const geordnet = (pfad: string, text: string) => ordnen(text, { bib: /\.bib$/i.test(pfad) })
+
+/** An wie vielen Stellen das Formatieren etwas ändern würde. 0 auch dann, wenn es gerade nicht geht. */
+export function unordentlich(pfad: string) {
+  const text = formatierbar(pfad)?.text
+  if (!text) return 0
+  const e = geordnet(pfad, text)
+  return 'problem' in e ? 0 : leerraumAenderungen(text, e.text)?.length ?? 0
+}
+
 export function formatieren() {
-  const { aktiv, offen } = useDokumente.getState(), d = dokument(aktiv)
-  if (!d || offen[aktiv]?.manuell || !/\.(tex|ltx|sty|cls|tikz|bib)$/i.test(aktiv)) return melden('Formatieren geht nur in LaTeX-Dateien. Öffne erst eine im Editor.')
-  const alt = d.text, e = ordnen(alt, { bib: /\.bib$/i.test(aktiv) })
+  const { aktiv } = useDokumente.getState(), d = formatierbar(aktiv)
+  if (!d) return melden('Formatieren geht nur in LaTeX-Dateien. Öffne erst eine im Editor.')
+  const alt = d.text, e = geordnet(aktiv, alt)
   if ('problem' in e) {
     const { zeile, text } = e.problem
     if (!zeile) return melden(text)

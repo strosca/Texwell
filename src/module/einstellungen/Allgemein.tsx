@@ -28,6 +28,11 @@ function Themen() {
 
 export function Allgemein() {
   const zoom = useProjekt((s) => s.einstellungen.zoom) ?? 100
+  const hinweis = useProjekt((s) => s.einstellungen.formatierHinweis) ?? true
+  const hinweisSetzen = () => {
+    useProjekt.setState((s) => ({ einstellungen: { ...s.einstellungen, formatierHinweis: !hinweis } }))
+    void rust.formatierHinweisMerken(!hinweis).catch(melden)
+  }
   const [ordner, setOrdner] = useState('')
   const [version, setVersion] = useState('')
   useEffect(() => {
@@ -60,6 +65,10 @@ export function Allgemein() {
           <span>Ordner für neue Projekte<small>{ordner}</small></span>
           <button className="knopf zweit" onClick={() => void waehlen().catch(melden)}>Ändern …</button>
         </div>
+        <label>
+          <span>Formatieren in der Statusleiste anbieten<small>Der Knopf erscheint, wenn Einzüge oder Umbrüche nicht ordentlich sind. Strg+Alt+F geht immer.</small></span>
+          <input type="checkbox" checked={hinweis} onChange={hinweisSetzen} />
+        </label>
         {version && <p><small>Texwell {version}</small></p>}
       </section>
     </>

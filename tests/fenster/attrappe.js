@@ -97,6 +97,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     bild_schreiben: (bytes, { headers }) => { const [pfad, erwartet] = [decodeURIComponent(headers.pfad), headers.erwartet && decodeURIComponent(headers.erwartet)]; if (erwartet && stand(pfad) !== erwartet) return { art: 'konflikt', geloescht: false }; f[pfad] = '\0b64' + btoa(String.fromCharCode(...bytes)); return { art: 'ok', stand: stand(pfad) } },
     datei_duplizieren: ({ pfad }) => { const [, ordner, stamm, endung] = /^(.*\/)?([^/]*)(\.[^.]*)$/.exec(pfad); const name = stamm + '-kopie' + endung; f[(ordner ?? '') + name] = f[pfad]; return name },
     claude_fenster_merken: ({ groesse }) => { einst.claudeFenster = groesse },
+    formatier_hinweis_merken: ({ an }) => { einst.formatierHinweis = an },
     zoom_merken: ({ zoom }) => { einst.zoom = zoom },
     'plugin:window|is_maximized': () => !!window.gross, 'plugin:window|minimize': () => { window.fensterwunsch = 'minimieren' }, 'plugin:window|close': () => { window.fensterwunsch = 'schliessen' },
     'plugin:window|toggle_maximize': () => { window.gross = !window.gross; for (const h of hoerer['tauri://resize'] ?? []) rueckrufe[h]?.({ event: 'tauri://resize', payload: { width: 1, height: 1 } }) },

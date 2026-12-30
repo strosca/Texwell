@@ -18,6 +18,9 @@ pub struct Einstellungen {
     thema: Option<String>,
     /// Größe der Oberfläche in Prozent.
     zoom: Option<u32>,
+    /// Knopf „Formatieren“ in der Statusleiste. Leer heißt: an.
+    #[serde(rename = "formatierHinweis")]
+    formatier_hinweis: Option<bool>,
     #[serde(rename = "claudeFenster")]
     claude_fenster: Option<Fenstergroesse>,
     /// Hier entstehen neue Projekte. Leer heißt: „Texwell“ in den Dokumenten.
@@ -185,6 +188,11 @@ pub fn thema_merken(app: AppHandle, sperre: State<Sperre>, thema: Option<String>
 #[tauri::command(async)]
 pub fn zoom_merken(app: AppHandle, sperre: State<Sperre>, zoom: u32) -> Ergebnis<()> {
     aendern(&app, &sperre, |e| e.zoom = Some(zoom)).map(drop)
+}
+
+#[tauri::command(async)]
+pub fn formatier_hinweis_merken(app: AppHandle, sperre: State<Sperre>, an: bool) -> Ergebnis<()> {
+    aendern(&app, &sperre, |e| e.formatier_hinweis = Some(an)).map(drop)
 }
 
 #[tauri::command(async)]

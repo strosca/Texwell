@@ -46,7 +46,7 @@ src/                      Oberfläche (React, TypeScript)
   module/editor/          CodeMirror, struktur.ts und uebersicht.ts (Linien, Klammerfarben, Einklappen), suchfeld.ts (Strg+F), Gliederung, dokumente.ts (Autosave, Konflikte),
                           pfade.ts (Dateipfade im Text: Farbe, Vorschau, Strg+Klick),
                           vorschlaege.ts (\ref, Dateien, \cite nach Autor, Titel und Jahr)
-  module/formatieren/     Strg+Alt+F: ordnen.ts (Einzüge, Umbrüche, bündige Tabellen), formatieren.ts
+  module/formatieren/     Strg+Alt+F: ordnen.ts (Einzüge, Umbrüche, bündige Tabellen), formatieren.ts, Formatierhinweis.tsx (Knopf in der Statusleiste)
   module/git/             git.ts (Commit, Push, Pull), GitReiter, Commits.tsx (Graph), Konflikt, stellen.ts (Konfliktzeichen zerlegen)
   module/projekt/         Projekt öffnen, index.ts (Hauptdatei, Labels, Quellen), texte.ts
   module/kompilieren/     wann kompiliert wird, pausen.ts (Schreibpause, Halbfertiges), log.ts (Fehler auf Deutsch), Fehlerliste
