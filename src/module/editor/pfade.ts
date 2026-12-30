@@ -2,6 +2,7 @@
 import { RangeSetBuilder, type EditorState } from '@codemirror/state'
 import { Decoration, EditorView, hoverTooltip, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { dateiOeffnen } from '../../app/anordnung'
+import { adresseFreigeben } from '../../gemeinsam/adresse'
 import { melden } from '../../gemeinsam/meldung'
 import type { Eintrag } from '../../gemeinsam/rust'
 import { useKompilieren } from '../kompilieren/kompilieren'
@@ -48,7 +49,7 @@ async function kleinbild(pfad: string): Promise<{ dom: HTMLElement; weg: () => v
     const adresse = await bildAdresse(projekt, pfad)
     const dom = Object.assign(new Image(), { src: adresse, alt: '' })
     await dom.decode().catch(() => {})
-    return { dom, weg: () => URL.revokeObjectURL(adresse) }
+    return { dom, weg: () => adresseFreigeben(adresse) }
   }
   if (vorschauArt(pfad) !== 'pdf') return null
   const { pdfjs, beilagen } = await pdfBibliothek()

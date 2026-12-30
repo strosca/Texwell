@@ -1,4 +1,5 @@
 // Zwei Fassungen einer Datei nebeneinander, im schmalen Slot untereinander.
+import { adresseFreigeben } from '../../gemeinsam/adresse'
 import { syntaxHighlighting } from '@codemirror/language'
 import { MergeView, unifiedMergeView } from '@codemirror/merge'
 import { EditorState } from '@codemirror/state'
@@ -24,7 +25,7 @@ function Bild({ inhalt, typ, name }: { inhalt: Uint8Array | null; typ: string; n
     if (!inhalt) return setAdresse('')
     const a = URL.createObjectURL(new Blob([inhalt as BlobPart], { type: typ }))
     setAdresse(a)
-    return () => URL.revokeObjectURL(a)
+    return () => adresseFreigeben(a)
   }, [inhalt, typ])
   return <div className="bild">{adresse ? <img src={adresse} alt={name} /> : <span>nicht vorhanden</span>}</div>
 }

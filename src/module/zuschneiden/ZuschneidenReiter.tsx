@@ -2,6 +2,7 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { memo, useEffect, useRef, useState } from 'react'
 import { reiterSchliessen } from '../../app/anordnung'
+import { adresseFreigeben } from '../../gemeinsam/adresse'
 import { melden } from '../../gemeinsam/meldung'
 import { rust, type Rahmen } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
@@ -88,7 +89,7 @@ export function ZuschneidenReiter({ pfad, umschalter }: { pfad: string; umschalt
       if (weg) return
       if (!istPdf) {
         const adresse = URL.createObjectURL(new Blob([bytes], { type: /\.png$/i.test(pfad) ? 'image/png' : 'image/jpeg' }))
-        aufraeumen = () => URL.revokeObjectURL(adresse)
+        aufraeumen = () => adresseFreigeben(adresse)
         return setQuelle({ adresse })
       }
       const { pdfjs, beilagen } = await pdfBibliothek()

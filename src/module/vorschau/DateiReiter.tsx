@@ -1,6 +1,7 @@
 // Inhalt eines Datei-Reiters: Editor für Text, sonst eine Vorschau. SVG und CSV können beides.
 import type { IDockviewPanelProps } from 'dockview-react'
 import { useEffect, useRef, useState } from 'react'
+import { adresseFreigeben } from '../../gemeinsam/adresse'
 import { melden } from '../../gemeinsam/meldung'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { EditorReiter } from '../editor/EditorReiter'
@@ -30,10 +31,10 @@ function Bild({ pfad, umschalter }: { pfad: string; umschalter: React.ReactNode 
   useEffect(() => {
     let adresse = '', weg = false
     bildAdresse(projektPfad(), pfad).then(
-      (a) => { adresse = a; if (weg) URL.revokeObjectURL(a); else setBild({ adresse: a, fehler: '' }) },
+      (a) => { adresse = a; if (weg) adresseFreigeben(a); else setBild({ adresse: a, fehler: '' }) },
       (e) => !weg && setBild({ adresse: '', fehler: String(e) }),
     )
-    return () => { weg = true; if (adresse) URL.revokeObjectURL(adresse) }
+    return () => { weg = true; if (adresse) adresseFreigeben(adresse) }
   }, [pfad, baum])
   const passend = masse.b && platz.b ? Math.min(1, (platz.b - 32) / masse.b, (platz.h - 32) / masse.h) : 1
   const gilt = zoom ?? passend
