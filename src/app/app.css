@@ -287,6 +287,9 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .befehle small { overflow: hidden; text-overflow: ellipsis; color: var(--leise); }
 .fuss { display: flex; align-items: center; gap: 2px; padding: 0 8px 6px; color: var(--leise); font-size: var(--text-klein); }
 .terminal + .fuss, .klappe + .fuss { padding-top: 6px; }
+.fuss .uebrig { flex: none; padding: 0 8px; cursor: default; font-variant-numeric: tabular-nums; }
+.fuss .knapp { color: var(--claude); font-weight: 600; }
+.fuss .leer-fast { color: var(--fehler); font-weight: 600; }
 .fuss .modell { color: var(--tinte); }
 .fuss .knopf { height: 26px; min-width: 28px; padding: 0 7px; }
 

@@ -119,6 +119,10 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
       const z = JSON.parse(zeile)
       window.claude.zeilen.push(z)
       if (z.request?.subtype === 'initialize') return claudeSagt({ type: 'control_response', response: { subtype: 'success', request_id: 'init', response: { commands: [{ name: 'compact', description: 'Fasst zusammen' }, { name: 'context', description: 'Zeigt den Platz' }], models: [{ value: 'default', displayName: 'Default' }, { value: 'sonnet', displayName: 'Sonnet' }], current_permission_mode: 'default' } } })
+      if (z.request?.subtype === 'get_usage') {
+        const [f, w] = window.verbrauch ?? [4, 33]
+        return claudeSagt({ type: 'control_response', response: f === null ? { subtype: 'error', request_id: z.request_id, error: 'unbekannt' } : { subtype: 'success', request_id: z.request_id, response: { rate_limits: { five_hour: { utilization: f, resets_at: '2026-12-30T05:50:00+00:00' }, seven_day: { utilization: w, resets_at: '2026-12-31T04:00:00+00:00' } } } } })
+      }
       if (z.request?.subtype === 'set_permission_mode') return claudeSagt({ type: 'control_response', response: { subtype: 'success', response: { mode: z.request.mode } } })
       if (z.request?.subtype === 'interrupt') { claudeSagt({ type: 'user', message: { content: [{ type: 'text', text: '[Request interrupted by user]' }] } }); return fertig() }
       if (z.type === 'control_response') {

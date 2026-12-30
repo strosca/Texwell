@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { LEER, beschreiben, erlauben, lesen, relativ, vergleich, type Verlauf } from './verlauf'
+import { VERBRAUCH, LEER, beschreiben, erlauben, lesen, relativ, vergleich, type Verlauf } from './verlauf'
 
 const spielen = (zeilen: object[], v: Verlauf = LEER) => zeilen.reduce(lesen, v)
 const delta = (text: string) => ({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } })
@@ -24,6 +24,14 @@ test('Werkzeug, Freigabe, Ergebnis, Abbruch', () => {
   const danach = spielen([{ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'nein', is_error: true }] } }, { type: 'user', message: { content: [{ type: 'text', text: '[Request interrupted by user]' }] } }, { type: 'result', is_error: true }], offen)
   expect(danach.anfragen).toEqual([])
   expect(danach.eintraege).toMatchObject([{ ergebnis: 'nein', fehler: true }, { art: 'hinweis', text: 'Abgebrochen.' }])
+})
+
+test('Verbrauch des Abos, und keine Anzeige, wenn Claude Code ihn nicht nennt', () => {
+  const antwort = (response: object) => ({ type: 'control_response', response: { request_id: VERBRAUCH, ...response } })
+  const da = spielen([antwort({ subtype: 'success', response: { rate_limits: { five_hour: { utilization: 3.5, resets_at: '2026-12-30T05:50:00+00:00' }, seven_day: { utilization: 33, resets_at: null } } } })])
+  expect(da.verbrauch).toEqual([{ art: 'fenster', prozent: 4, bis: Date.UTC(2026, 11, 30, 5, 50) }, { art: 'woche', prozent: 33, bis: null }])
+  for (const r of [{ subtype: 'error', error: 'unbekannt' }, { subtype: 'success', response: { rate_limits: null } }, { subtype: 'success' }])
+    expect(spielen([antwort(r)], da)).toEqual({ ...da, verbrauch: [] })
 })
 
 test('Unteragenten stören nicht, fehlende Anmeldung wird erklärt', () => {

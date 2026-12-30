@@ -96,6 +96,20 @@ const modellname = (id: string) => {
   return name ? `${name[0]!.toUpperCase()}${name.slice(1)} ${gross}${klein ? `.${klein}` : ''}` : id
 }
 
+const LIMITS = { fenster: '5-Stunden-Fenster', woche: 'Woche' }
+const KNAPP = 75, SEHR_KNAPP = 90
+
+/** Was vom Abo noch übrig ist. Die Woche steht nur da, wenn sie knapper ist und zu Ende geht. */
+function Uebrig() {
+  const alle = useClaude((s) => s.verbrauch)
+  const woche = alle.find((v) => v.art === 'woche'), fenster = alle.find((v) => v.art === 'fenster')
+  const v = woche && (!fenster || (woche.prozent >= KNAPP && woche.prozent > fenster.prozent)) ? woche : fenster
+  if (!v) return null
+  const zeit = (ms: number) => new Date(ms).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+  const titel = ['Noch übrig von deinem Abo', ...alle.map((a) => `${LIMITS[a.art]}: ${100 - a.prozent} %${a.bis ? `, beginnt neu ${zeit(a.bis)} Uhr` : ''}`)].join('\n')
+  return <span className={`uebrig ${v.prozent >= SEHR_KNAPP ? 'leer-fast' : v.prozent >= KNAPP ? 'knapp' : ''}`} title={titel}>{v.art === 'woche' && 'Woche: '}{100 - v.prozent} % übrig</span>
+}
+
 function Fuss() {
   const { modus, modelle, modell, wunschmodell } = useClaude()
   const modi = Object.entries(modus in MODI ? MODI : { ...MODI, [modus]: ANDERE[modus] ?? modus })
@@ -115,6 +129,8 @@ function Fuss() {
         }))}>{aktiv}</Klappmenue>
       )}
       <Klappmenue nachOben className="knopf" title="Was Claude darf" eintraege={modi}>{MODI[modus] ?? ANDERE[modus] ?? modus}<Symbol name="klappe" groesse={11} /></Klappmenue>
+      <span className="fuellung" />
+      <Uebrig />
     </div>
   )
 }

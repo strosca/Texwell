@@ -208,6 +208,24 @@ await pruefen(async () => {
     assert.equal(await ebene.getAttribute('data-offen'), 'true', 'Escape schließt erst das Menü')
     await seite.locator('.menue').waitFor({ state: 'detached' })
   })
+  await schritt('Claude: Was vom Abo übrig ist, ohne Auskunft keine Anzeige', async () => {
+    const rest = ebene.locator('.uebrig')
+    assert.equal(await rest.innerText(), '96 % übrig')
+    assert.match(await rest.getAttribute('title'), /5-Stunden-Fenster: 96 %, beginnt neu .* Uhr\nWoche: 67 %/)
+    const nach = async (werte) => {
+      await seite.evaluate((w) => { window.verbrauch = w }, werte)
+      await feld.fill('Hallo')
+      await seite.keyboard.press('Enter')
+    }
+    await nach([10, 92])
+    await ebene.locator('.uebrig.leer-fast', { hasText: 'Woche: 8 % übrig' }).waitFor()
+    await bild('claude-verbrauch')
+    await nach([null])
+    await rest.waitFor({ state: 'detached' })
+    assert.equal(await ebene.getByText('Das ging nicht').count(), 0)
+    await nach([4, 33])
+    await rest.waitFor()
+  })
   const T = 'kapitel/03-theorie.tex'
   const lies = (p) => seite.evaluate((p) => window.dateien[p], p)
   const auf = async () => { if ((await ebene.getAttribute('data-offen')) === 'false') await knopf.click() }

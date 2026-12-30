@@ -17,6 +17,9 @@ export type Anfrage = { id: string; name: string; eingabe: Record<string, unknow
 export type Befehl = { name: string; description: string }
 export type Modell = { value: string; displayName: string; description?: string }
 
+/** Verbrauchter Anteil eines Limits im Abo, in Prozent. `bis`: Dann beginnt es von vorn. */
+export type Verbrauch = { art: 'fenster' | 'woche'; prozent: number; bis: number | null }
+
 export type Verlauf = {
   eintraege: Eintrag[]
   anfragen: Anfrage[]
@@ -28,12 +31,25 @@ export type Verlauf = {
   modelle: Modell[]
   /** Das Modell, das zuletzt geantwortet hat. */
   modell: string
+  /** Leer, wenn Claude Code dazu nichts sagt. */
+  verbrauch: Verbrauch[]
 }
-export const LEER: Verlauf = { eintraege: [], anfragen: [], laeuft: false, sitzung: null, modus: 'default', befehle: [], modelle: [], modell: '' }
+export const LEER: Verlauf = { eintraege: [], anfragen: [], laeuft: false, sitzung: null, modus: 'default', befehle: [], modelle: [], modell: '', verbrauch: [] }
 
 type Json = Record<string, any>
 
 const uhrzeit = (sekunden: number) => new Date(sekunden * 1000).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+
+/** Kennung der Frage nach dem Verbrauch. Sie ist nicht dokumentiert: Passt etwas nicht, gibt es eben keine Anzeige. */
+export const VERBRAUCH = 'texwell-verbrauch'
+function verbrauch(r: Json | undefined): Verbrauch[] {
+  const eins = (art: Verbrauch['art'], l: Json | null | undefined): Verbrauch[] => {
+    if (typeof l?.utilization !== 'number') return []
+    const bis = Date.parse(l.resets_at)
+    return [{ art, prozent: Math.min(100, Math.max(0, Math.round(l.utilization))), bis: Number.isNaN(bis) ? null : bis }]
+  }
+  return [...eins('fenster', r?.rate_limits?.five_hour), ...eins('woche', r?.rate_limits?.seven_day)]
+}
 
 function ergebnistext(inhalt: unknown): string {
   if (typeof inhalt === 'string') return inhalt
@@ -111,6 +127,7 @@ export function lesen(v: Verlauf, z: Json): Verlauf {
       return v
     case 'control_response': {
       const r = z.response?.response
+      if (z.response?.request_id === VERBRAUCH) return { ...v, verbrauch: verbrauch(r) }
       if (z.response?.subtype === 'error') return { ...v, eintraege: [...v.eintraege, { art: 'hinweis', text: `Das ging nicht: ${z.response.error}` }] }
       if (!r?.commands) return r?.mode ? { ...v, modus: r.mode } : v
       return { ...v, befehle: r.commands, modelle: r.models ?? [], modus: r.current_permission_mode ?? v.modus }

@@ -4,7 +4,7 @@ import { fragen } from '../../gemeinsam/Frage'
 import { rust } from '../../gemeinsam/rust'
 import { allesSichern } from '../editor/dokumente'
 import { projekteinstellungen, projekteinstellungenMerken, useProjekt } from '../projekt/projekt'
-import { LEER, ablehnen, erlauben, lesen, unbekannteFrage, type Anfrage, type Eintrag, type Verlauf } from './verlauf'
+import { VERBRAUCH, LEER, ablehnen, erlauben, lesen, unbekannteFrage, type Anfrage, type Eintrag, type Verlauf } from './verlauf'
 import type { Anhang } from './anhang'
 import { abschliessen, mitschreiben, mitSicherung, vergessen, vorherSichern } from './sicherung'
 
@@ -33,6 +33,14 @@ const hinweis = (text: string) => setzen((s) => ({ eintraege: [...s.eintraege, {
 const senden = (zeile: object) => rust.claudeChatSenden(JSON.stringify(zeile))
 const steuern = (request: object) => laeuft ? senden({ type: 'control_request', request_id: crypto.randomUUID(), request }).catch((e) => hinweis(String(e))) : undefined
 
+let gefragtUm = 0
+/** Fragt Claude Code, wie viel vom Abo verbraucht ist. Das kostet nichts und schickt keine Nachricht. */
+function verbrauchFragen() {
+  if (!laeuft) return
+  gefragtUm = Date.now()
+  void senden({ type: 'control_request', request_id: VERBRAUCH, request: { subtype: 'get_usage', skip_behaviors: true } }).catch(() => {})
+}
+
 /** Viele kleine Textstücke kommen gebündelt an, sonst zeichnet sich der Chat ständig neu. */
 function verarbeiten() {
   takt = undefined
@@ -44,7 +52,10 @@ function verarbeiten() {
     const neues = !s.offen && (v.anfragen.length > s.anfragen.length || (s.laeuft && !v.laeuft))
     return { ...v, eintraege: mitSicherung(s.eintraege, v.eintraege), neues: s.neues || neues }
   })
-  if (vorher && !jetzt().laeuft) void abschliessen()
+  if (vorher && !jetzt().laeuft) {
+    void abschliessen()
+    verbrauchFragen()
+  }
 }
 
 function beendet(fehler: string, fortgesetzt: boolean) {
@@ -86,6 +97,7 @@ function starten(): Promise<void> {
       const { wunschmodell } = jetzt()
       if (wunschmodell) await steuern({ subtype: 'set_model', model: wunschmodell })
       setzen({ bereit: true })
+      verbrauchFragen()
     })
     .catch((e) => { throw /nicht starten/.test(String(e)) ? FEHLT : e })
     .finally(() => { if (startet === meins) startet = null }))
@@ -173,7 +185,7 @@ export const beantworten = (a: Anfrage, answers: Record<string, string>) => antw
 export function neueUnterhaltung() {
   vergessen()
   void anhalten().finally(() => { if (projekteinstellungen().claude) void starten().catch(() => {}) })
-  setzen(({ befehle, modelle }) => ({ ...FRISCH, befehle, modelle }))
+  setzen(({ befehle, modelle, verbrauch }) => ({ ...FRISCH, befehle, modelle, verbrauch }))
 }
 
 /** Dieselbe Unterhaltung im Terminal, für alles, was nur dort geht. */
@@ -193,7 +205,11 @@ export function zumChat() {
   if (projekteinstellungen().claude) void starten().catch(() => {})
 }
 
-export const zeigen = (offen = !jetzt().offen) => setzen(offen ? { offen, neues: false } : { offen })
+export function zeigen(offen = !jetzt().offen) {
+  setzen(offen ? { offen, neues: false } : { offen })
+  // Inzwischen kann ein Fenster abgelaufen oder anderswo etwas verbraucht sein.
+  if (offen && Date.now() - gefragtUm > 60_000) verbrauchFragen()
+}
 
 let begonnen = false
 /** Einmal beim Start der App. Claude startet mit dem Projekt und wartet dann im Hintergrund. */
