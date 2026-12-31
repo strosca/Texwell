@@ -10,8 +10,10 @@ type Frage = {
   sonst?: { text: string; tun: () => Promise<unknown> }
   /** Mit Eingabefeld: Vorbelegung. */
   eingabe?: string
-  /** Läuft bei „ja“. Ein Fehler hält den Dialog offen und wird angezeigt. */
-  tun: (eingabe: string) => Promise<unknown>
+  /** Läuft bei „ja“. Ein Fehler hält den Dialog offen und wird angezeigt. `lage` zeigt einen Zwischenstand. */
+  tun: (eingabe: string, lage: (text: string) => void) => Promise<unknown>
+  /** Der Nutzer bricht ab, während `tun` läuft. */
+  abbrechen?: () => void
 }
 
 const useFrage = create<{ frage: Frage | null }>(() => ({ frage: null }))
@@ -27,6 +29,7 @@ function Dialog({ frage }: { frage: Frage }) {
   const feld = useRef<HTMLInputElement>(null)
   const [wert, setWert] = useState(frage.eingabe ?? '')
   const [fehler, setFehler] = useState('')
+  const [lage, setLage] = useState('')
   const [laeuft, setLaeuft] = useState(false)
   useEffect(() => {
     const vorher = document.activeElement as HTMLElement | null
@@ -39,10 +42,16 @@ function Dialog({ frage }: { frage: Frage }) {
   }, [])
   // Nur die eigene Frage schließen: Während `tun` noch lief, kann schon die nächste gestellt sein.
   const schliessen = () => useFrage.setState((s) => (s.frage === frage ? { frage: null } : s))
+  const weg = () => {
+    if (laeuft) frage.abbrechen?.()
+    schliessen()
+  }
   const los = async (tun = frage.tun) => {
     setLaeuft(true)
+    setFehler('')
+    setLage('')
     try {
-      await tun(wert.trim())
+      await tun(wert.trim(), setLage)
       schliessen()
     } catch (e) {
       setFehler(String(e))
@@ -50,16 +59,16 @@ function Dialog({ frage }: { frage: Frage }) {
     }
   }
   return (
-    <dialog ref={dialog} onClose={schliessen} aria-labelledby="frage-titel">
+    <dialog ref={dialog} onClose={weg} aria-labelledby="frage-titel">
       <form onSubmit={(e) => { e.preventDefault(); void los() }}>
         <h2 id="frage-titel">{frage.titel}</h2>
         {frage.text && <p>{frage.text}</p>}
         {frage.eingabe !== undefined && (
-          <input ref={feld} aria-label={frage.titel} value={wert} spellCheck={false} onChange={(e) => { setWert(e.target.value); setFehler('') }} />
+          <input ref={feld} aria-label={frage.titel} value={wert} spellCheck={false} readOnly={laeuft} onChange={(e) => { setWert(e.target.value); setFehler('') }} />
         )}
-        <div className="falsch" role="alert">{fehler}</div>
+        {laeuft && lage ? <div className="lage" role="status">{lage}</div> : <div className="falsch" role="alert">{fehler}</div>}
         <div className="knoepfe">
-          <button type="button" className="knopf" onClick={schliessen}>Abbrechen</button>
+          <button type="button" className="knopf" onClick={weg}>Abbrechen</button>
           {frage.sonst && <button type="button" className="knopf zweit" disabled={laeuft} onClick={() => void los(frage.sonst!.tun)}>{frage.sonst.text}</button>}
           <button className="knopf haupt" disabled={laeuft || (frage.eingabe !== undefined && !wert.trim())}>{frage.ja}</button>
         </div>

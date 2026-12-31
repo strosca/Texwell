@@ -65,6 +65,8 @@ Fertig ist ein Meilenstein, wenn die App startet, die Tests laufen und der Nutze
 
 **Neue Projekte und Layouts.** Erst der Name, dann ein Layout: leer, ein gespeichertes oder eigene Angaben (Ränder, Schrift, Größen, Überschriften, Kopf- und Fußzeile, Titelseite, Verzeichnisse, Literatur). Nichts davon ist Pflicht, Ausgefülltes wird umgesetzt. Layouts entstehen auf einer eigenen Seite, von Hand oder nach einer Beschreibung mit Claude, mit Vorschau als echtes PDF. Weitere entstehen aus dem offenen Projekt, einem Ordner oder einer ZIP-Datei. Neue Projekte liegen in einem wählbaren Arbeitsordner.
 
+**Word.** Eine Word-Datei (`.docx`) wird zu einem neuen LaTeX-Projekt mit Titel, Kapiteln, Bildern, Formeln, Tabellen, Fußnoten und Querverweisen. Die Word-Datei bleibt unverändert, nichts verlässt den PC. Was sich nicht übernehmen ließ, nennt Texwell danach.
+
 **Nicht in Version 1:** visueller Editor für LaTeX, Beamer-Vorlagen, Echtzeit-Zusammenarbeit, Cloud-Sync, Mac/Linux, Plugins. Nicht ungefragt vorschlagen, aber auch nicht verbauen.
 
 ## Qualität

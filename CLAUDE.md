@@ -67,6 +67,7 @@ src/                      Oberfläche (React, TypeScript)
   module/layout/          neue Projekte und Layouts: angaben.ts (alle Felder), erzeugen.ts (LaTeX daraus), probe.ts (Beispieltext),
                           vorschau.ts, claude.ts (Claude füllt die Felder aus), Formular, Layouts, NeuesProjekt
   module/vorlagen/        Layouts aus fertigen Dateien, Projekte als ZIP öffnen und exportieren
+  module/word/            Word-Datei als Projekt öffnen, bericht.ts (Hinweise danach)
   module/claude/          Ebene über der App: chat.ts (Sitzung, lebt außerhalb von React),
                           verlauf.ts (JSON-Zeilen verstehen), sicherung.ts (Stand vor und nach jeder Antwort,
                           Zurücksetzen), groesse.ts (Tiefe nach Inhalt, Ränder zum Ziehen), ClaudeSlot.tsx (Claude als Reiter), einfuegen.ts (Auswahl und Fehler an Claude), anhang.ts, Markdown, Terminal
@@ -86,6 +87,9 @@ src-tauri/src/            Windows-Teil (Rust)
   layout/                 Vorschau setzen, Layouts speichern, entwurf.rs (Claude ohne Werkzeuge und ohne Projekt)
   uebersicht/             Daten und PDF eines Projekts lesen, ohne es zu öffnen
   vorlagen/               gespeicherte Layouts und Vorlagen, neue Projekte, ZIP lesen und schreiben
+  word/                   Word zu LaTeX: mod.rs (Pandoc laden und aufrufen), latex.rs (schreibt das LaTeX),
+                          zeichen.rs (Sonderzeichen, Formeln), bilder.rs (EMF und WMF zu PNG), probe/ (Word-Datei für die Tests)
+  herunterladen.rs        Programme laden und Prüfsumme vergleichen (LTeX+, Pandoc)
   claude/                 chat.rs (Claude Code mit JSON-Zeilen), mod.rs (Terminal über ConPTY)
 src-tauri/vorlagen/       das leere Projekt
 tests/fenster/            Bedientests, attrappe.js ersetzt Rust und Claude im Browser
@@ -137,6 +141,7 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Welche Dateien ein Diagramm benutzt, bestimmt `gemeint`: Im Zweifel zählen alle dieser Art. `schlicht` darf nur gleichsetzen, was TeX gleich liest.
 - Dasselbe gilt für den gespeicherten Vorspann. Ein Format vergisst PDF-Objekte und alles, was schon auf der Seite steht, ohne Fehlermeldung. `vorspann.tex` erkennt das und lehnt ab. Wer dort etwas ändert, vergleicht die Seiten als Bild.
 - Der Durchgang ohne latexmk zählt nur, wenn danach alle Hilfsdateien gleich sind und sich außer `.tex` nichts geändert hat (`rund`, `notizen`).
+- Aus Word nie Pandocs eigenes LaTeX übernehmen. `latex.rs` läuft zweimal: erst Ziele und Verweise sammeln, dann schreiben. Beide Durchgänge müssen dieselben Labels vergeben.
 - Eine Paketinstallation nie abbrechen, sonst ist TeX Live beschädigt.
 - Die Sitzung mit Claude gehört in `chat.ts`, nie in eine Komponente. Sonst beendet sie jeder Umbau der Oberfläche.
 - Vor jeder Nachricht sichert `vorherSichern` das Projekt, erst danach geht sie hinaus. Nicht erst beim ersten Werkzeug: Ohne Rückfrage ändert Claude sofort.

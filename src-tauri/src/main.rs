@@ -4,6 +4,7 @@ mod claude;
 mod dateien;
 mod einstellungen;
 mod git;
+mod herunterladen;
 mod historie;
 mod kompilieren;
 mod layout;
@@ -11,6 +12,7 @@ mod pdf;
 mod sprache;
 mod uebersicht;
 mod vorlagen;
+mod word;
 mod zeichnen;
 mod zuschneiden;
 
@@ -30,6 +32,7 @@ fn main() {
         .manage(sprache::Pruefer::default())
         .manage(historie::Werkbank::default())
         .manage(git::Schreibtisch::default())
+        .manage(word::Import::default())
         .manage(claude::Sitzung::default())
         .manage(claude::chat::Chat::default())
         .manage(kompilieren::Werkstatt::default())
@@ -118,6 +121,9 @@ fn main() {
             layout::projekt_aus_dateien,
             uebersicht::ueberblick_lesen,
             uebersicht::ueberblick_pdf,
+            word::word_bereit,
+            word::word_importieren,
+            word::word_abbrechen,
             git::git_lesen,
             git::git_einrichten,
             git::git_verbinden,

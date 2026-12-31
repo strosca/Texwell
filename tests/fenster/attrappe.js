@@ -184,7 +184,16 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     vorlage_importieren: ({ quelle, name }) => { window.importiert = quelle; (einst.vorlagen ??= []).push(name) },
     vorlage_loeschen: ({ name }) => { einst.vorlagen = einst.vorlagen.filter((v) => v !== name) },
     projekt_anlegen: (a) => { if (a.name === 'Schon da') throw 'Diesen Namen gibt es schon.'; window.angelegt = a; return a.arbeitsordner + '\\' + a.name },
-    'plugin:dialog|open': ({ options }) => (options.directory ? 'D:\\Uni ß' : 'D:\\Vorlage ü.zip'),
+    'plugin:dialog|open': ({ options }) => (options.directory ? 'D:\\Uni ß' : options.filters[0].extensions.includes('docx') ? 'D:\\Hausarbeit ü.docx' : 'D:\\Vorlage ü.zip'),
+    word_bereit: () => !!window.pandoc, word_abbrechen: () => { window.wordAb = true },
+    word_importieren: async (a) => {
+      if (a.name === 'Schon da') throw 'Diesen Namen gibt es schon.'
+      window.wordAb = false
+      for (const s of [...(window.pandoc ? [] : [['Pandoc wird geladen', 0.4]]), ['Text und Bilder werden übernommen', null]]) { melden('word-stand', s); await new Promise((ok) => setTimeout(ok, 300)) }
+      if (window.wordAb) throw 'Abgebrochen.'
+      window.pandoc = true; window.word = a
+      return { pfad: a.arbeitsordner + '\\' + a.name, hinweise: ['Ein Kommentar ist nicht dabei.'] }
+    },
     projekt_importieren: (a) => { if (a.name === 'Schon da') throw 'Diesen Namen gibt es schon.'; window.entpackt = a; return a.arbeitsordner + '\\' + a.name },
     projekt_exportieren: ({ ziel }) => { window.exportiert = ziel }, 'plugin:app|version': () => '0.7.0',
   })

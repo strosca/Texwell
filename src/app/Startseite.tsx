@@ -10,6 +10,7 @@ import { NeuesProjekt, neuesProjekt } from '../module/layout/NeuesProjekt'
 import { projektOeffnen, projektVergessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
 import { Projektvorschau } from '../module/uebersicht/Projektvorschau'
 import { zipOeffnen } from '../module/vorlagen/vorlagen'
+import { wordOeffnen } from '../module/word/word'
 import { Fensterleiste } from './Fensterleiste'
 
 const ordnerDavor = (pfad: string) => pfad.replace(/[\\/][^\\/]+[\\/]?$/, '')
@@ -57,6 +58,7 @@ export function Startseite() {
               <button className="knopf haupt" onClick={() => neu()}><Symbol name="neu" />Neues Projekt</button>
               <button className="knopf zweit" onClick={() => void projektWaehlen()}><Symbol name="ordner" />Ordner öffnen …</button>
               <button className="knopf zweit" title="Zum Beispiel ein Export aus Overleaf" onClick={() => void zipOeffnen().catch(melden)}><Symbol name="laden" />ZIP-Datei öffnen …</button>
+              <button className="knopf zweit" title="Wird zu einem LaTeX-Projekt mit Bildern" onClick={() => void wordOeffnen().catch(melden)}><Symbol name="datei" />Word-Datei öffnen …</button>
               <button className="knopf zweit" title="Aussehen neuer Projekte" onClick={() => setAnsicht({ art: 'layouts' })}><Symbol name="gliederung" />Layouts</button>
             </div>}
           </header>
