@@ -2,6 +2,18 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Startseite, neues Projekt und Layouts (31.12.2026)
+
+Wünsche des Nutzers.
+
+- **Ein Klick auf ein Projekt zeigt sein letztes PDF und die wichtigsten Daten**, ein Doppelklick oder „Öffnen“ öffnet es. Angesehen werden nur Projekte aus der Liste.
+- **„Neues Projekt“ ist ein Knopf**: erst der Name, dann „Konfigurieren“. Dort stehen „Leeres Projekt“, die eigenen Layouts und „Eigene Angaben“. Die mitgelieferten Vorlagen sind bis auf „Leeres Projekt“ weg.
+- **Nur Ausgefülltes landet im Dokument.** Alles andere bleibt, wie LaTeX es vorgibt. Texwell erzeugt daraus KOMA-Script für pdfLaTeX: `layout.tex` mit dem Aussehen, `main.tex` mit dem Inhalt.
+- **„Layout“ statt „Vorlage“** in der Oberfläche. Gespeichert werden sie wie bisher als Ordner, die Angaben liegen als `.texwell-layout.json` daneben. Layouts aus fertigen Dateien gibt es weiter, sie lassen sich nur nicht im Formular bearbeiten.
+- **Claude füllt dieselben Felder aus wie der Nutzer** und schreibt kein eigenes LaTeX, außer im Feld für eigene Zeilen. So lässt sich alles danach von Hand ändern, und Ungültiges fällt weg, bevor es ins Dokument kommt.
+- **Claude läuft dafür einmalig, ohne Werkzeuge und in einem leeren Ordner.** Es sieht kein Projekt und braucht deshalb keine Zustimmung wie im Chat. Titel, Name, Betreuung und Matrikelnummer aus den Feldern schickt Texwell nicht mit.
+- **Die Vorschau setzt echtes LaTeX mit einem Beispieltext**, kurz nach der letzten Änderung und in einem eigenen Ordner.
+
 ## Fehler: genaue Stelle, kleine halten nichts auf (31.12.2026)
 
 Wünsche des Nutzers.

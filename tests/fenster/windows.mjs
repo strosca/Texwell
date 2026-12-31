@@ -47,7 +47,7 @@ async function starten() {
   const eintrag = seite.locator('.eintrag button').first()
   await eintrag.waitFor({ timeout: 30000 })
   const dauer = Date.now() - t
-  await eintrag.click()
+  await eintrag.dblclick()
   await seite.locator('.cm-content:visible').first().waitFor({ timeout: 30000 })
   return dauer
 }

@@ -19,7 +19,7 @@ Ziel ist der Ablauf eines Online-LaTeX-Editors, aber lokal, schnell und mit eige
 ## Layout und Design
 
 - Alles sind Reiter, die sich frei zusammenlegen, teilen (nebeneinander und untereinander) und in der Größe ändern lassen. Dateien, Gliederung und PDF sind immer da. Die Anordnung wird pro Projekt gemerkt.
-- Nach dem Start erscheint die Startseite: zuletzt geöffnete Projekte und ein neues Projekt aus einer Vorlage.
+- Nach dem Start erscheint die Startseite: links die zuletzt geöffneten Projekte, rechts Vorschau und Daten des gewählten, oben „Neues Projekt“ und „Layouts“.
 - Startanordnung: Dateien mit Gliederung, Editor, PDF.
 - Oben eine schmale Leiste, sie ersetzt die Titelleiste von Windows: links das Projekt mit einem Zeichen, ob alles gespeichert ist, in der Mitte Kompilieren und Auto-Kompilieren, rechts Historie, Git, Claude und Einstellungen.
 - Unten eine dünne Statusleiste: links Kompilierstand, Fehler und Standort im Dokument, daneben, ob die Datei formatiert ist (abschaltbar), rechts Cursor, Wörter, Hauptdatei. Links steht auch die Rechtschreibprüfung: drehender Kreis, solange sie rechnet, danach grüner Haken oder Zahl der Funde.
@@ -62,7 +62,7 @@ Fertig ist ein Meilenstein, wenn die App startet, die Tests laufen und der Nutze
 
 **Zuschneiden.** PDF, PNG und JPEG auf einen Ausschnitt zuschneiden, bei PDFs auch Seiten weglassen. Speichern überschreibt die Datei, daneben gibt es „Als Kopie speichern“. SVG und PDF lassen sich als PDF oder SVG exportieren.
 
-**Vorlagen.** Abschlussarbeit (Kapiteldateien, Biber), Paper, Uni-Abgabe mit Mathe, leeres Projekt. Selbst erstellt, auf Deutsch. Eigene entstehen aus dem offenen Projekt, einem Ordner oder einer ZIP-Datei. Neue Projekte liegen in einem wählbaren Arbeitsordner.
+**Neue Projekte und Layouts.** Erst der Name, dann ein Layout: leer, ein gespeichertes oder eigene Angaben (Ränder, Schrift, Größen, Überschriften, Kopf- und Fußzeile, Titelseite, Verzeichnisse, Literatur). Nichts davon ist Pflicht, Ausgefülltes wird umgesetzt. Layouts entstehen auf einer eigenen Seite, von Hand oder nach einer Beschreibung mit Claude, mit Vorschau als echtes PDF. Weitere entstehen aus dem offenen Projekt, einem Ordner oder einer ZIP-Datei. Neue Projekte liegen in einem wählbaren Arbeitsordner.
 
 **Nicht in Version 1:** visueller Editor für LaTeX, Beamer-Vorlagen, Echtzeit-Zusammenarbeit, Cloud-Sync, Mac/Linux, Plugins. Nicht ungefragt vorschlagen, aber auch nicht verbauen.
 

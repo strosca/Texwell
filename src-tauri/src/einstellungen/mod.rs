@@ -2,7 +2,13 @@
 
 use crate::dateien::{Ergebnis, atomar, fehler};
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeMap, fs, path::Path, sync::Mutex};
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::Path,
+    sync::Mutex,
+    time::{SystemTime, UNIX_EPOCH},
+};
 use tauri::{AppHandle, Manager, State};
 
 const HOECHSTENS: usize = 12;
@@ -15,6 +21,8 @@ pub struct Sperre(Mutex<()>);
 pub struct Einstellungen {
     /// Volle Pfade, das neueste Projekt zuerst.
     zuletzt: Vec<String>,
+    /// Wann ein Projekt zuletzt aufging, in Millisekunden.
+    geoeffnet: BTreeMap<String, u64>,
     thema: Option<String>,
     /// Größe der Oberfläche in Prozent.
     zoom: Option<u32>,
@@ -111,6 +119,10 @@ impl Einstellungen {
         self.zuletzt.retain(|p| p != pfad);
         self.zuletzt.insert(0, pfad.into());
         self.zuletzt.truncate(HOECHSTENS);
+        let jetzt = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+        self.geoeffnet.insert(pfad.into(), jetzt);
+        let Self { zuletzt, geoeffnet, .. } = self;
+        geoeffnet.retain(|p, _| zuletzt.contains(p));
     }
 }
 
@@ -128,6 +140,11 @@ fn aendern(app: &AppHandle, sperre: &State<Sperre>, tun: impl FnOnce(&mut Einste
             .map_err(|e| fehler("Die Einstellungen ließen sich nicht speichern", e))?;
     }
     Ok(e)
+}
+
+/// Steht dieser Ordner in „Zuletzt geöffnet“?
+pub fn ist_bekannt(app: &AppHandle, sperre: &State<Sperre>, pfad: &str) -> Ergebnis<bool> {
+    Ok(aendern(app, sperre, |_| {})?.zuletzt.iter().any(|p| p == pfad))
 }
 
 #[tauri::command(async)]

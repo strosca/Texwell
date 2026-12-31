@@ -44,7 +44,7 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .status .teil > span[role='status'] { overflow: hidden; text-overflow: ellipsis; }
 .status b { color: var(--tinte); font-weight: 600; }
 .status .ampel { width: 7px; height: 7px; border-radius: 50%; background: var(--akzent); }
-.status .kreis { width: 11px; height: 11px; flex: none; border: 1.5px solid var(--linie); border-top-color: var(--akzent); border-radius: 50%; animation: funke 0.9s linear infinite; }
+.kreis { width: 11px; height: 11px; flex: none; border: 1.5px solid var(--linie); border-top-color: var(--akzent); border-radius: 50%; animation: funke 0.9s linear infinite; }
 .status .gut { color: var(--akzent); stroke-width: 2.2; }
 .status .ampel.rot { background: var(--fehler); border-radius: 0; }
 .status .sprachwahl { flex: none; max-width: 210px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; }
@@ -307,36 +307,94 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .fuss .knopf { height: 26px; min-width: 28px; padding: 0 7px; }
 
 /* Startseite */
-.start { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: max(8px, 3vh) 24px 24px; }
-.start header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
+.start { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: max(8px, 2vh) 24px 24px; }
+.start.breit { padding-top: 0; }
+.start header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; width: min(1080px, 100%); margin-bottom: 20px; }
+.start .wege { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .start h1 { margin: 0; font-size: 30px; }
-.start h2 { margin: 0 0 14px; font-size: var(--text-gross); }
-.start .spalten { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 14px; width: min(980px, 100%); align-items: stretch; }
-@media (max-width: 860px) { .start .spalten { grid-template-columns: minmax(0, 1fr); } }
-.start .karte { display: flex; flex-direction: column; align-items: stretch; padding: 20px; border-radius: var(--rund); background: var(--flaeche); }
-.start .zuletzt > .knopf { align-self: flex-start; margin-top: 12px; }
-.start .eintraege { flex: 1 1 260px; min-height: 120px; max-height: 420px; overflow: auto; margin: 0 -10px; }
-.start .nichts { margin: 0; padding: 8px 10px; color: var(--leise); }
-.start .eintrag { display: flex; align-items: center; }
+.start h2 { margin: 0 0 14px; font-size: var(--text-gross); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.start .leise { margin: 0; color: var(--leise); }
+.start .spalten { flex: 0 1 640px; min-height: 420px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; width: min(1080px, 100%); align-items: stretch; }
+.start .karte { min-height: 0; display: flex; flex-direction: column; align-items: stretch; padding: 20px; border-radius: var(--rund); background: var(--flaeche); }
+.start .eintraege { flex: 1; min-height: 120px; overflow: auto; margin: 0 -10px; }
+.start .eintrag { display: flex; align-items: center; margin-bottom: 2px; }
 .start .eintrag > button:first-child { flex: 1; min-width: 0; padding: 8px 10px; border-radius: var(--rund-klein); text-align: left; }
 .start .eintrag > button:first-child:hover { background: var(--zeile-aktiv); }
-.start .karte button b, .start .karte button small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.start .eintrag > button[aria-pressed='true'] { background: var(--gewaehlt); }
+.start .eintrag > .knopf { opacity: 0; }
+.start .eintrag:hover > .knopf, .start .eintrag > .knopf:focus-visible { opacity: 1; }
+.start .eintrag b, .start .eintrag small, .start .auswahl b, .start .auswahl small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .start small { color: var(--leise); font-size: var(--text-klein); }
-.start form { display: flex; gap: 8px; }
-.start input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--grund); user-select: text; }
-.start form .knopf { height: 36px; border-radius: 18px; }
-.start .falsch { min-height: 20px; margin: 4px 0; color: var(--fehler); }
-.start .vorlagen { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; max-height: 300px; overflow: auto; }
-.start .vorlage { position: relative; }
-.start .vorlage > [role='radio'] { width: 100%; height: 100%; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 12px; text-align: left; }
-.start .vorlage > [role='radio']:hover { background: var(--zeile-aktiv); }
-.start .vorlage > [aria-checked='true'] { border-color: var(--akzent); background: var(--gewaehlt); }
-.start .vorlage .weg { position: absolute; top: 6px; right: 6px; min-width: 24px; height: 24px; padding: 0; color: var(--leise); }
-.start .vorlage:has(.weg) > [role='radio'] { padding-right: 32px; }
+.start .falsch { flex: 1; min-width: 0; color: var(--fehler); }
 .start .zeile-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; color: var(--leise); }
-.start .ort { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--linie); color: var(--leise); }
-.start .ort span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.start .ort b { font-weight: 600; color: var(--tinte); }
+.start .zeile-knoepfe.unten { margin-top: auto; padding-top: 16px; }
+.start .kopfzeile { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--hoehe-knopf); margin-bottom: 14px; }
+.start .kopfzeile h2 { margin: 0; }
+.start .bild { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; }
+.start .leerstand { margin: auto; max-width: 32ch; text-align: center; color: var(--leise); }
+.projektblatt .inhalt { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; }
+.projektblatt dl { margin: 0; overflow: auto; user-select: text; }
+.projektblatt dl > div { margin-bottom: 12px; }
+.projektblatt dt { color: var(--leise); font-size: var(--text-klein); }
+.projektblatt dd { margin: 0; overflow-wrap: anywhere; }
+
+/* PDF zum Durchblättern */
+.blaetter { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; transition: opacity 0.15s; }
+.blaetter.alt { opacity: 0.55; }
+.blaetter .halter { flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+.blaetter canvas { max-width: 100%; max-height: 100%; background: var(--blatt); outline: 1px solid var(--linie); }
+.blaettern { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; padding-top: 8px; color: var(--leise); font-size: var(--text-klein); font-variant-numeric: tabular-nums; }
+.start .symbol.links { transform: rotate(90deg); }
+.start .symbol.rechts { transform: rotate(-90deg); }
+
+/* Layouts: links einstellen, rechts die Vorschau */
+.werkbank { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px 14px; width: min(1280px, 100%); }
+.werkzeile { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+.werkzeile h1 { font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.werkzeile input { width: min(320px, 40%); height: 36px; padding: 0 12px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); user-select: text; }
+.start .einrichten { overflow: auto; scrollbar-gutter: stable; }
+.start .auswahl { flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.start .auswahl > button { min-width: 0; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 12px; text-align: left; }
+.start .auswahl > button:hover { background: var(--zeile-aktiv); }
+.start .auswahl > [aria-checked='true'] { border-color: var(--akzent); background: var(--gewaehlt); }
+.start .anpassen { align-self: flex-start; margin-top: 12px; }
+.start .einrichten > .leise { margin: 14px 0 4px; }
+.start .setzt { display: inline-flex; align-items: center; gap: 6px; color: var(--leise); font-size: var(--text-klein); }
+.layoutfehler { flex: none; display: flex; align-items: flex-start; gap: 10px; max-height: 120px; overflow: auto; margin-top: 12px; padding: 10px 12px; border-radius: var(--rund-klein); background: var(--hinweis); user-select: text; }
+.layoutfehler ul { flex: 1; min-width: 0; margin: 0; padding-left: 16px; overflow-wrap: anywhere; }
+.formular summary { display: flex; align-items: center; gap: 8px; padding: 10px 0; font-weight: 600; cursor: pointer; list-style: none; }
+.formular summary small { font-weight: 400; }
+.formular details:not([open]) summary .symbol { transform: rotate(-90deg); }
+.formular details + details { border-top: 1px solid var(--linie); }
+.felder { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 14px; padding: 0 0 14px; }
+.feld { min-width: 0; }
+.feld.lang { grid-column: 1 / -1; }
+.feld label { display: block; margin-bottom: 3px; color: var(--leise); font-size: var(--text-klein); }
+.felder input:not([type]), .felder select, .felder textarea { width: 100%; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--grund); color: var(--tinte); font: inherit; user-select: text; }
+.felder textarea { height: auto; padding: 8px 10px; resize: vertical; font: var(--text-code) / 1.5 var(--schrift-code); }
+.felder ::placeholder { color: var(--leise); opacity: 0.6; }
+.felder [aria-invalid='true'] { border-color: var(--fehler); }
+.felder [aria-invalid='true'] + small { color: var(--fehler); }
+.mit-einheit, .farbwahl { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.mit-einheit small { flex: none; min-width: 24px; }
+.farbwahl input { width: 44px; height: 28px; padding: 2px; border: 1px solid var(--linie); border-radius: 6px; background: var(--grund); }
+.farbwahl input::-webkit-color-swatch-wrapper { padding: 0; }
+.farbwahl input::-webkit-color-swatch { border: 0; border-radius: 4px; }
+.farbwahl input.leer { opacity: 0.35; }
+.haken { align-self: end; display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.haken input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--akzent); }
+.layoutwunsch label { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: 600; }
+.wunschzeile { display: flex; align-items: flex-end; gap: 6px; padding: 6px; border: 1px solid var(--linie); border-radius: 14px; background: var(--grund); }
+.wunschzeile textarea { flex: 1; min-width: 0; min-height: 52px; max-height: 200px; padding: 4px 6px; border: 0; outline: none; resize: none; field-sizing: content; background: none; color: inherit; font: inherit; user-select: text; }
+.wunschzeile .senden { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; background: var(--claude); color: var(--auf-claude); }
+.wunschzeile .senden:hover:not(:disabled) { background: var(--claude); filter: brightness(1.1); }
+.layoutwunsch p { margin: 8px 0 0; user-select: text; }
+.layoutwunsch p .knopf { margin-left: 6px; color: var(--akzent); }
+.layoutwunsch .kreis { display: inline-block; margin-right: 6px; }
+@media (max-width: 860px) {
+  .start .spalten, .werkbank { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .projektblatt .bild, .layoutvorschau .bild { height: 440px; flex: none; }
+}
 .kopf .startknopf { padding: 0 6px; margin-left: -8px; }
 @media (prefers-reduced-motion: reduce) { .claude-ebene, .claude-ebene .klappe, .claude-knopf .claude-zeichen { transition: none; animation: none !important; } }
 

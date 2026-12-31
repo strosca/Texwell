@@ -86,6 +86,12 @@ pub struct Resultat {
     pub dauer_ms: u64,
 }
 
+impl Resultat {
+    pub fn abgebrochen() -> Self {
+        Resultat { art: Art::Abgebrochen, log: String::new(), literatur: String::new(), hinweis: None, pdf_trotzdem: false, dauer_ms: 0 }
+    }
+}
+
 /// Merkt sich über Läufe hinweg, was gerade passiert.
 #[derive(Default)]
 pub struct Werkstatt {
@@ -398,7 +404,7 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         pdf_trotzdem: art == Art::Fehler && orte.hilfs("pdf").is_file(),
         dauer_ms: uhr.elapsed().as_millis() as u64,
     };
-    let abgebrochen = || Resultat { art: Art::Abgebrochen, log: String::new(), literatur: String::new(), hinweis: None, pdf_trotzdem: false, dauer_ms: 0 };
+    let abgebrochen = Resultat::abgebrochen;
     let Some(_platz) = werkstatt.platz(abbruch) else { return Ok(abgebrochen()) };
 
     let schluessel = orte.ordner.join(&orte.name);

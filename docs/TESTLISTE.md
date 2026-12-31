@@ -1,5 +1,13 @@
 # Testliste
 
+## Startseite, neues Projekt und Layouts
+
+- [ ] Auf der Startseite ein Projekt anklicken: Rechts stehen sein PDF und die Daten. Fehlt dir etwas? Doppelklick öffnet es.
+- [ ] „Neues Projekt“, Name, „Konfigurieren“, „Eigene Angaben“: ein paar Felder ausfüllen. Passt die Vorschau dazu? Dann anlegen.
+- [ ] „Layouts“, „Neues Layout“: Claude eine Beschreibung geben, danach etwas von Hand ändern und speichern. Trifft Claude, was du meinst?
+- [ ] Mit diesem Layout ein Projekt anlegen.
+- [ ] Fehlt im Formular eine Einstellung, die du oft brauchst?
+
 ## Fenster, Argumente, Diagramme und Claude
 
 - [ ] Das Fenster an der oberen Leiste ziehen, auch an den Bildschirmrand, und am Rand größer und kleiner ziehen. Doppelklick auf die Leiste maximiert. Das konnte nicht automatisch geprüft werden.
@@ -101,12 +109,11 @@
 - [ ] Strg+F im Text und nach einem Klick ins PDF, dazu das Suchfeld über den Dateien.
 - [ ] Obere und untere Leiste: Fehlt etwas, oder ist etwas zu viel?
 
-# Testliste Startseite, Vorlagen und Claude
+# Testliste Claude und Layouts aus Dateien
 
-- [ ] Texwell starten: Die Startseite erscheint. „Ändern …“ wählt den Ordner für neue Projekte.
-- [ ] Aus jeder Vorlage ein Projekt anlegen: Es öffnet sich, und das PDF erscheint.
-- [ ] Im Menü am Projektnamen „Als Vorlage speichern …“, dann auf der Startseite daraus ein Projekt anlegen.
-- [ ] Eine Vorlage aus einem Ordner und aus einer ZIP-Datei importieren, etwa einem Export aus Overleaf.
+- [ ] In den Einstellungen der Startseite den Ordner für neue Projekte ändern.
+- [ ] Im Menü am Projektnamen „Als Layout speichern …“, dann daraus ein Projekt anlegen.
+- [ ] Unter „Layouts“ eines aus einem Ordner und aus einer ZIP-Datei importieren, etwa einem Export aus Overleaf.
 - [ ] Dein großes Projekt öffnen: Stehen alle Kapitel in der Gliederung? Springt ein Klick in die richtige Datei?
 - [ ] Oben rechts auf „Claude“ klicken oder Strg+K: Eine schmale Leiste erscheint. Nach der ersten Frage klappt sie auf.
 - [ ] Daneben klicken, Anordnung zurücksetzen, wieder öffnen: Die Unterhaltung ist noch da.

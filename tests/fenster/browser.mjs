@@ -35,7 +35,7 @@ export const ziehen = async (von, x, y) => {
 }
 
 export const oeffnen = async () => {
-  await seite.locator('.eintrag', { hasText: 'Masterarbeit' }).locator('button').first().click()
+  await seite.locator('.eintrag', { hasText: 'Masterarbeit' }).locator('button').first().dblclick()
   await seite.locator('.kopf').waitFor()
 }
 

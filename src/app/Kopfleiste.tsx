@@ -75,7 +75,7 @@ export function Kopfleiste() {
           <button role="menuitem" onClick={() => void projektWaehlen()}>Anderen Ordner öffnen …</button>
           <button role="menuitem" onClick={formatieren}>Datei formatieren <small>Strg+Alt+F</small></button>
           <button role="menuitem" onClick={alsZipExportieren}>Als ZIP exportieren …</button>
-          <button role="menuitem" onClick={alsVorlageSpeichern}>Als Vorlage speichern …</button>
+          <button role="menuitem" onClick={alsVorlageSpeichern}>Als Layout speichern …</button>
           <button role="menuitem" onClick={anordnungZuruecksetzen}>Anordnung zurücksetzen</button>
           <button role="menuitem" onClick={() => void projektSchliessen().catch(melden)}>Zur Startseite</button>
         </div>

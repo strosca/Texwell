@@ -24,7 +24,7 @@ struct Laufend {
 #[derive(Default)]
 pub struct Sitzung(Mutex<Option<Laufend>>);
 
-fn programm() -> PathBuf {
+pub fn programm() -> PathBuf {
     let name = if cfg!(windows) { "claude.exe" } else { "claude" };
     let heim = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
     heim.map(|h| PathBuf::from(h).join(".local").join("bin").join(name))
@@ -33,7 +33,7 @@ fn programm() -> PathBuf {
 }
 
 /// Nur das Abo benutzen, nie über die API abrechnen.
-fn abo_erzwingen(mut entfernen: impl FnMut(&str)) {
+pub fn abo_erzwingen(mut entfernen: impl FnMut(&str)) {
     ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"].into_iter().for_each(&mut entfernen);
 }
 

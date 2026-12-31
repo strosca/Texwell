@@ -15,8 +15,10 @@ export type Ignoriert = { regel: string; stelle: string; davor: string; danach: 
 /** Rechtschreibung und Grammatik, für alle Projekte. */
 export type Spracheinstellungen = { an: boolean; /** Auch Stilregeln. */ streng: boolean; woerterbuch: string[]; regeln: { id: string; text: string }[]; ignoriert: Ignoriert[] }
 /** `thema` ist ein Name aus theme/themen.ts, leer heißt: wie Windows. */
-export type Einstellungen = { zuletzt: string[]; thema: string | null; /** Größe der Oberfläche in Prozent. */ zoom?: number | null; /** Knopf „Formatieren“ in der Statusleiste. Fehlt es, ist er an. */ formatierHinweis?: boolean | null; claudeFenster?: { breite: number; tiefe: number | null } | null; sprache?: Spracheinstellungen; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
-export type Vorlage = { name: string; beschreibung: string; eigene: boolean }
+export type Einstellungen = { zuletzt: string[]; /** Wann zuletzt, in Millisekunden. */ geoeffnet?: Record<string, number>; thema: string | null; /** Größe der Oberfläche in Prozent. */ zoom?: number | null; /** Knopf „Formatieren“ in der Statusleiste. Fehlt es, ist er an. */ formatierHinweis?: boolean | null; claudeFenster?: { breite: number; tiefe: number | null } | null; sprache?: Spracheinstellungen; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
+export type Vorlage = { name: string; beschreibung: string; eigene: boolean; /** Aus Angaben entstanden, lässt sich also anpassen. */ angaben: boolean }
+/** Was die Startseite über ein Projekt zeigt. Zeiten in Millisekunden. */
+export type Ueberblick = { geaendert: number | null; dateien: number; groesse: number; texte: Projekttext[] }
 export type Auftrag = { haupt: string; engine: Engine; shellEscape: boolean; neu: boolean; merken: boolean }
 export type Resultat = { art: 'gut' | 'fehler' | 'abgebrochen'; log: string; literatur: string; hinweis: string | null; pdfTrotzdem: boolean; dauerMs: number }
 /** Kasten in Punkten ab der oberen linken Ecke der Seite. */
@@ -135,6 +137,19 @@ export const rust = {
   projektAnlegen: (arbeitsordner: string, name: string, vorlage: string, eigene: boolean) => invoke<string>('projekt_anlegen', { arbeitsordner, name, vorlage, eigene }),
   projektImportieren: (arbeitsordner: string, name: string, quelle: string) => invoke<string>('projekt_importieren', { arbeitsordner, name, quelle }),
   projektExportieren: (projekt: string, ziel: string) => invoke<void>('projekt_exportieren', { projekt, ziel }),
+  /** `vorlage`: zuerst deren Dateien, darüber `dateien`. */
+  layoutVorschau: (dateien: Record<string, string>, vorlage: string | null, haupt: string, engine: Engine) => invoke<Resultat>('layout_vorschau', { dateien, vorlage, auftrag: { haupt, engine, shellEscape: false, neu: false, merken: false } }),
+  layoutPdf: async (haupt: string) => new Uint8Array(await invoke<ArrayBuffer>('layout_pdf', { haupt })),
+  layoutLesen: (name: string) => invoke<{ angaben: unknown; texte: Projekttext[] }>('layout_lesen', { name }),
+  /** `alt`: das Layout, das dadurch ersetzt wird. */
+  layoutSpeichern: (name: string, alt: string | null, dateien: Record<string, string>, angaben: unknown) => invoke<void>('layout_speichern', { name, alt, dateien, angaben }),
+  /** Antwort von Claude, leer nach dem Abbrechen. */
+  layoutEntwerfen: (anleitung: string, wunsch: string) => invoke<string>('layout_entwerfen', { anleitung, wunsch }),
+  layoutEntwerfenAbbrechen: () => invoke<void>('layout_entwerfen_abbrechen'),
+  projektnamePruefen: (arbeitsordner: string, name: string) => invoke<void>('projektname_pruefen', { arbeitsordner, name }),
+  projektAusDateien: (arbeitsordner: string, name: string, dateien: Record<string, string>) => invoke<string>('projekt_aus_dateien', { arbeitsordner, name, dateien }),
+  ueberblick: (pfad: string) => invoke<Ueberblick>('ueberblick_lesen', { pfad }),
+  ueberblickPdf: async (pfad: string, haupt: string) => new Uint8Array(await invoke<ArrayBuffer>('ueberblick_pdf', { pfad, haupt })),
   gitLesen: (projekt: string, haupt: string | null) => invoke<GitUebersicht>('git_lesen', { projekt, haupt }),
   gitEinrichten: (projekt: string, haupt: string | null) => invoke<void>('git_einrichten', { projekt, haupt }),
   gitVerbinden: (projekt: string, adresse: string) => invoke<void>('git_verbinden', { projekt, adresse }),

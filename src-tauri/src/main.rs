@@ -6,7 +6,9 @@ mod einstellungen;
 mod git;
 mod historie;
 mod kompilieren;
+mod layout;
 mod sprache;
+mod uebersicht;
 mod vorlagen;
 mod zeichnen;
 mod zuschneiden;
@@ -31,6 +33,8 @@ fn main() {
         .manage(claude::chat::Chat::default())
         .manage(kompilieren::Werkstatt::default())
         .manage(kompilieren::befehle::Einrichtung::default())
+        .manage(layout::Pult::default())
+        .manage(layout::Entwerfer::default())
         .invoke_handler(tauri::generate_handler![
             dateien::befehle::projekt_oeffnen,
             dateien::befehle::projekt_schliessen,
@@ -97,6 +101,16 @@ fn main() {
             vorlagen::projekt_anlegen,
             vorlagen::projekt_importieren,
             vorlagen::projekt_exportieren,
+            layout::layout_vorschau,
+            layout::layout_pdf,
+            layout::layout_lesen,
+            layout::layout_speichern,
+            layout::layout_entwerfen,
+            layout::layout_entwerfen_abbrechen,
+            layout::projektname_pruefen,
+            layout::projekt_aus_dateien,
+            uebersicht::ueberblick_lesen,
+            uebersicht::ueberblick_pdf,
             git::git_lesen,
             git::git_einrichten,
             git::git_verbinden,

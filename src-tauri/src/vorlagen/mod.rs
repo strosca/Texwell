@@ -17,24 +17,7 @@ macro_rules! datei {
     };
 }
 
-const MITGELIEFERT: &[(&str, &str, Dateien)] = &[
-    ("Leeres Projekt", "Nur eine main.tex", &[datei!("leer", "main.tex")]),
-    (
-        "Abschlussarbeit",
-        "Titelseite, Kapitel, Literatur mit Biber",
-        &[
-            datei!("abschlussarbeit", "main.tex"),
-            datei!("abschlussarbeit", "vorspann.tex"),
-            datei!("abschlussarbeit", "titelseite.tex"),
-            datei!("abschlussarbeit", "kapitel/01_einleitung.tex"),
-            datei!("abschlussarbeit", "kapitel/02_grundlagen.tex"),
-            datei!("abschlussarbeit", "kapitel/03_fazit.tex"),
-            datei!("abschlussarbeit", "literatur.bib"),
-        ],
-    ),
-    ("Paper", "Zweispaltig, mit Zusammenfassung", &[datei!("paper", "main.tex"), datei!("paper", "literatur.bib")]),
-    ("Uni-Abgabe", "Übungsblatt mit Aufgaben und Mathe", &[datei!("abgabe", "main.tex")]),
-];
+const MITGELIEFERT: &[(&str, &str, Dateien)] = &[("Leeres Projekt", "Nur eine main.tex", &[datei!("leer", "main.tex")])];
 
 /// Was LaTeX beim Kompilieren selbst erzeugt, gehört in keine Vorlage.
 const HILFSDATEIEN: [&str; 13] =
@@ -47,6 +30,8 @@ pub struct Vorlage {
     name: String,
     beschreibung: String,
     eigene: bool,
+    /// Aus Angaben entstanden, lässt sich also anpassen.
+    angaben: bool,
 }
 
 fn ballast(name: &str) -> bool {
@@ -58,7 +43,7 @@ fn uebergehen(name: &str) -> bool {
     ballast(name) || HILFSDATEIEN.iter().any(|e| klein.ends_with(&format!(".{e}")))
 }
 
-fn kopieren(von: &Path, nach: &Path) -> io::Result<()> {
+pub fn kopieren(von: &Path, nach: &Path) -> io::Result<()> {
     fs::create_dir_all(nach)?;
     for e in fs::read_dir(von)? {
         let e = e?;
@@ -109,7 +94,7 @@ fn entpacken(zip: &Path, nach: &Path, weg: fn(&str) -> bool) -> Ergebnis<()> {
 }
 
 /// Füllt einen neuen Ordner. Er erscheint erst, wenn alles da ist, und überschreibt nie etwas.
-fn neuer_ordner(ziel: &Path, fuellen: impl FnOnce(&Path) -> Ergebnis<()>) -> Ergebnis<()> {
+pub fn neuer_ordner(ziel: &Path, fuellen: impl FnOnce(&Path) -> Ergebnis<()>) -> Ergebnis<()> {
     if ziel.symlink_metadata().is_ok() {
         return Err("Diesen Namen gibt es schon.".into());
     }
@@ -129,7 +114,7 @@ fn neuer_ordner(ziel: &Path, fuellen: impl FnOnce(&Path) -> Ergebnis<()>) -> Erg
 fn uebernehmen(quelle: &Path, ziel: &Path) -> Ergebnis<()> {
     // Sonst würde sich der Ordner beim Kopieren in sich selbst wiederfinden.
     if ziel.starts_with(quelle) {
-        return Err("Eine Vorlage kann nicht in sich selbst liegen.".into());
+        return Err("Ein Layout kann nicht in sich selbst liegen.".into());
     }
     neuer_ordner(ziel, |b| if quelle.is_dir() { kopieren(quelle, b).map_err(|e| fehler("Kopieren fehlgeschlagen", e)) } else { entpacken(quelle, b, uebergehen) })
 }
@@ -164,7 +149,7 @@ fn packen(projekt: &Path, ziel: &Path) -> Ergebnis<()> {
     ergebnis
 }
 
-fn einfacher_name(name: &str) -> Ergebnis<&str> {
+pub fn einfacher_name(name: &str) -> Ergebnis<&str> {
     let name = name.trim();
     if name.contains('/') || name.starts_with('.') {
         return Err("Der Name darf keinen Schrägstrich enthalten und nicht mit einem Punkt beginnen.".into());
@@ -177,11 +162,11 @@ fn anlegen(eigene: &Path, ordner: &Path, name: &str, vorlage: &str, ist_eigene: 
     if ist_eigene {
         let quelle = eigene.join(einfacher_name(vorlage)?);
         if !quelle.is_dir() {
-            return Err("Diese Vorlage gibt es nicht mehr.".into());
+            return Err("Dieses Layout gibt es nicht mehr.".into());
         }
         uebernehmen(&quelle, &ziel)?;
     } else {
-        let (_, _, dateien) = MITGELIEFERT.iter().find(|v| v.0 == vorlage).ok_or("Diese Vorlage gibt es nicht.")?;
+        let (_, _, dateien) = MITGELIEFERT.iter().find(|v| v.0 == vorlage).ok_or("Dieses Layout gibt es nicht.")?;
         neuer_ordner(&ziel, |b| {
             for (pfad, text) in *dateien {
                 let datei = b.join(pfad);
@@ -203,11 +188,14 @@ fn auflisten(eigene: &Path) -> Vec<Vorlage> {
         .filter(|n| !n.starts_with('.'))
         .collect();
     namen.sort_by_key(|n| n.to_lowercase());
-    let mitgeliefert = MITGELIEFERT.iter().map(|(n, b, _)| Vorlage { name: n.to_string(), beschreibung: b.to_string(), eigene: false });
-    mitgeliefert.chain(namen.into_iter().map(|name| Vorlage { name, beschreibung: "Eigene Vorlage".into(), eigene: true })).collect()
+    let mitgeliefert = MITGELIEFERT.iter().map(|(n, b, _)| Vorlage { name: n.to_string(), beschreibung: b.to_string(), eigene: false, angaben: false });
+    mitgeliefert.chain(namen.into_iter().map(|name| {
+            let angaben = eigene.join(&name).join(crate::layout::ANGABEN).is_file();
+            Vorlage { name, beschreibung: if angaben { "Eigenes Layout" } else { "Aus fertigen Dateien" }.into(), eigene: true, angaben }
+        })).collect()
 }
 
-fn ordner(app: &AppHandle) -> Ergebnis<PathBuf> {
+pub fn ordner(app: &AppHandle) -> Ergebnis<PathBuf> {
     app.path().app_data_dir().map(|o| o.join("vorlagen")).map_err(|e| fehler("Kein Datenordner", e))
 }
 

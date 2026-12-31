@@ -1,37 +1,9 @@
-// Prüft Startseite, Vorlagen und den Chat mit Claude im Browser. Claude spielt die Attrappe.
+// Prüft den Chat mit Claude im Browser. Claude spielt die Attrappe.
 // Aufruf: node tests/fenster/claude.mjs [Bilderordner]
 import assert from 'node:assert/strict'
 import { bild, kasten, oeffnen, pruefen, reiter, schritt, seite } from './browser.mjs'
 
 await pruefen(async () => {
-  await schritt('Startseite: Vorlagen, Arbeitsordner, neues Projekt', async () => {
-    await seite.getByRole('radio', { name: 'Paper' }).waitFor()
-    assert.equal(await seite.locator('.kopf').count(), 0, 'Kein Projekt öffnet sich von selbst')
-    await seite.getByRole('button', { name: 'ZIP-Datei …' }).click()
-    assert.equal(await seite.locator('dialog input').inputValue(), 'Vorlage ü')
-    await seite.keyboard.press('Enter')
-    await seite.getByRole('radio', { name: 'Vorlage ü', checked: true }).waitFor()
-    await bild('startseite')
-    await seite.getByText('Ändern …').click()
-    await seite.locator('.ort b', { hasText: 'D:\\Uni ß' }).waitFor()
-    await seite.getByLabel('Name des Projekts').fill('Schon da')
-    await seite.keyboard.press('Enter')
-    await seite.getByText('Diesen Namen gibt es schon.').waitFor()
-    await seite.getByLabel('Name des Projekts').fill('Neue Arbeit')
-    await seite.keyboard.press('Enter')
-    await seite.locator('.kopf h1', { hasText: 'Neue Arbeit' }).waitFor()
-    assert.deepEqual(await seite.evaluate(() => window.angelegt), { arbeitsordner: 'D:\\Uni ß', name: 'Neue Arbeit', vorlage: 'Vorlage ü', eigene: true })
-    await seite.locator('.kopf .projekt').click()
-    await seite.getByRole('menuitem', { name: 'Als Vorlage speichern' }).click()
-    await seite.locator('dialog input').fill('Meine')
-    await seite.keyboard.press('Enter')
-    await seite.getByText('Vorlage „Meine“ gespeichert.').waitFor()
-    await seite.locator('.meldung').click()
-    await seite.getByLabel('Zur Startseite').click()
-    await seite.getByLabel('Vorlage Meine löschen').click()
-    await seite.locator('dialog').getByText('In den Papierkorb', { exact: true }).click()
-    await seite.getByRole('radio', { name: 'Meine' }).waitFor({ state: 'detached' })
-  })
   await oeffnen()
   await reiter('main.tex').waitFor()
   const ebene = seite.locator('.claude-ebene')

@@ -1,78 +1,20 @@
-// Erste Seite nach dem Start: zuletzt geöffnete Projekte und ein neues Projekt aus einer Vorlage.
-import { open } from '@tauri-apps/plugin-dialog'
-import { useEffect, useState } from 'react'
+// Erste Seite nach dem Start: zuletzt geöffnete Projekte mit Vorschau, neues Projekt, Layouts.
+import { useState } from 'react'
 import { fragen } from '../gemeinsam/Frage'
 import { melden } from '../gemeinsam/meldung'
 import { ordnername } from '../gemeinsam/ordnername'
-import { rust, type Vorlage } from '../gemeinsam/rust'
 import { Logo, Symbol } from '../gemeinsam/Symbol'
-import { projektOeffnen, projektVergessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
 import { Allgemein } from '../module/einstellungen/Allgemein'
+import { Layouts } from '../module/layout/Layouts'
+import { NeuesProjekt, neuesProjekt } from '../module/layout/NeuesProjekt'
+import { projektOeffnen, projektVergessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
+import { Projektvorschau } from '../module/uebersicht/Projektvorschau'
+import { zipOeffnen } from '../module/vorlagen/vorlagen'
 import { Fensterleiste } from './Fensterleiste'
-import { importieren, vorlageLoeschen, zipOeffnen } from '../module/vorlagen/vorlagen'
 
 const ordnerDavor = (pfad: string) => pfad.replace(/[\\/][^\\/]+[\\/]?$/, '')
 
-function NeuesProjekt() {
-  const [vorlagen, setVorlagen] = useState<Vorlage[]>([])
-  const [wahl, setWahl] = useState('Leeres Projekt')
-  const [name, setName] = useState('')
-  const [ordner, setOrdner] = useState('')
-  const [fehler, setFehler] = useState('')
-  const [laeuft, setLaeuft] = useState(false)
-  const laden = () => rust.vorlagen().then(setVorlagen).catch(melden)
-  useEffect(() => {
-    void laden()
-    void rust.arbeitsordner().then(setOrdner).catch(melden)
-  }, [])
-  const schluessel = (v: Vorlage) => (v.eigene ? `eigene/${v.name}` : v.name)
-  const vorlage = vorlagen.find((v) => schluessel(v) === wahl) ?? vorlagen[0]
-
-  const anlegen = async () => {
-    if (!vorlage) return
-    setLaeuft(true)
-    setFehler('')
-    try {
-      await projektOeffnen(await rust.projektAnlegen(ordner, name.trim(), vorlage.name, vorlage.eigene))
-    } catch (e) {
-      setFehler(String(e))
-    }
-    setLaeuft(false)
-  }
-  const ordnerWaehlen = async () => {
-    const pfad = await open({ directory: true, title: 'Ordner für neue Projekte wählen' })
-    if (!pfad) return
-    await rust.arbeitsordnerMerken(pfad)
-    setOrdner(pfad)
-  }
-  const importiert = (v: string) => void laden().then(() => setWahl(`eigene/${v}`))
-  return (
-    <section className="karte" aria-labelledby="neu">
-      <h2 id="neu">Neues Projekt</h2>
-      <form onSubmit={(e) => { e.preventDefault(); void anlegen() }}>
-        <input autoFocus aria-label="Name des Projekts" placeholder="Name, zum Beispiel Bachelorarbeit" value={name} spellCheck={false} onChange={(e) => { setName(e.target.value); setFehler('') }} />
-        <button className="knopf haupt" disabled={!name.trim() || !ordner || laeuft}>Anlegen</button>
-      </form>
-      <div className="falsch" role="alert">{fehler}</div>
-      <div className="vorlagen" role="radiogroup" aria-label="Vorlage">
-        {vorlagen.map((v) => (
-          <div key={schluessel(v)} className="vorlage">
-            <button role="radio" aria-checked={v === vorlage} onClick={() => setWahl(schluessel(v))}><b>{v.name}</b><small>{v.beschreibung}</small></button>
-            {v.eigene && <button className="knopf weg" title="Vorlage löschen" aria-label={`Vorlage ${v.name} löschen`} onClick={() => vorlageLoeschen(v.name, () => void laden())}><Symbol name="zu" groesse={11} /></button>}
-          </div>
-        ))}
-      </div>
-      <div className="zeile-knoepfe">
-        <span>Vorlage importieren:</span>
-        <button className="knopf zweit" onClick={() => void importieren('ordner', importiert).catch(melden)}>Ordner …</button>
-        <button className="knopf zweit" onClick={() => void importieren('zip', importiert).catch(melden)}>ZIP-Datei …</button>
-      </div>
-      <p className="ort"><span title={ordner}>Neue Projekte liegen in <b>{ordner}</b></span><button className="knopf zweit" onClick={() => void ordnerWaehlen().catch(melden)}>Ändern …</button></p>
-    </section>
-  )
-}
-
-function Zuletzt() {
+function Zuletzt({ wahl, waehlen }: { wahl: string; waehlen: (pfad: string) => void }) {
   const zuletzt = useProjekt((s) => s.einstellungen.zuletzt)
   const loeschen = (p: string) => fragen({ titel: 'Aus der Liste entfernen?', text: `„${ordnername(p)}“ verschwindet nur aus dieser Liste. Der Ordner bleibt, wo er ist.`, ja: 'Entfernen', tun: () => projektVergessen(p) })
   return (
@@ -81,30 +23,47 @@ function Zuletzt() {
       <div className="eintraege">
         {zuletzt.map((p) => (
           <div className="eintrag" key={p}>
-            <button title={p} onClick={() => void projektOeffnen(p).catch(melden)}><b>{ordnername(p)}</b><small>{ordnerDavor(p)}</small></button>
+            <button title={`${p}\nDoppelklick öffnet`} aria-pressed={p === wahl} onClick={() => waehlen(p)} onDoubleClick={() => void projektOeffnen(p).catch(melden)}><b>{ordnername(p)}</b><small>{ordnerDavor(p)}</small></button>
             <button className="knopf" title="Aus der Liste entfernen" aria-label={`${ordnername(p)} aus der Liste entfernen`} onClick={() => loeschen(p)}><Symbol name="zu" groesse={12} /></button>
           </div>
         ))}
-        {!zuletzt.length && <p className="nichts">Noch kein Projekt geöffnet.</p>}
-      </div>
-      <div className="zeile-knoepfe">
-        <button className="knopf zweit" onClick={() => void projektWaehlen()}><Symbol name="ordner" />Ordner öffnen …</button>
-        <button className="knopf zweit" title="Zum Beispiel ein Export aus Overleaf" onClick={() => void zipOeffnen().catch(melden)}><Symbol name="laden" />ZIP-Datei öffnen …</button>
       </div>
     </section>
   )
 }
 
+type Ansicht = { art: 'start' | 'einstellungen' | 'layouts' } | { art: 'neu'; name: string; ordner: string; layout?: string }
+
 export function Startseite() {
-  const [einstellen, setEinstellen] = useState(false)
+  const [ansicht, setAnsicht] = useState<Ansicht>({ art: 'start' })
+  const zuletzt = useProjekt((s) => s.einstellungen.zuletzt)
+  const [wahl, setWahl] = useState('')
+  const gewaehlt = zuletzt.includes(wahl) ? wahl : zuletzt[0]
+  const start = () => setAnsicht({ art: 'start' })
+  const neu = (layout?: string) => void neuesProjekt((name, ordner) => setAnsicht({ art: 'neu', name, ordner, layout })).catch(melden)
+  const einstellen = ansicht.art === 'einstellungen'
   return (
     <>
     <Fensterleiste>
-      <button className="knopf" onClick={() => setEinstellen(!einstellen)}><Symbol name={einstellen ? 'zu' : 'regler'} />{einstellen ? 'Schließen' : 'Einstellungen'}</button>
+      {(einstellen || ansicht.art === 'start') && <button className="knopf" onClick={() => setAnsicht({ art: einstellen ? 'start' : 'einstellungen' })}><Symbol name={einstellen ? 'zu' : 'regler'} />{einstellen ? 'Schließen' : 'Einstellungen'}</button>}
     </Fensterleiste>
-    <main className="start">
-      <header><Logo groesse={40} /><h1>Texwell</h1></header>
-      {einstellen ? <div className="einstellungen"><Allgemein /></div> : <div className="spalten"><Zuletzt /><NeuesProjekt /></div>}
+    <main className={`start ${ansicht.art === 'neu' || ansicht.art === 'layouts' ? 'breit' : ''}`}>
+      {ansicht.art === 'neu' ? <NeuesProjekt name={ansicht.name} ordner={ansicht.ordner} layout={ansicht.layout} zurueck={start} />
+        : ansicht.art === 'layouts' ? <Layouts zurueck={start} projektDamit={neu} />
+        : <>
+          <header>
+            <Logo groesse={40} /><h1>Texwell</h1>
+            {!einstellen && <div className="wege">
+              <button className="knopf haupt" onClick={() => neu()}><Symbol name="neu" />Neues Projekt</button>
+              <button className="knopf zweit" onClick={() => void projektWaehlen()}><Symbol name="ordner" />Ordner öffnen …</button>
+              <button className="knopf zweit" title="Zum Beispiel ein Export aus Overleaf" onClick={() => void zipOeffnen().catch(melden)}><Symbol name="laden" />ZIP-Datei öffnen …</button>
+              <button className="knopf zweit" title="Aussehen neuer Projekte" onClick={() => setAnsicht({ art: 'layouts' })}><Symbol name="gliederung" />Layouts</button>
+            </div>}
+          </header>
+          {einstellen ? <div className="einstellungen"><Allgemein /></div>
+            : gewaehlt ? <div className="spalten"><Zuletzt wahl={gewaehlt} waehlen={setWahl} /><Projektvorschau key={gewaehlt} pfad={gewaehlt} /></div>
+            : <p className="leise">Noch kein Projekt geöffnet. Leg ein neues an oder öffne einen Ordner.</p>}
+        </>}
     </main>
     </>
   )
