@@ -49,7 +49,7 @@ src/                      Oberfläche (React, TypeScript)
   module/formatieren/     Strg+Alt+F: ordnen.ts (Einzüge, Umbrüche, bündige Tabellen), formatieren.ts, Formatierstand.tsx (in der Statusleiste)
   module/git/             git.ts (Commit, Push, Pull), GitReiter, Commits.tsx (Graph), Konflikt, stellen.ts (Konfliktzeichen zerlegen)
   module/projekt/         Projekt öffnen, index.ts (Hauptdatei, Labels, Quellen), texte.ts
-  module/kompilieren/     wann kompiliert wird, pausen.ts (Schreibpause, Halbfertiges), log.ts (Fehler auf Deutsch), Fehlerliste
+  module/kompilieren/     wann kompiliert wird, pausen.ts (Schreibpause, Halbfertiges), log.ts (Fehler auf Deutsch), ursache.ts (wo es wirklich hakt), Fehlerliste
   module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern
   module/suche/           Suche im Projekt, Feld über dem Dateibaum; ersetzen.ts (im ganzen Projekt)
   module/historie/        historie.ts (wann ein Stand entsteht, Zurückgehen), graph.ts und Aeste.tsx (Äste, auch für Git), Vergleich
@@ -123,6 +123,7 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Fremdes SVG kommt nur durch `einlesen` in die Oberfläche und nur in den Schattenbaum.
 - `pdftocairo` immer mit `-noshrink -nocenter` aufrufen, auch zum Nachmessen. Sonst verkleinert es den Inhalt unbemerkt.
 - `public/druck.html` darf kein `<style>` enthalten. Tauri sperrt sonst die Stil-Attribute der Zeichnung.
+- Welche Fehler klein sind, entscheidet nur `kleine_fehler` in `kompilieren/mod.rs`. Die Oberfläche richtet sich nach `art: 'gut'`.
 - Was TeX im Projekt findet, sagt nur `Orte::auffindbar`: Pfade zählen ab der Hauptdatei und ab dem Projektordner. Eine eigene Suche übersieht Dateien.
 - Automatische Läufe speichern nicht selbst. Sonst löst jedes Tippen über den Fingerabdruck den nächsten Lauf aus.
 - Einzelne neue Diagramme nimmt `nebenher` in `.texwell/gemerkt/bau` auf. Es darf die Hilfsdateien des sichtbaren Laufs nicht anfassen.

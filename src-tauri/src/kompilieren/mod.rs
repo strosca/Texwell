@@ -248,6 +248,55 @@ pub fn fehlende_datei(log: &str) -> Option<String> {
     })
 }
 
+/// Die Fehler des letzten Durchgangs, wenn LaTeX über alle hinweggekommen ist und das PDF taugt:
+/// Es fehlt dann höchstens das Zeichen oder der Befehl selbst. `None` bei allem Ernsteren.
+fn kleine_fehler(orte: &Orte) -> Option<Vec<String>> {
+    const KLEIN: [&str; 11] = [
+        "Undefined control sequence", "Misplaced alignment tab character &", "Extra alignment tab", "Missing $ inserted", "Extra }, or forgotten $", "Missing } inserted", "Too many }'s",
+        "Double superscript", "Double subscript", "You can't use `macro parameter character #'", "There's no line here to end",
+    ];
+    /// Mehr davon heißt meist: Ein Paket fehlt, oder das Dokument ist durcheinander.
+    const HOECHSTENS_KLEIN: usize = 25;
+    let (log, literatur) = (text(&orte.hilfs("log")), text(&orte.hilfs("blg")));
+    if !log.contains("Output written on") || literatur.contains("ERROR - ") || !orte.hilfs("pdf").is_file() {
+        return None;
+    }
+    let mut liste = Vec::new();
+    for z in log.lines() {
+        let meldung = z.strip_prefix("! ").or_else(|| {
+            // `datei.tex:12: Meldung`
+            let (vorn, m) = z.split_once(": ")?;
+            let (datei, nr) = vorn.rsplit_once(':')?;
+            (datei.contains('.') && !nr.is_empty() && nr.bytes().all(|b| b.is_ascii_digit())).then_some(m)
+        });
+        let Some(m) = meldung else { continue };
+        if !KLEIN.iter().any(|k| m.contains(k)) {
+            return None;
+        }
+        liste.push(z.to_owned());
+    }
+    (!liste.is_empty() && liste.len() <= HOECHSTENS_KLEIN).then_some(liste)
+}
+
+/// In Quellen steht oft ein blankes `&`, etwa in „Wiley & Sons“. Dort kann nur das Zeichen gemeint sein,
+/// also liest TeX es im Literaturverzeichnis so. Leer, wenn es nicht vorkommt oder eine Quelle Tabellen
+/// oder Matrizen enthält.
+fn und_in_quellen(orte: &Orte) -> Ergebnis<String> {
+    let mut noetig = false;
+    for (_, datei) in orte.auffindbar()?.iter().filter(|(p, _)| p.to_lowercase().ends_with(".bib")) {
+        let t = text(datei);
+        if ["\\begin{", "matrix", "\\cases", "\\halign"].iter().any(|b| t.contains(b)) {
+            return Ok(String::new());
+        }
+        noetig |= t.replace("\\&", "").contains('&');
+    }
+    if !noetig || orte.stamm.contains(['#', '%', '{', '}', '\\', '^', '~']) {
+        return Ok(String::new());
+    }
+    let bei = |wann: &str, art: u8| format!("\\AddToHook{{file/{wann}}}{{\\edef\\twdatei{{\\detokenize\\expandafter{{\\CurrentFile}}}}\\ifx\\twdatei\\twbbl\\catcode38={art} \\fi}}");
+    Ok(format!("\\ifdefined\\AddToHook\\edef\\twbbl{{\\detokenize{{{}.bbl}}}}{}{}\\fi ", orte.stamm, bei("before", 12), bei("after", 4)))
+}
+
 /// Bereitet nach einem guten Lauf die nächsten vor: speichert den Vorspann und nimmt geänderte
 /// Diagramme auf. Läuft nebenher und hält nichts auf.
 pub fn vorarbeiten(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Werkstatt) -> Ergebnis<()> {
@@ -374,7 +423,7 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
     let vorlauf = Vorspann { tex, orte: &orte };
     let mut mit_vorspann = merken && auftrag.engine == Engine::Pdflatex;
     // Was nur mit gespeichertem Vorspann scheiterte, ist vielleicht gar kein Fehler im Text.
-    let mut verdacht: Option<String> = None;
+    let mut verdacht: Option<(String, Option<Vec<String>>)> = None;
     if auftrag.neu {
         vorlauf.vergessen();
         werkstatt.rund.lock().unwrap().remove(&schluessel);
@@ -394,10 +443,11 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
             return Ok(abgebrochen());
         }
         melden("Kompiliert".into());
-        let vorweg = format!("{}{start}", if let Vorbereitet::Mit(v) = &vorbereitet { v.as_str() } else { "" });
+        let und = und_in_quellen(&orte)?;
+        let vorweg = format!("{und}{}{start}", if let Vorbereitet::Mit(v) = &vorbereitet { v.as_str() } else { "" });
 
         // Meist ändert sich nur Text. Dann genügt ein Durchgang ohne den Umweg über latexmk.
-        let stand = drumherum(projekt, &orte, &format!("{:?} {start} {}", auftrag.engine, auftrag.merken))?;
+        let stand = drumherum(projekt, &orte, &format!("{:?} {und}{start} {}", auftrag.engine, auftrag.merken))?;
         let rund = werkstatt.rund.lock().unwrap().remove(&schluessel);
         let mut direkt = None;
         let mut genuegt = false;
@@ -411,54 +461,61 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
             if abbruch.ist_ab() {
                 return Ok(abgebrochen());
             }
-            genuegt = ende.ok && notizen(&hilfsordner) == vorher;
-            if ende.ok && !genuegt {
+            let gut = ende.ok || kleine_fehler(&orte).is_some();
+            genuegt = gut && notizen(&hilfsordner) == vorher;
+            if gut && !genuegt {
                 balken.durchgang();
                 if orte.zwischenstand() {
                     zwischenstand();
                 }
             }
-            if genuegt || !ende.ok {
+            if genuegt || !gut {
                 direkt = Some(ende);
             }
         }
 
-        let mut befehl = tex.befehl("latexmk.exe");
-        umgebung(&mut befehl, &orte);
-        // -norc: Eine latexmkrc ist ein Programm. Sie läuft nur, wenn der Nutzer das erlaubt hat.
-        befehl.arg("-norc");
-        if let Some(hinauf) = orte.biber_hinauf()? {
-            befehl.arg("-e").arg(format!("$biber='biber --input-directory={hinauf} %O %S';"));
-        }
-        if auftrag.shell_escape {
-            for rc in ["latexmkrc", ".latexmkrc"] {
-                if orte.ordner.join(rc).is_file() {
-                    befehl.args(["-r", rc]);
-                }
+        let latexmk = |trotzdem: bool| -> Ergebnis<std::process::Command> {
+            let mut befehl = tex.befehl("latexmk.exe");
+            umgebung(&mut befehl, &orte);
+            // -norc: Eine latexmkrc ist ein Programm. Sie läuft nur, wenn der Nutzer das erlaubt hat.
+            befehl.arg("-norc");
+            if let Some(hinauf) = orte.biber_hinauf()? {
+                befehl.arg("-e").arg(format!("$biber='biber --input-directory={hinauf} %O %S';"));
             }
-            befehl.arg("-shell-escape");
-        }
-        befehl.arg(match auftrag.engine {
-            Engine::Pdflatex => "-pdf",
-            Engine::Xelatex => "-xelatex",
-            Engine::Lualatex => "-lualatex",
-        });
-        befehl.args(["-outdir=.texwell", "-auxdir=.texwell", "-synctex=1", "-interaction=nonstopmode", "-file-line-error"]);
-        if neu {
-            befehl.arg("-gg");
-        }
+            if auftrag.shell_escape {
+                for rc in ["latexmkrc", ".latexmkrc"] {
+                    if orte.ordner.join(rc).is_file() {
+                        befehl.args(["-r", rc]);
+                    }
+                }
+                befehl.arg("-shell-escape");
+            }
+            befehl.arg(match auftrag.engine {
+                Engine::Pdflatex => "-pdf",
+                Engine::Xelatex => "-xelatex",
+                Engine::Lualatex => "-lualatex",
+            });
+            befehl.args(["-outdir=.texwell", "-auxdir=.texwell", "-synctex=1", "-interaction=nonstopmode", "-file-line-error"]);
+            if trotzdem {
+                // Sonst hört latexmk beim ersten Fehler auf, und Verweise bleiben Fragezeichen.
+                befehl.arg("-f");
+            } else if neu {
+                befehl.arg("-gg");
+            }
+            if let Some(f) = &format {
+                befehl.arg(format!("-latexoption={f}"));
+            }
+            if !vorweg.is_empty() {
+                // Sonst heißt das PDF wie die Liste, weil TeX sie zuerst liest.
+                befehl.arg("-usepretex").arg(format!("-pretex={vorweg}")).arg(format!("-jobname={}", orte.stamm));
+            }
+            befehl.arg(if orte.name.starts_with('-') { format!("./{}", orte.name) } else { orte.name.clone() });
+            Ok(befehl)
+        };
         let mit_liste = matches!(vorbereitet, Vorbereitet::Mit(_));
-        if let Some(f) = &format {
-            befehl.arg(format!("-latexoption={f}"));
-        }
-        if !vorweg.is_empty() {
-            // Sonst heißt das PDF wie die Liste, weil TeX sie zuerst liest.
-            befehl.arg("-usepretex").arg(format!("-pretex={vorweg}")).arg(format!("-jobname={}", orte.stamm));
-        }
-        befehl.arg(if orte.name.starts_with('-') { format!("./{}", orte.name) } else { orte.name.clone() });
 
         let mut laeufe = 0;
-        let weiter = |zeile: &str| {
+        let mut weiter = |zeile: &str| {
             // latexmk beginnt den nächsten Durchgang, also ist der vorige ohne Fehler durch.
             if zeile.starts_with("Run number ") {
                 if !zeile.contains("'biber") && !zeile.contains("'bibtex") && !zeile.contains("'makeindex") {
@@ -470,13 +527,17 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
                 }
             }
         };
-        let ende = if let Vorbereitet::Gescheitert(ende) = vorbereitet {
+        let mut ende = if let Vorbereitet::Gescheitert(ende) = vorbereitet {
             ende
         } else if let Some(ende) = direkt {
             ende
         } else {
-            ausfuehren_mit(&mut befehl, Some(abbruch), HOECHSTENS, weiter, |s| balken.lesen(s)).map_err(|e| fehler("latexmk ließ sich nicht starten", e))?
+            ausfuehren_mit(&mut latexmk(false)?, Some(abbruch), HOECHSTENS, &mut weiter, |s| balken.lesen(s)).map_err(|e| fehler("latexmk ließ sich nicht starten", e))?
         };
+        let unbewaehrt = fertig.as_ref().is_some_and(|f| !f.bewaehrt);
+        if !ende.ok && !genuegt && !unbewaehrt && !ende.zeit_um && !abbruch.ist_ab() && kleine_fehler(&orte).is_some() {
+            ende = ausfuehren_mit(&mut latexmk(true)?, Some(abbruch), HOECHSTENS, &mut weiter, |s| balken.lesen(s)).map_err(|e| fehler("latexmk ließ sich nicht starten", e))?;
+        }
         if abbruch.ist_ab() {
             return Ok(abgebrochen());
         }
@@ -489,18 +550,20 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         }
         if !ende.ok && let Some(f) = &fertig && !f.bewaehrt {
             mit_vorspann = false;
-            verdacht = Some(f.schluessel.clone());
+            verdacht = Some((f.schluessel.clone(), kleine_fehler(&orte)));
             continue;
         }
-        if ende.ok {
-            if let Some(s) = &verdacht {
-                vorlauf.vermerken(s, false);
+        let kleine = if ende.ok { None } else { kleine_fehler(&orte) };
+        if ende.ok || kleine.is_some() {
+            if let Some((s, damals)) = &verdacht {
+                // Dieselben kleinen Fehler mit und ohne: Dann liegt es am Text, nicht am Format.
+                vorlauf.vermerken(s, kleine.is_some() && *damals == kleine);
             } else if let Some(f) = &fertig && !f.bewaehrt && text(&orte.hilfs("log")).contains(".texwell/vorspann/start.tex") {
                 // War nichts zu tun, hat latexmk es gar nicht benutzt.
                 vorlauf.vermerken(&f.schluessel, true);
             }
             // Gilt nur, wenn sich in der Zwischenzeit nichts geändert hat.
-            if genuegt || drumherum(projekt, &orte, &format!("{:?} {start} {}", auftrag.engine, auftrag.merken))? == stand {
+            if genuegt || drumherum(projekt, &orte, &format!("{:?} {und}{start} {}", auftrag.engine, auftrag.merken))? == stand {
                 werkstatt.rund.lock().unwrap().insert(schluessel, stand);
             }
             if orte.hilfs("pdf").is_file() {
@@ -528,7 +591,10 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
             continue;
         }
         // Halbe Hilfsdateien eines abgebrochenen Laufs erzeugen Fehler, die es im Text nicht gibt.
-        if !geheilt && (halb || kaputte_hilfsdatei(&protokoll)) {
+        // Endete Texwell mitten im Lauf, weiß es davon nichts mehr. latexmk rührt dann nichts an, solange
+        // sich keine Datei ändert.
+        let steckt_fest = ende.ausgabe.contains("gave an error in previous invocation");
+        if !geheilt && (halb || steckt_fest || kaputte_hilfsdatei(&protokoll)) {
             geheilt = true;
             neu = true;
             continue;

@@ -1,0 +1,113 @@
+./main.tex:6: File ended while scanning use of \field.
+<inserted text> 
+                \par 
+l.6 \begin{document}
+                    
+
+./main.tex:9: Undefined control sequence.
+\meins ->Text \auchnicht 
+                         {} da
+l.9 \meins
+          
+
+./main.tex:14: Undefined control sequence.
+<argument>  a &= b \\ c &= \falsch 
+                                   {d} 
+l.14 \end{align}
+                
+
+./main.tex:14: Undefined control sequence.
+<argument>  a &= b \\ c &= \falsch 
+                                   {d} 
+l.14 \end{align}
+                
+
+./main.tex:19: Extra alignment tab has been changed to \cr.
+<recently read> \endtemplate 
+                             
+l.19 \end{tabularx}
+                   
+
+./main.tex:19: Undefined control sequence.
+<inserted text> {XX} a & b \\ c & d & e \\ g & \nochwas 
+                                                        h 
+l.19 \end{tabularx}
+                   
+
+./main.tex:19: Extra alignment tab has been changed to \cr.
+<recently read> \endtemplate 
+                             
+l.19 \end{tabularx}
+                   
+
+./main.tex:19: Undefined control sequence.
+<inserted text> {XX} a & b \\ c & d & e \\ g & \nochwas 
+                                                        h 
+l.19 \end{tabularx}
+                   
+
+./main.tex:19: Extra alignment tab has been changed to \cr.
+<recently read> \endtemplate 
+                             
+l.19 \end{tabularx}
+                   
+
+./main.tex:19: Undefined control sequence.
+<inserted text> {XX} a & b \\ c & d & e \\ g & \nochwas 
+                                                        h 
+l.19 \end{tabularx}
+                   
+
+./main.tex:22: Missing $ inserted.
+<inserted text> 
+                $
+l.22 
+     
+
+./main.tex:23: Missing $ inserted.
+<inserted text> 
+                $
+l.23 Fuß\footnote{hier a_b drin}
+                                  \& \textbf{x & y}
+
+./main.tex:23: Missing $ inserted.
+<inserted text> 
+                $
+l.23 Fuß\footnote{hier a_b drin}
+                                  \& \textbf{x & y}
+
+./main.tex:23: Misplaced alignment tab character &.
+<argument> x &
+               y
+l.23 Fuß\footnote{hier a_b drin} \& \textbf{x & y}
+                                                   
+
+./main.tex:25: Missing \endcsname inserted.
+<to be read again> 
+                   \let 
+l.25 \end
+         {document}
+
+./main.tex:25: Undefined control sequence.
+<argument> \blx@bbl@data 
+                         
+l.25 \end
+         {document}
+
+./main.tex:25: Missing \endcsname inserted.
+<to be read again> 
+                   \let 
+l.25 \end
+         {document}
+
+./main.tex:25: Use of \reserved@a doesn't match its definition.
+\kernel@ifnextchar #1#2#3->\let \reserved@d =#1\def \reserved@a {
+                                                                 #2}\def \reserved@b {#3}\futurelet \@let@token \@ifnch 
+l.25 \end
+         {document}
+
+./main.tex:25: Use of \\blx@imc@printtext doesn't match its definition.
+\kernel@ifnextchar #1#2#3->\let \reserved@d =#1\def \reserved@a {#2}
+                                                                    \def \reserved@b {#3}\futurelet \@let@token \@ifnch 
+l.25 \end
+         {document}

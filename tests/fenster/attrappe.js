@@ -64,12 +64,12 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
       abbruch()
       const ab = await new Promise((ok) => { abbruch = () => ok(true); setTimeout(() => ok(false), window.dauer) })
       if (ab) return { art: 'abgebrochen', log: '', literatur: '', hinweis: null, pdfTrotzdem: false, dauerMs: 0 }
-      const schlecht = Object.entries(f).find(([, t]) => t.includes('\\gibtsnicht'))
-      const zeile = schlecht && schlecht[1].split('\n').findIndex((z) => z.includes('\\gibtsnicht')) + 1
-      if (!schlecht) bild = pdf(`Lauf ${window.laeufe.length}`)
+      const schlecht = Object.entries(f).find(([, t]) => /\\gibtsnicht|\\begin\{nichts\}/.test(t))
+      const zeile = schlecht && schlecht[1].split('\n').findIndex((z) => /\\gibtsnicht|\\begin\{nichts\}/.test(z)) + 1, klein = schlecht?.[1].includes('\\gibtsnicht')
+      if (!schlecht || klein) bild = pdf(`Lauf ${window.laeufe.length}`)
       return {
-        art: schlecht ? 'fehler' : 'gut', literatur: '', hinweis: null, pdfTrotzdem: !!schlecht, dauerMs: 1234,
-        log: schlecht ? `./${schlecht[0]}:${zeile}: Undefined control sequence.\nl.${zeile} \\gibtsnicht\n` : "(./main.tex (./kapitel/03-theorie.tex\n\nLaTeX Warning: Reference `fig:profil' on page 1 undefined on input line 19.\n\n))",
+        art: schlecht && !klein ? 'fehler' : 'gut', literatur: '', hinweis: null, pdfTrotzdem: !!schlecht && !klein, dauerMs: 1234,
+        log: schlecht && !klein ? `./${schlecht[0]}:${zeile}: LaTeX Error: Environment nichts undefined.\n\nl.${zeile} \\begin{nichts}\n` : schlecht ? `./${schlecht[0]}:${zeile}: Undefined control sequence.\nl.${zeile} \\gibtsnicht\n` : "(./main.tex (./kapitel/03-theorie.tex\n\nLaTeX Warning: Reference `fig:profil' on page 1 undefined on input line 19.\n\n))",
       }
     },
     pdf_lesen: () => bild, pdf_uebernehmen: () => { bild = pdf('mit Fehlern') },

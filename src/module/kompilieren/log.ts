@@ -1,12 +1,19 @@
 // Macht aus dem Protokoll von TeX eine lesbare Liste auf Deutsch.
+import type { Projekttext } from '../../gemeinsam/rust'
+import { ausschnitte, literaturstellen, namensstelle, ursache, type Ort } from './ursache'
+
 export type Problem = {
-  art: 'fehler' | 'warnung' | 'hinweis'
+  /** `klein`: LaTeX ist darüber hinweggegangen, das PDF ist trotzdem aktuell. */
+  art: 'fehler' | 'klein' | 'warnung' | 'hinweis'
   text: string
   /** Originalmeldung, wenn die deutsche sie nicht wiedergibt. */
   original: string
   /** Ab dem Projektordner. Fehlt, wenn die Stelle nicht zum Projekt gehört. */
   pfad?: string
   zeile?: number
+  /** Stelle in der Zeile, wenn sie genau bekannt ist. */
+  von?: number
+  bis?: number
 }
 
 type Regel = [RegExp, string | ((t: RegExpExecArray) => string)]
@@ -78,7 +85,11 @@ export function projektpfad(roh: string, projekt: string, ordner: string): strin
   return teile.includes('.texwell') ? undefined : teile.join('/')
 }
 
-export function auswerten(log: string, literatur: string, projekt: string, haupt: string): Problem[] {
+/** Folgen eines fehlenden $. Sie sagen nichts Neues. */
+const FOLGE = /^Extra \}, or forgotten \$|^Missing [{}] inserted/
+
+/** `gut`: Das PDF ist entstanden, Fehler darin sind also klein. `texte`: das Projekt beim Kompilieren. */
+export function auswerten(log: string, literatur: string, projekt: string, haupt: string, texte: Projekttext[] = [], gut = false): Problem[] {
   const ordner = haupt.slice(0, Math.max(0, haupt.lastIndexOf('/')))
   const liste: Problem[] = []
   const gesehen = new Set<string>()
@@ -118,9 +129,14 @@ export function auswerten(log: string, literatur: string, projekt: string, haupt
         text = befehl ? `Den Befehl ${befehl} gibt es nicht. Tippfehler, oder fehlt ein Paket?` : 'Unbekannter Befehl. Tippfehler, oder fehlt ein Paket?'
       }
       const nr = Number(mitOrt?.[2] ?? stelle?.[1])
+      const pfad = mitOrt ? ort(mitOrt[1]) : datei()
+      const genau = texte.length ? ursache(roh, pfad, nr || undefined, ausschnitte(zeilen.slice(i + 1, bis + 2)), texte) : null
+      const wo = genau ?? { pfad, zeile: nr || undefined }
+      const davor = liste.findLast((p) => p.art === 'fehler')
+      if (FOLGE.test(roh) && davor?.original.includes('Missing $') && (!wo.pfad || (davor.pfad === wo.pfad && Math.abs((davor.zeile ?? 0) - (wo.zeile ?? 0)) < 3))) { i = bis; continue }
       dazu({
         art: 'fehler', text, original: (quelle ? `${quelle}: ` : '') + roh + (stelle?.[2] ? `\n${stelle[2].trim()}` : ''),
-        pfad: mitOrt ? ort(mitOrt[1]) : datei(), zeile: nr || undefined,
+        ...wo,
       })
       i = bis
       continue
@@ -133,7 +149,9 @@ export function auswerten(log: string, literatur: string, projekt: string, haupt
       if (UNNOETIG.test(roh) || z.startsWith('LaTeX Font')) continue
       const nr = /on input line (\d+)/.exec(roh)
       const rein = roh.replace(/ on input line \d+\.?$/, '').trim()
-      dazu({ art: 'warnung', text: deuten(WARNUNGEN, roh) ?? (warnung[1] ? `${warnung[1]}: ${rein}` : rein), original: roh, pfad: datei(), zeile: nr ? Number(nr[1]) : undefined })
+      const name = /^(Reference|Citation|Label) '?`?([^']*)'/.exec(roh), zeile = nr ? Number(nr[1]) : undefined
+      const genau = name && namensstelle(({ Reference: 'ref', Citation: 'cite', Label: 'label' } as const)[name[1] as 'Label'], name[2], datei(), zeile, texte)
+      dazu({ art: 'warnung', text: deuten(WARNUNGEN, roh) ?? (warnung[1] ? `${warnung[1]}: ${rein}` : rein), original: roh, ...(genau ?? { pfad: datei(), zeile }) })
       continue
     }
     const kasten = /^(Overfull|Underfull) \\([hv])box \((.*?)\).*?(?:at lines? (\d+)|has occurred|detected)/.exec(z)
@@ -164,7 +182,7 @@ export function auswerten(log: string, literatur: string, projekt: string, haupt
     const quelle = /Cannot find '([^']+)'/.exec(roh)
     // Fehlende Quellen meldet schon LaTeX, mit Zeile.
     if (fehlt) continue
-    dazu({ art: art === 'ERROR' ? 'fehler' : 'warnung', text: quelle ? `Die Literaturdatei „${quelle[1]}“ fehlt.` : `Literatur: ${roh}`, original: `Biber: ${roh}` })
+    dazu({ art: art === 'ERROR' ? 'fehler' : 'warnung', text: quelle ? `Die Literaturdatei „${quelle[1]}“ fehlt.` : `Literatur: ${roh}`, original: `Biber: ${roh}`, ...(quelle && namensstelle('datei', quelle[1], undefined, undefined, texte)) })
   }
   if (/^White space in argument/m.test(bib))
     dazu({ art: 'fehler', text: 'BibTeX verträgt bei \\include keine Leerzeichen im Pfad. Benenne den Ordner um, oder nimm \\input statt \\include.', original: 'White space in argument' })
@@ -173,6 +191,18 @@ export function auswerten(log: string, literatur: string, projekt: string, haupt
   for (const [, name] of bib.matchAll(/^I couldn't open (?:database|style) file (.+)$/gm))
     dazu({ art: 'fehler', text: `Die Datei „${name}“ für die Literatur fehlt.`, original: `I couldn't open file ${name}` })
 
-  const rang = { fehler: 0, warnung: 1, hinweis: 2 }
+  // Ein % schneidet den Rest der Angabe ab. Was TeX danach meldet, ist nur Durcheinander.
+  const abgeschnitten = literaturstellen(texte, '%')
+  if (abgeschnitten.length) {
+    const ende = (p: Problem) => p.art === 'fehler' && /\\(printbibliography|bibliography\b|end\s*\{document\})/.test(texte.find((t) => t.pfad === p.pfad)?.text.split('\n')[(p.zeile ?? 0) - 1] ?? '')
+    liste.splice(0, liste.length, ...liste.filter((p) => !ende(p) && (p.pfad || p.art !== 'fehler')))
+    for (const o of abgeschnitten) liste.push({ art: 'fehler', text: 'Ein % in der Quelle schneidet den Rest ab. Schreib \\%.', original: '% in der Literatur', ...o })
+  }
+  // Das & in Quellen setzt Texwell richtig. Anderswo, etwa bei Overleaf, würde es fehlen.
+  const gleich = (o: Ort) => liste.some((p) => p.pfad === o.pfad && p.zeile === o.zeile && p.von === o.von)
+  for (const o of literaturstellen(texte, '&')) if (!gleich(o)) liste.push({ art: 'klein', text: 'Ein & in der Quelle gehört als \\& geschrieben. In diesem PDF steht es richtig.', original: '& in der Literatur', ...o })
+  if (gut) for (const p of liste) if (p.art === 'fehler') p.art = 'klein'
+
+  const rang = { fehler: 0, klein: 1, warnung: 2, hinweis: 3 }
   return liste.sort((a, b) => rang[a.art] - rang[b.art])
 }

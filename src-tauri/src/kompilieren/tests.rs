@@ -79,12 +79,69 @@ fn echter_lauf_mit_umlauten_synctex_und_letztem_guten_pdf() {
     let z = zum_text(&tex, &t.p, &a.haupt, 1, s.x + 35.0, s.y + s.hoehe / 2.0).unwrap().expect("Zeile im Text");
     assert_eq!(z, Zeile { pfad: "Kapitel ü/Einführung.tex".into(), zeile: 2 });
 
-    fs::write(t.p.join("Kapitel ü/Einführung.tex"), "\\section{Übung}\n\\gibtsnicht\n").unwrap();
+    fs::write(t.p.join("Kapitel ü/Einführung.tex"), "\\section{Übung}\n\\begin{gibtsnicht}\n").unwrap();
     let r = lauf(&tex, &t.p, &a, &w);
     assert_eq!(r.art, Art::Fehler);
-    assert!(r.log.contains("Einführung.tex:2: Undefined control sequence"), "{}", r.log);
+    assert!(r.log.contains("Einführung.tex:2: LaTeX Error: Environment gibtsnicht undefined"), "{}", r.log);
     assert!(r.pdf_trotzdem);
     assert_eq!(fs::read(orte.anzeige("pdf")).unwrap(), gut, "Das letzte gute PDF bleibt");
+}
+
+/// Über Kleinigkeiten kommt LaTeX hinweg. Dann ist das neue PDF zu sehen, mit richtigen Verweisen,
+/// und das nächste Tippen bleibt schnell. Ein blankes & in einer Quelle ist gar kein Fehler mehr.
+#[test]
+fn kleine_fehler_halten_das_pdf_nicht_auf() {
+    let Some(tex) = tex() else { return };
+    let faelle = [("\\usepackage[backend=biber]{biblatex}\n\\addbibresource{b.bib}", "\\printbibliography"), ("", "\\bibliographystyle{plain}\\bibliography{b}")];
+    std::thread::scope(|s| {
+        for (kopf, ende) in faelle {
+            let tex = &tex;
+            s.spawn(move || {
+                let main = |text: &str| format!("\\documentclass{{article}}\n{kopf}\n\\begin{{document}}\n\\section{{Eins}}\\label{{s}}\n{text} \\ref{{s}} \\cite{{a}}\n{ende}\n\\end{{document}}\n");
+                let t = projekt(&[("Größe 1.tex", &main("Hallo \\gibtsnicht")), ("b.bib", "@book{a, author={Eva Muster}, title={Bau & Boden}, year=2020, publisher={Wiley & Sons}}\n")]);
+                let (w, a) = (Werkstatt::default(), auftrag("Größe 1.tex"));
+                let fehler = |r: &Resultat| r.log.lines().filter(|z| z.contains(".tex:") && z.contains(": ")).map(str::to_owned).collect::<Vec<_>>();
+                let r = lauf(tex, &t.p, &a, &w);
+                assert_eq!(r.art, Art::Gut, "{:?}\n{}", r.hinweis, r.log);
+                assert_eq!(fehler(&r), [format!("./Größe 1.tex:{}: Undefined control sequence.", 5 + kopf.matches('\n').count())]);
+                assert!(!r.log.contains("There were undefined references") && !r.log.contains("Citation"), "Verweise sind aufgelöst: {}", r.log);
+                assert!(Orte::neu(&t.p, &a.haupt).unwrap().anzeige("pdf").is_file());
+
+                // Der gespeicherte Vorspann gilt trotz des Fehlers als bewährt.
+                vorarbeiten(tex, &t.p, &a, &w).unwrap();
+                fs::write(t.p.join("Größe 1.tex"), main("Welt \\gibtsnicht")).unwrap();
+                assert_eq!(lauf(tex, &t.p, &a, &w).art, Art::Gut);
+                fs::write(t.p.join("Größe 1.tex"), main("Neu \\gibtsnicht")).unwrap();
+                let r = lauf(tex, &t.p, &a, &w);
+                assert_eq!((r.art, fehler(&r).len()), (Art::Gut, 1), "{}", r.log);
+                assert!(r.log.contains(".texwell/vorspann/start.tex"), "{}", r.log);
+
+                fs::write(t.p.join("Größe 1.tex"), main("Behoben")).unwrap();
+                let r = lauf(tex, &t.p, &a, &w);
+                assert_eq!((r.art, fehler(&r).len()), (Art::Gut, 0), "{}", r.log);
+            });
+        }
+    });
+}
+
+/// Texwell wurde mitten im Lauf beendet: Eine Hilfsdatei ist halb, und latexmk hat sich den Fehler gemerkt.
+#[test]
+fn halbe_hilfsdateien_nach_einem_neustart() {
+    let Some(tex) = tex() else { return };
+    let t = projekt(&[
+        ("main.tex", "\\documentclass{article}\n\\usepackage[backend=biber]{biblatex}\n\\addbibresource{b.bib}\n\\begin{document}\n\\cite{a}\\printbibliography\n\\end{document}\n"),
+        ("b.bib", "@book{a, author={Eva Muster}, title={Bau}, year=2020}\n"),
+    ]);
+    let a = auftrag("main.tex");
+    assert_eq!(lauf(&tex, &t.p, &a, &Werkstatt::default()).art, Art::Gut);
+    let bcf = t.p.join(".texwell/main.bcf");
+    let ganz = fs::read(&bcf).unwrap();
+    fs::write(&bcf, &ganz[..ganz.len() / 2]).unwrap();
+    let mut befehl = tex.befehl("latexmk.exe");
+    befehl.current_dir(&t.p).args(["-norc", "-pdf", "-outdir=.texwell", "-auxdir=.texwell", "-interaction=nonstopmode", "main.tex"]);
+    assert!(!befehl.output().unwrap().status.success(), "Der Fehler soll gemerkt sein");
+    let r = lauf(&tex, &t.p, &a, &Werkstatt::default());
+    assert_eq!(r.art, Art::Gut, "{}\n{}", r.log, r.literatur);
 }
 
 /// Wie bei vielen Projekten von Overleaf: Die Hauptdatei liegt im Unterordner, ihre Pfade zählen
@@ -256,7 +313,7 @@ fn vorspann_wird_wiederverwendet() {
     // Fehler im Text nennen weiter Datei und Zeile.
     fs::write(t.p.join("Kapitel ü/a.tex"), "\\section{Übung}\\label{a}\nSiehe \\ref{a}.\n\\gibtsnicht\n").unwrap();
     let (r, _) = los();
-    assert!(r.art == Art::Fehler && r.log.contains("a.tex:3: Undefined control sequence"), "{}", r.log);
+    assert!(r.art == Art::Gut && schnell(&r) && r.log.contains("a.tex:3: Undefined control sequence"), "{}", r.log);
     fs::write(t.p.join("Kapitel ü/a.tex"), "\\section{Übung}\\label{a}\nSiehe \\ref{a}.\n").unwrap();
     // Eine Datei des Vorspanns ändert sich: Das alte Format gilt sofort nicht mehr.
     fs::write(t.p.join("Kapitel ü/vorn.tex"), "\\newcommand{\\wert}{Ganz neu}\n").unwrap();

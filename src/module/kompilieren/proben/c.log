@@ -1,0 +1,115 @@
+./main.tex:9: Undefined control sequence.
+\meins ->Text \auchnicht 
+                         {} da
+l.9 \meins
+          
+
+./main.tex:14: Undefined control sequence.
+<argument>  a &= b \\ c &= \falsch 
+                                   {d} 
+l.14 \end{align}
+                
+
+./main.tex:14: Undefined control sequence.
+<argument>  a &= b \\ c &= \falsch 
+                                   {d} 
+l.14 \end{align}
+                
+
+./main.tex:19: Extra alignment tab has been changed to \cr.
+<recently read> \endtemplate 
+                             
+l.19 \end{tabularx}
+                   
+
+./main.tex:19: Undefined control sequence.
+<inserted text> {XX} a & b \\ c & d & e \\ g & \nochwas 
+                                                        h 
+l.19 \end{tabularx}
+                   
+
+./main.tex:19: Extra alignment tab has been changed to \cr.
+<recently read> \endtemplate 
+                             
+l.19 \end{tabularx}
+                   
+
+./main.tex:19: Undefined control sequence.
+<inserted text> {XX} a & b \\ c & d & e \\ g & \nochwas 
+                                                        h 
+l.19 \end{tabularx}
+                   
+
+./main.tex:19: Extra alignment tab has been changed to \cr.
+<recently read> \endtemplate 
+                             
+l.19 \end{tabularx}
+                   
+
+./main.tex:19: Undefined control sequence.
+<inserted text> {XX} a & b \\ c & d & e \\ g & \nochwas 
+                                                        h 
+l.19 \end{tabularx}
+                   
+
+./main.tex:22: Missing $ inserted.
+<inserted text> 
+                $
+l.22 
+     
+
+./main.tex:23: Missing $ inserted.
+<inserted text> 
+                $
+l.23 Fuß\footnote{hier a_b drin}
+                                  \& \textbf{x & y}
+
+./main.tex:23: Missing $ inserted.
+<inserted text> 
+                $
+l.23 Fuß\footnote{hier a_b drin}
+                                  \& \textbf{x & y}
+
+./main.tex:23: Misplaced alignment tab character &.
+<argument> x &
+               y
+l.23 Fuß\footnote{hier a_b drin} \& \textbf{x & y}
+                                                   
+
+.texwell/main.bbl:4: Misplaced alignment tab character &.
+l.4 Physik (PI) SE~&
+                     Co.KG.
+
+.texwell/main.bbl:5: Misplaced alignment tab character &.
+l.5 \newblock {\em Titel &
+                           mehr}.
+
+.texwell/main.bbl:6: Misplaced alignment tab character &.
+l.6 \newblock V &
+                  W, 2020.
+
+.texwell/main.bbl:10: Missing $ inserted.
+<inserted text> 
+                $
+l.10 \newblock {\em Ein_
+                        strich}.
+
+.texwell/main.bbl:10: Extra }, or forgotten $.
+l.10 \newblock {\em Ein_strich}
+                               .
+
+.texwell/main.bbl:12: Missing $ inserted.
+<inserted text> 
+                $
+l.12 
+     
+
+.texwell/main.bbl:12: Missing } inserted.
+<inserted text> 
+                }
+l.12 
+     
+
+.texwell/main.bbl:15: Undefined control sequence.
+l.15 \newblock {\em Mit \gibtsnicht
+                                    drin}.

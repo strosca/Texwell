@@ -73,10 +73,12 @@ export async function kompilieren({ neu = false, vonHand = true } = {}) {
     if (faelligerStand === stand) nichtsFaellig()
     if (!haupt) return setzen({ laeuft: false, haupt, fehler: 'Texwell findet keine Datei mit \\documentclass und \\begin{document}.' })
     setzen({ haupt, engine })
+    // Was jetzt kompiliert wird. Bis zum Ergebnis kann der Text schon anders sein.
+    const quellen = await texte()
     const r = await rust.kompilieren(projekt, { haupt, engine, shellEscape: projekteinstellungen().shellEscape, neu, merken: projekteinstellungen().merken })
     if (!gilt()) return
     if (r.art === 'abgebrochen') return setzen({ laeuft: false })
-    const probleme = auswerten(r.log, r.literatur, projekt, haupt)
+    const probleme = auswerten(r.log, r.literatur, projekt, haupt, quellen, r.art === 'gut')
     const erstes = r.pdfTrotzdem && !(await rust.pdf(projekt, haupt)).length
     // Noch nie ein gutes PDF: Dann ist eines mit Fehlern besser als keines.
     if (erstes) await rust.pdfUebernehmen(projekt, haupt)

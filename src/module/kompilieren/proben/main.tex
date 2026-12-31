@@ -1,0 +1,25 @@
+\documentclass{article}
+\usepackage{amsmath,tabularx}
+\usepackage[backend=biber]{biblatex}
+\addbibresource{q.bib}
+\newcommand{\meins}{Text \auchnicht{} da}
+\begin{document}
+\section{Eins}\label{s}
+\cite{eins,zwei,drei} \ref{s}
+\meins
+
+\begin{align}
+a &= b \\
+c &= \falsch{d}
+\end{align}
+\begin{tabularx}{5cm}{XX}
+a & b \\
+c & d & e \\
+g & \nochwas h
+\end{tabularx}
+
+Ein $x ohne Ende
+
+Fuß\footnote{hier a_b drin} \& \textbf{x & y}
+\printbibliography
+\end{document}

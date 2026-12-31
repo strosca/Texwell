@@ -375,6 +375,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .problem .marke { width: 8px; height: 8px; border-radius: 50%; background: var(--leise); }
 .problem.schreibfehler .marke { background: var(--fund-schreibung); }
 .problem.fehler .marke { background: var(--fehler); border-radius: 0; }
+.problem.klein .marke { background: none; border: 2px solid var(--fehler); }
 .problem.warnung .marke { background: var(--akzent-zwei); }
 .problem .satz { overflow-wrap: anywhere; }
 .problem small { grid-column: 2; color: var(--leise); font-size: var(--text-klein); }

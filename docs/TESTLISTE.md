@@ -11,6 +11,12 @@
 - [ ] Unten rechts im Claude-Fenster zeigt ein Ring, was vom Abo verbraucht ist. Ein Klick darauf zeigt beide Limits. Stimmt es mit `/usage` im Terminal überein?
 - [ ] Den linken Rand des Claude-Fensters ziehen, bei einer langen Antwort auch den unteren. Nach dem Neustart gilt die Größe noch.
 
+## Fehler
+
+- [ ] In einer zitierten Quelle ein `&` ohne `\` schreiben. Das PDF erscheint trotzdem und zeigt das Zeichen, die Liste meldet einen kleinen Fehler, ein Klick markiert es in der `.bib`-Datei.
+- [ ] Einen Befehl in einer Tabelle oder Formel falsch schreiben. Der Klick markiert den Befehl, nicht das Ende der Umgebung.
+- [ ] Eine Umgebung falsch schreiben. Das letzte gute PDF bleibt.
+
 ## Kompilieren: Zeitpunkt und Tempo
 
 - [ ] Im großen Projekt schreiben: Texwell kompiliert erst, wenn du kurz innehältst. Passt die Länge der Pause?

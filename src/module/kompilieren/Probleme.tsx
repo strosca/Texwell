@@ -8,7 +8,7 @@ import { kompilieren, trotzdemZeigen, useKompilieren } from './kompilieren'
 const zahl = (n: number, eins: string, viele: string) => (n ? `${n} ${n === 1 ? eins : viele}` : '')
 export function zusammenfassung(probleme: { art: string }[]) {
   const n = (art: string) => probleme.filter((p) => p.art === art).length
-  return [zahl(n('fehler'), 'Fehler', 'Fehler'), zahl(n('warnung'), 'Warnung', 'Warnungen'), zahl(n('hinweis'), 'Hinweis', 'Hinweise')].filter(Boolean).join(', ')
+  return [zahl(n('fehler'), 'Fehler', 'Fehler'), zahl(n('klein'), 'kleiner Fehler', 'kleine Fehler'), zahl(n('warnung'), 'Warnung', 'Warnungen'), zahl(n('hinweis'), 'Hinweis', 'Hinweise')].filter(Boolean).join(', ')
 }
 
 export function Probleme() {
@@ -16,7 +16,7 @@ export function Probleme() {
   const [protokoll, setProtokoll] = useState(false)
   if (!offen || (!resultat && !fehler)) return null
   const schlecht = !!fehler || resultat?.art === 'fehler'
-  const wichtig = probleme.filter((p) => p.art === 'fehler'), gemeint = wichtig.length ? wichtig : probleme.filter((p) => p.art === 'warnung')
+  const wichtig = probleme.filter((p) => p.art === 'fehler' || p.art === 'klein'), gemeint = wichtig.length ? wichtig : probleme.filter((p) => p.art === 'warnung')
   return (
     <section className="probleme" aria-label="Fehler und Warnungen">
       <div className="kopfzeile">
@@ -27,9 +27,10 @@ export function Probleme() {
       </div>
         <div className="inhalt">
           {(fehler || resultat?.hinweis) && <p className="erklaerung">{fehler || resultat?.hinweis}</p>}
+          {!schlecht && probleme.some((p) => p.art === 'klein') && <p className="erklaerung">Das PDF ist aktuell. Über kleine Fehler ist LaTeX hinweggegangen, an diesen Stellen kann etwas fehlen.</p>}
           {probleme.map((p, i) => (
             <div key={i} className="problemzeile">
-            <button className={`problem ${p.art}`} disabled={!p.pfad} title={p.original} onClick={() => p.pfad && void springen(p.pfad, p.zeile ?? 1).catch(melden)}>
+            <button className={`problem ${p.art}`} disabled={!p.pfad} title={p.original} onClick={() => p.pfad && void springen(p.pfad, p.zeile ?? 1, p.von, p.bis).catch(melden)}>
               <span className="marke" aria-label={p.art} />
               <span className="satz">{p.text}</span>
               {p.pfad && <small>{p.pfad.split('/').pop()}{p.zeile ? `, Zeile ${p.zeile}` : ''}</small>}

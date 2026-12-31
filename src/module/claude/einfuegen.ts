@@ -18,7 +18,7 @@ export function stelle(pfad: string, von: number, bis: number, text: string) {
 
 export function fehlertext(probleme: Problem[]) {
   const eins = probleme[0], wo = (p: Problem) => (p.pfad ? `${p.pfad}${p.zeile ? `, Zeile ${p.zeile}` : ''}` : 'ohne Ort')
-  const art = { fehler: 'Fehler', warnung: 'Warnung', hinweis: 'Hinweis' }
+  const art = { fehler: 'Fehler', klein: 'Kleiner Fehler', warnung: 'Warnung', hinweis: 'Hinweis' }
   return {
     name: probleme.length > 1 ? `${probleme.length} Meldungen` : `${art[eins.art]}${eins.pfad ? ` ${eins.pfad.split('/').pop()}${eins.zeile ? `:${eins.zeile}` : ''}` : ''}`,
     text: `Beim Kompilieren gemeldet:\n${probleme.map((p) => `- ${art[p.art]} (${wo(p)}): ${p.text}${p.original && p.original !== p.text ? ` [${p.original}]` : ''}`).join('\n')}`,

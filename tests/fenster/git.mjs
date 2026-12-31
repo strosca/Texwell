@@ -96,7 +96,7 @@ await pruefen(async () => {
     assert((await seite.evaluate(() => window.commit.pfade)).includes(T))
   })
   await schritt('Nach einem Lauf mit Fehlern sagt Texwell, dass das PDF älter ist', async () => {
-    await seite.evaluate((k) => window.vonAussen(k, '\\gibtsnicht\n'), K)
+    await seite.evaluate((k) => window.vonAussen(k, '\\begin{nichts}\n'), K)
     await posten(K).waitFor()
     await nachricht('Mit Fehler')
     await knopf('Commit').last().click()

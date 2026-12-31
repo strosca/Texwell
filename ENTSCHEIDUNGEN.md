@@ -2,6 +2,15 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Fehler: genaue Stelle, kleine halten nichts auf (31.12.2026)
+
+Wünsche des Nutzers.
+
+- **Ein Klick auf eine Meldung markiert die Ursache**, nicht die Zeile, in der TeX sie bemerkt. Das ist oft erst das Ende der Tabelle, der Formel oder das Literaturverzeichnis. Texwell vergleicht dafür den Ausschnitt aus dem Protokoll mit den Dateien des Projekts, auch mit den `.bib`-Dateien und eigenen Befehlen. Findet es nichts Passendes, bleibt es bei der Zeile von TeX.
+- **Über kleine Fehler geht LaTeX hinweg, und das neue PDF erscheint**, wie bei Overleaf. Klein ist, was höchstens ein Zeichen oder einen Befehl kostet: falsches `&`, fehlendes `$`, unbekannter Befehl, doppelte Hochstellung. Sie stehen als „kleiner Fehler“ in der Liste. Bei allem anderen und ab 26 Fehlern bleibt das letzte gute PDF.
+- **Der Preis:** Ein Durchgang mehr beim ersten Mal, damit Verweise stimmen. Und im PDF kann etwas fehlen, darauf weist die Liste hin.
+- **Nur das `&` in Quellen berichtigt Texwell selbst**, und nur beim Setzen, nicht in der Datei. Dort ist die Bedeutung eindeutig („Wiley & Sons“). Gemeldet wird es trotzdem, weil es anderswo fehlen würde. Bei einem fehlenden `$` oder unbekannten Befehl müsste Texwell raten.
+
 ## Hauptdatei im Unterordner (31.12.2026)
 
 - **Pfade zählen ab dem Ordner der Hauptdatei und ab dem Projektordner.** Ein importiertes Projekt des Nutzers mischt beides und brach sonst in der ersten Zeile ab. Gibt es eine Datei an beiden Orten, gewinnt die neben der Hauptdatei.
