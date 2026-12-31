@@ -3,19 +3,18 @@
 
 use crate::{
     dateien::{Ergebnis, fehler},
-    kompilieren::prozess::{Abbruch, ausfuehren, job::Job, ohne_fenster},
+    herunterladen::{Quelle, herunterladen},
+    kompilieren::prozess::{Abbruch, job::Job, ohne_fenster},
 };
-use sha2::{Digest, Sha256};
 use std::{
     fs,
-    io::{self, BufRead, BufReader, Read, Write},
+    io::{self, BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{ChildStdin, Command, Stdio},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicU64, Ordering},
     },
-    time::Duration,
 };
 use tauri::{AppHandle, Emitter, Manager, State, ipc::Channel};
 
@@ -56,47 +55,15 @@ fn programm(ort: &Path) -> Option<(PathBuf, PathBuf)> {
     ort.join(FERTIG).is_file().then(|| (java.join("bin").join("java.exe"), ltex))
 }
 
-fn summe(datei: &Path) -> io::Result<String> {
-    let mut h = Sha256::new();
-    let mut leser = fs::File::open(datei)?;
-    let mut stueck = vec![0; 1024 * 1024];
-    loop {
-        match leser.read(&mut stueck)? {
-            0 => return Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect()),
-            n => h.update(&stueck[..n]),
-        }
-    }
-}
-
 fn laden(ziel: &Path, melden: &(dyn Fn(&str, Option<f64>) + Sync)) -> Ergebnis<()> {
-    let adresse = format!("https://github.com/ltex-plus/ltex-ls-plus/releases/download/{VERSION}/ltex-ls-plus-{VERSION}-windows-x64.zip");
-    let curl = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join("System32").join("curl.exe");
-    let fertig = AtomicBool::new(false);
-    let e = std::thread::scope(|s| {
-        s.spawn(|| {
-            while !fertig.load(Ordering::Relaxed) {
-                let da = fs::metadata(ziel).map_or(0, |m| m.len());
-                melden("Rechtschreibprüfung wird geladen", Some(da as f64 / GROESSE as f64));
-                std::thread::sleep(Duration::from_millis(300));
-            }
-        });
-        let e = ausfuehren(
-            Command::new(curl).args(["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "15", "--retry", "3", "-o"]).arg(ziel).arg(adresse),
-            Some(&Abbruch::default()),
-            Duration::from_secs(2 * 60 * 60),
-            |_| {},
-        );
-        fertig.store(true, Ordering::Relaxed);
-        e
-    });
-    if !e.map_err(|e| fehler("Der Download ließ sich nicht starten", e))?.ok {
-        return Err("Die Rechtschreibprüfung ließ sich nicht laden. Dafür braucht Texwell einmal Internet und 700 MB freien Platz.".into());
-    }
-    melden("Der Download wird geprüft", None);
-    match summe(ziel) {
-        Ok(s) if s == PRUEFSUMME => Ok(()),
-        _ => Err("Der Download ist beschädigt. Bitte versuche es noch mal.".into()),
-    }
+    let quelle = Quelle {
+        adresse: format!("https://github.com/ltex-plus/ltex-ls-plus/releases/download/{VERSION}/ltex-ls-plus-{VERSION}-windows-x64.zip"),
+        groesse: GROESSE,
+        pruefsumme: PRUEFSUMME,
+        schritt: "Rechtschreibprüfung wird geladen",
+        misslungen: "Die Rechtschreibprüfung ließ sich nicht laden. Dafür braucht Texwell einmal Internet und 700 MB freien Platz.",
+    };
+    herunterladen(&quelle, ziel, &Abbruch::default(), melden)
 }
 
 /// `ort` gehört Texwell allein. Fertig ist er erst, wenn alles entpackt ist.
@@ -235,7 +202,7 @@ pub fn sprache_beenden(pruefer: State<Pruefer>, nr: u64) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::mpsc;
+    use std::{sync::mpsc, time::Duration};
 
     #[test]
     fn liest_nachrichten_am_stueck() {

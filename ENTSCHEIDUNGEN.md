@@ -2,6 +2,18 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Word-Dateien als Projekt (31.12.2026)
+
+Wunsch des Nutzers: `.docx` samt Bildern als sauberes LaTeX-Projekt öffnen.
+
+- **Pandoc 3.15 liest die Word-Datei** (GPL-2.0-or-later). Es läuft als eigenes, unverändertes Programm und ist nicht Teil von Texwell. Beim ersten Mal fragt Texwell, lädt 46 MB von GitHub und vergleicht die Prüfsumme. Es liegt unter `%LOCALAPPDATA%\de.texwell.app\pandoc`, rund 250 MB. Ein vorhandenes Pandoc ab 3.15 wird mitbenutzt.
+- **Das LaTeX schreibt Texwell selbst.** Pandoc liefert nur den zerlegten Text. Seine eigene LaTeX-Ausgabe enthält viele Hilfsbefehle und Nummern als festen Text.
+- **LaTeX nummeriert neu.** „Abbildung 3:“ fällt aus der Beschriftung weg, Querverweise werden zu `\ref`, auch von Hand getippte.
+- **Ab drei Überschriften der obersten Ebene und 2500 Wörtern** entstehen Kapitel mit eigenen Dateien (`scrreprt`), sonst eine einzige Datei (`scrartcl`).
+- **EMF, WMF, GIF, BMP und TIFF zeichnet Windows als PNG** (GDI+ über `windows-sys`), Vektorgrafiken mit 400 dpi. Geht das nicht, steht dort ein Platzhalter.
+- **Kein Zugriff auf Netz oder andere Dateien:** Pandoc läuft mit `--sandbox`, die Bilder holt Texwell selbst aus der Word-Datei. Nur verknüpfte Bilder ruft es nicht ab.
+- **Was fehlt, steht oben in der `main.tex`** und kurz als Hinweis: SmartArt, Diagramme, gezeichnete Formen, Kommentare, zugeschnittene Bilder, unbekannte Zeichen. Literaturangaben aus Zotero, Citavi oder Word bleiben normaler Text.
+
 ## Fehler: genaue Stelle, kleine halten nichts auf (31.12.2026)
 
 Wünsche des Nutzers.

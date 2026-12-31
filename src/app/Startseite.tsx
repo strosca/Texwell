@@ -10,6 +10,7 @@ import { projektOeffnen, projektVergessen, projektWaehlen, useProjekt } from '..
 import { Allgemein } from '../module/einstellungen/Allgemein'
 import { Fensterleiste } from './Fensterleiste'
 import { importieren, vorlageLoeschen, zipOeffnen } from '../module/vorlagen/vorlagen'
+import { wordOeffnen } from '../module/word/word'
 
 const ordnerDavor = (pfad: string) => pfad.replace(/[\\/][^\\/]+[\\/]?$/, '')
 
@@ -90,6 +91,7 @@ function Zuletzt() {
       <div className="zeile-knoepfe">
         <button className="knopf zweit" onClick={() => void projektWaehlen()}><Symbol name="ordner" />Ordner öffnen …</button>
         <button className="knopf zweit" title="Zum Beispiel ein Export aus Overleaf" onClick={() => void zipOeffnen().catch(melden)}><Symbol name="laden" />ZIP-Datei öffnen …</button>
+        <button className="knopf zweit" title="Wird zu einem LaTeX-Projekt mit Bildern" onClick={() => void wordOeffnen().catch(melden)}><Symbol name="datei" />Word-Datei öffnen …</button>
       </div>
     </section>
   )

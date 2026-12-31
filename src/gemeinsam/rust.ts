@@ -134,6 +134,10 @@ export const rust = {
   vorlageLoeschen: (name: string) => invoke<void>('vorlage_loeschen', { name }),
   projektAnlegen: (arbeitsordner: string, name: string, vorlage: string, eigene: boolean) => invoke<string>('projekt_anlegen', { arbeitsordner, name, vorlage, eigene }),
   projektImportieren: (arbeitsordner: string, name: string, quelle: string) => invoke<string>('projekt_importieren', { arbeitsordner, name, quelle }),
+  /** Ist Pandoc schon da? Sonst lädt es `wordImportieren`. */
+  wordBereit: () => invoke<boolean>('word_bereit'),
+  wordImportieren: (arbeitsordner: string, name: string, quelle: string) => invoke<{ pfad: string; hinweise: string[] }>('word_importieren', { arbeitsordner, name, quelle }),
+  wordAbbrechen: () => invoke<void>('word_abbrechen'),
   projektExportieren: (projekt: string, ziel: string) => invoke<void>('projekt_exportieren', { projekt, ziel }),
   gitLesen: (projekt: string, haupt: string | null) => invoke<GitUebersicht>('git_lesen', { projekt, haupt }),
   gitEinrichten: (projekt: string, haupt: string | null) => invoke<void>('git_einrichten', { projekt, haupt }),

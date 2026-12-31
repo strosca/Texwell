@@ -109,7 +109,7 @@ fn entpacken(zip: &Path, nach: &Path, weg: fn(&str) -> bool) -> Ergebnis<()> {
 }
 
 /// Füllt einen neuen Ordner. Er erscheint erst, wenn alles da ist, und überschreibt nie etwas.
-fn neuer_ordner(ziel: &Path, fuellen: impl FnOnce(&Path) -> Ergebnis<()>) -> Ergebnis<()> {
+pub(crate) fn neuer_ordner(ziel: &Path, fuellen: impl FnOnce(&Path) -> Ergebnis<()>) -> Ergebnis<()> {
     if ziel.symlink_metadata().is_ok() {
         return Err("Diesen Namen gibt es schon.".into());
     }
@@ -164,7 +164,7 @@ fn packen(projekt: &Path, ziel: &Path) -> Ergebnis<()> {
     ergebnis
 }
 
-fn einfacher_name(name: &str) -> Ergebnis<&str> {
+pub(crate) fn einfacher_name(name: &str) -> Ergebnis<&str> {
     let name = name.trim();
     if name.contains('/') || name.starts_with('.') {
         return Err("Der Name darf keinen Schrägstrich enthalten und nicht mit einem Punkt beginnen.".into());

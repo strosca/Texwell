@@ -1,5 +1,12 @@
 # Testliste
 
+## Word-Dateien
+
+- [ ] Auf der Startseite „Word-Datei öffnen …“ und eine eigene Arbeit wählen. Beim ersten Mal fragt Texwell und lädt Pandoc, danach öffnet sich das Projekt und das PDF erscheint. Geprüft ist das bisher nur mit selbst erzeugten und öffentlichen Beispieldateien.
+- [ ] Mit Word vergleichen: Titel, Überschriften, Bilder mit Beschriftung, Tabellen, Formeln, Fußnoten, „Abbildung 3“ im Text. Was fehlt, steht oben in der `main.tex`. Fehlt etwas, das dort nicht steht?
+- [ ] Eine Datei mit Vektorgrafiken aus Word, Excel oder Visio: Sind die Bilder scharf genug?
+- [ ] Dieselbe Datei öffnen, während sie in Word offen ist.
+
 ## Fenster, Argumente, Diagramme und Claude
 
 - [ ] Das Fenster an der oberen Leiste ziehen, auch an den Bildschirmrand, und am Rand größer und kleiner ziehen. Doppelklick auf die Leiste maximiert. Das konnte nicht automatisch geprüft werden.
