@@ -18,8 +18,10 @@ type Betrachter = InstanceType<typeof import('pdfjs-dist/web/pdf_viewer.mjs')['P
 /** Stand der Suche: der wievielte Treffer von wie vielen. */
 export type Fund = { nr: number; gesamt: number; sucht: boolean }
 export const KEIN_FUND: Fund = { nr: 0, gesamt: 0, sucht: false }
+/** Wo gelesen wird, unabhängig von der Größe des Fensters: Seite und wie weit darin, als Teil ihrer Höhe und Breite. */
+export type Ort = { zoom: string; seite: number; oben: number; links: number }
 type Blatt = { finder: object; bus: InstanceType<typeof import('pdfjs-dist/web/pdf_viewer.mjs')['EventBus']>; huelle: HTMLDivElement; viewer: Betrachter; aufgabe: PDFDocumentLoadingTask; ende: AbortController }
-type Rueckrufe = { stand: (s: { seite: number; seiten: number; prozent: number }) => void; doppelklick: (seite: number, x: number, y: number) => void; fund?: (f: Fund) => void }
+type Rueckrufe = { stand: (s: { seite: number; seiten: number; prozent: number }) => void; doppelklick: (seite: number, x: number, y: number) => void; fund?: (f: Fund) => void; ort?: () => void }
 
 const BREITE = 'page-width'
 
@@ -40,7 +42,9 @@ export class Ansicht {
     this.blatt?.viewer.refresh()
   }
 
-  constructor(private halter: HTMLElement, private rueck: Rueckrufe) {
+  /** `start`: Dort beginnt das erste PDF, statt ganz oben. */
+  constructor(private halter: HTMLElement, private rueck: Rueckrufe, private start: Ort | null = null) {
+    if (start) this.zoom = start.zoom
     addEventListener('resize', this.schaerfen)
     this.groesse = new ResizeObserver(() => {
       if (!halter.clientWidth) return
@@ -90,13 +94,14 @@ export class Ansicht {
           if (alt) {
             huelle.scrollTop = alt.scrollTop
             huelle.scrollLeft = alt.scrollLeft
-          }
+          } else this.zumOrt(huelle)
         })
         eventBus.on('pagerendered', () => ok())
         setTimeout(ok, 4000)
       })
       eventBus.on('pagechanging', () => this.melden())
       eventBus.on('scalechanging', () => this.melden())
+      eventBus.on('updateviewarea', () => this.blatt === blatt && this.rueck.ort?.())
       const fund = (e: { matchesCount?: { current: number; total: number }; state?: number }) => this.blatt === blatt && this.rueck.fund?.({ nr: e.matchesCount?.current ?? 0, gesamt: e.matchesCount?.total ?? 0, sucht: e.state === betrachter.FindState.PENDING })
       eventBus.on('updatefindmatchescount', fund)
       eventBus.on('updatefindcontrolstate', fund)
@@ -109,7 +114,8 @@ export class Ansicht {
       if (alt) {
         huelle.scrollTop = alt.huelle.scrollTop
         huelle.scrollLeft = alt.huelle.scrollLeft
-      }
+      } else this.zumOrt(huelle)
+      this.start = null
       huelle.style.visibility = ''
       this.blatt = blatt
       if (alt) this.entsorgen(alt)
@@ -129,6 +135,20 @@ export class Ansicht {
       verwerfen()
       if (nr === this.nr && !this.weg) throw e
     }
+  }
+
+  ort(): Ort | null {
+    const h = this.blatt?.huelle
+    if (!h?.clientHeight) return this.start
+    const seite = [...h.querySelectorAll<HTMLElement>('.page')].find((s) => s.offsetTop + s.offsetHeight > h.scrollTop)
+    return seite ? { zoom: this.zoom, seite: Number(seite.dataset.pageNumber), oben: (h.scrollTop - seite.offsetTop) / seite.offsetHeight, links: (h.scrollLeft - seite.offsetLeft) / seite.offsetWidth } : null
+  }
+
+  private zumOrt(huelle: HTMLElement) {
+    const o = this.start, seite = o && huelle.querySelector<HTMLElement>(`.page[data-page-number='${o.seite}']`)
+    if (!seite) return
+    huelle.scrollTop = seite.offsetTop + o.oben * seite.offsetHeight
+    huelle.scrollLeft = seite.offsetLeft + o.links * seite.offsetWidth
   }
 
   private entsorgen(b: Blatt) {

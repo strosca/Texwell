@@ -24,7 +24,8 @@ Ziel ist der Ablauf eines Online-LaTeX-Editors, aber lokal, schnell und mit eige
 - Oben eine schmale Leiste, sie ersetzt die Titelleiste von Windows: links das Projekt mit einem Zeichen, ob alles gespeichert ist, in der Mitte Kompilieren und Auto-Kompilieren, rechts Historie, Git, Claude und Einstellungen.
 - Unten eine dünne Statusleiste: links Kompilierstand, Fehler und Standort im Dokument, daneben, ob die Datei formatiert ist (abschaltbar), rechts Cursor, Wörter, Hauptdatei. Links steht auch die Rechtschreibprüfung: drehender Kreis, solange sie rechnet, danach grüner Haken oder Zahl der Funde.
 - Strg und Plus oder Minus ändern die Größe der ganzen App in 5-%-Schritten.
-- Claude hat keinen eigenen Slot. Der Knopf oben rechts blendet eine halbtransparente Eingabezeile über der App ein, die sich nach dem Absenden zum Chat aufklappt, so tief wie nötig. Breite und größte Tiefe lassen sich ziehen. Ein Klick daneben blendet aus, die Sitzung läuft weiter.
+- Das PDF lässt sich in ein eigenes Fenster lösen, etwa für einen zweiten Bildschirm, und wieder andocken. Lage und Größe bleiben pro Projekt gemerkt.
+- Claude hat zuerst keinen eigenen Slot, lässt sich aber mit einem Knopf im Chat als Reiter andocken und wieder lösen. Der Knopf oben rechts blendet eine halbtransparente Eingabezeile über der App ein, die sich nach dem Absenden zum Chat aufklappt, so tief wie nötig. Breite und größte Tiefe lassen sich ziehen. Ein Klick daneben blendet aus, die Sitzung läuft weiter.
 - Fehler als einklappbare Liste, nie als Popup. Hinweise verschieben nichts und verschwinden von selbst.
 - Richtung „Inseln“, hell und dunkel, alles in einer Theme-Datei. Name, Logo, Farben und Icons sind eigenständig, nichts von Overleaf übernehmen.
 

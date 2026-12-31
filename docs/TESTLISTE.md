@@ -14,6 +14,14 @@
 - [ ] Vor der Zustimmung im Task-Manager nachsehen: Texwell hat kein `claude.exe` gestartet.
 - [ ] Zustimmen, etwas fragen, dann in den Einstellungen „Zurücknehmen“: Claude ist beendet, der Knopf fragt wieder. Dasselbe, während das Terminal offen ist.
 
+## PDF im eigenen Fenster, Claude andocken
+
+- [ ] Rechts über dem PDF den letzten Knopf drücken und das Fenster auf den zweiten Bildschirm ziehen. Ist das PDF dort scharf, auch wenn die Bildschirme verschieden skaliert sind?
+- [ ] Weiterschreiben: Das PDF dort erneuert sich, ohne zu springen. Doppelklick im PDF führt in den Text, Alt+Eingabe zurück.
+- [ ] Texwell schließen und neu starten: Liegt das PDF-Fenster wieder an derselben Stelle? Danach mit abgezogenem zweiten Bildschirm.
+- [ ] Das X am PDF-Fenster: Das PDF ist wieder in Texwell, an derselben Seite.
+- [ ] Im Chat mit Claude unten rechts andocken, mitten in einer Antwort: Sie läuft weiter. Reiter verschieben, dann wieder lösen.
+
 ## Fenster, Argumente, Diagramme und Claude
 
 - [ ] Das Fenster an der oberen Leiste ziehen, auch an den Bildschirmrand, und am Rand größer und kleiner ziehen. Doppelklick auf die Leiste maximiert. Das konnte nicht automatisch geprüft werden.

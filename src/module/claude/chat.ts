@@ -2,6 +2,8 @@
 import { create } from 'zustand'
 import { fragen } from '../../gemeinsam/Frage'
 import { rust } from '../../gemeinsam/rust'
+import { claudeSlot, claudeSlotWeg, claudeVorn, useClaudeSlot } from '../../app/anordnung'
+import { groesse } from './groesse'
 import { allesSichern } from '../editor/dokumente'
 import { projekteinstellungen, projekteinstellungenMerken, useProjekt } from '../projekt/projekt'
 import { VERBRAUCH, LEER, ablehnen, erlauben, lesen, unbekannteFrage, type Anfrage, type Eintrag, type Verlauf } from './verlauf'
@@ -156,6 +158,8 @@ export async function verbieten() {
     await projekteinstellungenMerken({ claudeZugriff: false })
   } finally {
     setzen({ ansicht: 'chat', laeuft: false, bereit: false, anfragen: [], offen: false })
+    // Ein leerer Chat neben dem Text sähe aus, als dürfte Claude noch.
+    if (angedockt()) claudeSlotWeg()
     await Promise.all([anhalten(), rust.claudeBeenden()])
     if (mitten) await abschliessen()
   }
@@ -233,9 +237,20 @@ export function zumChat() {
   if (darf()) void starten().catch(() => {})
 }
 
-export function zeigen(offen = !jetzt().offen) {
-  if (!offen) return setzen({ offen })
+const fokus = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('.claude-ebene :is(.eingabe, .terminal) textarea')?.focus())
+const angedockt = () => useClaudeSlot.getState().da
+
+/** Als Reiter kommt Claude nur nach vorn. Ausblenden würde ein Loch in die Anordnung reißen. */
+export function zeigen(offen = !jetzt().offen || angedockt()) {
+  if (!offen) {
+    if (!angedockt()) setzen({ offen })
+    return
+  }
   erlaubt(() => {
+    if (angedockt()) {
+      claudeVorn()
+      fokus()
+    }
     setzen({ offen, neues: false })
     // Inzwischen kann ein Fenster abgelaufen oder anderswo etwas verbraucht sein.
     verbrauchAuffrischen()
@@ -243,12 +258,19 @@ export function zeigen(offen = !jetzt().offen) {
 }
 export const verbrauchAuffrischen = () => { if (Date.now() - gefragtUm > 60_000) verbrauchFragen() }
 
+export function andocken() { claudeSlot(groesse().breite); fokus() }
+export function loesen() { claudeSlotWeg(); zeigen(true) }
+
 let begonnen = false
 /** Einmal beim Start der App. Hat das Projekt die Zustimmung, startet Claude mit ihm und wartet im Hintergrund. */
 export function claudeStarten() {
   if (begonnen) return
   begonnen = true
   mitschreiben()
+  useClaudeSlot.subscribe((s, vorher) => {
+    // Als Reiter gilt Claude als offen, solange er vorn liegt. Geschlossen wird daraus wieder die ausgeblendete Ebene.
+    if (s.vorn !== vorher.vorn || s.da !== vorher.da) setzen(s.vorn ? { offen: true, neues: false } : { offen: false })
+  })
   useProjekt.subscribe((s, vorher) => {
     if (s.projekt === vorher.projekt) return
     vergessen()

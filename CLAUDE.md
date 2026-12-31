@@ -24,7 +24,7 @@ Version 0.7.0 ist noch nicht die endgültige: Der Nutzer bringt weitere Wünsche
 | Typen prüfen und Oberfläche bauen | `npm run build` |
 | Tests Oberfläche | `npm test` |
 | Tests Rust | `cargo test --manifest-path src-tauri/Cargo.toml` (braucht vorher `npm run build`) |
-| Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]`, ebenso `claude.mjs`, `zeichnen.mjs`, `historie.mjs`, `sprache.mjs`, `git.mjs`, `start.mjs` und `editor.mjs`, auch gleichzeitig, mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
+| Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]`, ebenso `claude.mjs`, `zeichnen.mjs`, `historie.mjs`, `sprache.mjs`, `git.mjs`, `start.mjs`, `fenster.mjs` und `editor.mjs`, auch gleichzeitig, mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
 
 `tests/fenster/windows.mjs` prüft die installierte App. Er ersetzt die Einstellungen von Texwell und läuft deshalb nur auf GitHub.
 Bei jedem Push auf `main` und `claude/**` baut GitHub die App unter Windows, testet sie und legt den Installer unter Actions als „Texwell-Installer“ ab.
@@ -50,7 +50,7 @@ src/                      Oberfläche (React, TypeScript)
   module/git/             git.ts (Commit, Push, Pull), GitReiter, Commits.tsx (Graph), Konflikt, stellen.ts (Konfliktzeichen zerlegen)
   module/projekt/         Projekt öffnen, index.ts (Hauptdatei, Labels, Quellen), texte.ts
   module/kompilieren/     wann kompiliert wird, pausen.ts (Schreibpause, Halbfertiges), log.ts (Fehler auf Deutsch), ursache.ts (wo es wirklich hakt), Fehlerliste
-  module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern, Blaetter.tsx für Vorschauen
+  module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern, Blaetter.tsx für Vorschauen; fenster.ts und PdfFenster.tsx (eigenes Fenster)
   module/suche/           Suche im Projekt, Feld über dem Dateibaum; ersetzen.ts (im ganzen Projekt)
   module/historie/        historie.ts (wann ein Stand entsteht, Zurückgehen), graph.ts und Aeste.tsx (Äste, auch für Git), Vergleich
   module/sprache/         Rechtschreibung und Grammatik: sprache.ts (wann geprüft wird, lebt außerhalb von React),
@@ -69,7 +69,7 @@ src/                      Oberfläche (React, TypeScript)
   module/vorlagen/        Layouts aus fertigen Dateien, Projekte als ZIP öffnen und exportieren
   module/claude/          Ebene über der App: chat.ts (Sitzung, lebt außerhalb von React),
                           verlauf.ts (JSON-Zeilen verstehen), sicherung.ts (Stand vor und nach jeder Antwort,
-                          Zurücksetzen), groesse.ts (Tiefe nach Inhalt, Ränder zum Ziehen), einfuegen.ts (Auswahl und Fehler an Claude), anhang.ts, Markdown, Terminal
+                          Zurücksetzen), groesse.ts (Tiefe nach Inhalt, Ränder zum Ziehen), ClaudeSlot.tsx (Claude als Reiter), einfuegen.ts (Auswahl und Fehler an Claude), anhang.ts, Markdown, Terminal
 src-tauri/src/            Windows-Teil (Rust)
   dateien/                lesen, atomar schreiben, Papierkorb, beobachten, Entwürfe
   einstellungen/          zuletzt geöffnet, Anordnung pro Projekt, Hell/Dunkel
@@ -80,6 +80,7 @@ src-tauri/src/            Windows-Teil (Rust)
                           vorspann.rs und .tex (geladene Pakete als TeX-Format wiederverwenden)
   git/                    ruft das installierte git.exe auf, Fehler auf Deutsch
   sprache/                LTeX+ laden, starten, Nachrichten durchreichen
+  pdf/                    eigenes Fenster für das PDF: öffnen, Lage merken, passenden Bildschirm finden
   zeichnen/               PDF-Seite zu SVG (pdftocairo), SVG zu PDF (unsichtbares WebView2-Fenster)
   zuschneiden/            Seiten eines PDFs weglassen, zuschneiden, ersetzen (lopdf)
   layout/                 Vorschau setzen, Layouts speichern, entwurf.rs (Claude ohne Werkzeuge und ohne Projekt)
@@ -139,6 +140,9 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Eine Paketinstallation nie abbrechen, sonst ist TeX Live beschädigt.
 - Die Sitzung mit Claude gehört in `chat.ts`, nie in eine Komponente. Sonst beendet sie jeder Umbau der Oberfläche.
 - Vor jeder Nachricht sichert `vorherSichern` das Projekt, erst danach geht sie hinaus. Nicht erst beim ersten Werkzeug: Ohne Rückfrage ändert Claude sofort.
+- Das PDF-Fenster ist eine eigene Oberfläche mit eigenem Speicher (`imFenster`). Es bekommt seinen Stand nur über `pdf-spiegel` und bittet mit `wuenschen`. Dort nie Dokumente öffnen, speichern oder kompilieren. Neue Rechte dafür gehören in `capabilities/pdf.json`.
+- Der Slot des PDFs ist währenddessen nur versteckt. Er darf nicht entfernt werden, sonst findet das PDF seinen Platz nicht wieder.
+- Verlauf, Eingabe und Terminal stecken immer in `huelle` (`ClaudeSlot.tsx`). Beim An- und Abdocken zieht sie im Ganzen um, nie neu zeichnen.
 - Was „an Claude“ geht, landet nur im Eingabefeld. Abschicken muss immer der Nutzer.
 - Ein neues Feld für Layouts steht nur in `angaben.ts` und `erzeugen.ts`. Formular, Prüfung und Anleitung für Claude richten sich danach. Danach mit echtem LaTeX prüfen.
 - `PERSOENLICH` in `layout/claude.ts` geht nie an Claude. Ein neues Feld für Namen oder Nummern gehört dort hinein.

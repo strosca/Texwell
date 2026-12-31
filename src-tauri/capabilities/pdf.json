@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "pdf",
+  "description": "Rechte des Fensters, in dem nur das PDF liegt",
+  "windows": ["pdf"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:event:allow-emit-to", "core:path:allow-resolve-directory", "core:window:allow-is-maximized", "core:window:allow-close", "core:window:allow-minimize", "core:window:allow-toggle-maximize", "core:window:allow-internal-toggle-maximize", "core:window:allow-start-dragging", "core:webview:allow-set-webview-zoom", "dialog:allow-save"]
+}

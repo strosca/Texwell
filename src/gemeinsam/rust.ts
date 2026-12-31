@@ -15,7 +15,7 @@ export type Ignoriert = { regel: string; stelle: string; davor: string; danach: 
 /** Rechtschreibung und Grammatik, für alle Projekte. */
 export type Spracheinstellungen = { an: boolean; /** Auch Stilregeln. */ streng: boolean; woerterbuch: string[]; regeln: { id: string; text: string }[]; ignoriert: Ignoriert[] }
 /** `thema` ist ein Name aus theme/themen.ts, leer heißt: wie Windows. */
-export type Einstellungen = { zuletzt: string[]; /** Wann zuletzt, in Millisekunden. */ geoeffnet?: Record<string, number>; thema: string | null; /** Größe der Oberfläche in Prozent. */ zoom?: number | null; /** Knopf „Formatieren“ in der Statusleiste. Fehlt es, ist er an. */ formatierHinweis?: boolean | null; claudeFenster?: { breite: number; tiefe: number | null } | null; sprache?: Spracheinstellungen; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
+export type Einstellungen = { zuletzt: string[]; /** Wann zuletzt, in Millisekunden. */ geoeffnet?: Record<string, number>; thema: string | null; /** Größe der Oberfläche in Prozent. */ zoom?: number | null; /** Knopf „Formatieren“ in der Statusleiste. Fehlt es, ist er an. */ formatierHinweis?: boolean | null; claudeFenster?: { breite: number; tiefe: number | null } | null; /** Projekte, deren PDF schon einmal ein eigenes Fenster hatte. */ pdfFenster?: Record<string, { offen: boolean }>; sprache?: Spracheinstellungen; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
 export type Vorlage = { name: string; beschreibung: string; eigene: boolean; /** Aus Angaben entstanden, lässt sich also anpassen. */ angaben: boolean }
 /** Was die Startseite über ein Projekt zeigt. Zeiten in Millisekunden. */
 export type Ueberblick = { geaendert: number | null; dateien: number; groesse: number; texte: Projekttext[] }
@@ -125,6 +125,12 @@ export const rust = {
   spracheBeenden: (nr: number) => invoke<void>('sprache_beenden', { nr }),
   spracheMerken: (werte: Spracheinstellungen) => invoke<void>('sprache_merken', { werte }),
   themaMerken: (thema: string | null) => invoke<void>('thema_merken', { thema }),
+  /** Ist es schon offen, kommt es nur nach vorn. */
+  pdfFensterOeffnen: (projekt: string, name: string) => invoke<void>('pdf_fenster_oeffnen', { projekt, name }),
+  /** `andocken`: Beim nächsten Mal liegt das PDF wieder in Texwell. */
+  pdfFensterSchliessen: (projekt: string, andocken: boolean) => invoke<void>('pdf_fenster_schliessen', { projekt, andocken }),
+  pdfFensterMerken: () => invoke<void>('pdf_fenster_merken'),
+  pdfFensterZeigen: () => invoke<void>('pdf_fenster_zeigen'),
   claudeFensterMerken: (groesse: { breite: number; tiefe: number | null }) => invoke<void>('claude_fenster_merken', { groesse }),
   formatierHinweisMerken: (an: boolean) => invoke<void>('formatier_hinweis_merken', { an }),
   zoomMerken: (zoom: number) => invoke<void>('zoom_merken', { zoom }),

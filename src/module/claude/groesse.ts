@@ -29,13 +29,22 @@ export function platz(ebene: HTMLElement) {
 }
 
 /** Höhe, auf die der Verlauf gerade zuläuft. Während der Bewegung ist er noch kleiner. */
-export const zielhoehe = (innen: Element) => parseFloat(innen.closest<HTMLElement>('.klappe')!.style.height) || 0
+export const zielhoehe = (innen: Element) => {
+  const klappe = innen.closest<HTMLElement>('.klappe')!
+  return klappe.style.height ? parseFloat(klappe.style.height) : klappe.clientHeight
+}
 
 /** Gibt der Klappe die Höhe ihres Inhalts. Die Bewegung dazwischen macht CSS. */
-export function useTiefe(ebene: RefObject<HTMLElement | null>, terminal: boolean, gross: boolean) {
+export function useTiefe(ebene: RefObject<HTMLElement | null>, terminal: boolean, gross: boolean, angedockt: boolean) {
   const { tiefe } = useGroesse()
   useLayoutEffect(() => {
     const e = ebene.current!, klappe = e.querySelector<HTMLElement>('.klappe')!, inhalt = e.querySelector<HTMLElement>('.beitraege')
+    // Als Reiter füllt der Verlauf den Slot, darum kümmert sich CSS.
+    if (angedockt) {
+      klappe.style.height = ''
+      e.setAttribute('data-voll', '')
+      return
+    }
     const anpassen = () => {
       const grenze = Math.max(80, Math.min(tiefe ?? Math.min(innerHeight * 0.74, 780), platz(e)))
       const noetig = terminal ? Infinity : inhalt?.offsetHeight ?? 0
@@ -49,5 +58,5 @@ export function useTiefe(ebene: RefObject<HTMLElement | null>, terminal: boolean
     for (const k of e.children) if (k !== klappe) o.observe(k) // die Eingabe wächst mit dem Text
     addEventListener('resize', anpassen)
     return () => { o.disconnect(); removeEventListener('resize', anpassen) }
-  }, [ebene, terminal, gross, tiefe])
+  }, [ebene, terminal, gross, tiefe, angedockt])
 }

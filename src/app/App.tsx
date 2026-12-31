@@ -7,6 +7,7 @@ import { melden } from '../gemeinsam/meldung'
 import { allesAbgleichen, allesSichern, tasten } from '../module/editor/dokumente'
 import { kompilieren, kompilierenStarten, projektGeaendert } from '../module/kompilieren/kompilieren'
 import { cursorImPdf } from '../module/pdf/PdfReiter'
+import { pdfFensterStarten } from '../module/pdf/fenster'
 import { etwasGeaendert, historieStarten } from '../module/historie/historie'
 import { formatieren } from '../module/formatieren/formatieren'
 import { gitStarten } from '../module/git/git'
@@ -69,6 +70,7 @@ export function App() {
   const { bereit, projekt } = useProjekt()
   useEffect(() => {
     kompilierenStarten()
+    pdfFensterStarten(() => void cursorImPdf().catch(melden))
     claudeStarten()
     historieStarten()
     gitStarten()
@@ -86,6 +88,8 @@ export function App() {
         e.preventDefault()
         // Auch wenn das Speichern hängt, soll sich das Fenster schließen lassen.
         await Promise.race([allesSichern().then(letzterStand), new Promise((ok) => setTimeout(ok, 5000))]).catch(() => {})
+        const projekt = useProjekt.getState().projekt?.pfad
+        if (projekt) await rust.pdfFensterSchliessen(projekt, false).catch(() => {})
         await fenster.destroy()
       }),
     ]

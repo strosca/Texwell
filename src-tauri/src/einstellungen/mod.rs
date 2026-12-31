@@ -1,6 +1,9 @@
 //! Einstellungen der App: Arbeitsordner, zuletzt geöffnete Projekte, Anordnung pro Projekt, Hell oder Dunkel.
 
-use crate::dateien::{Ergebnis, atomar, fehler};
+use crate::{
+    dateien::{Ergebnis, atomar, fehler},
+    pdf::Lage,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -31,6 +34,9 @@ pub struct Einstellungen {
     formatier_hinweis: Option<bool>,
     #[serde(rename = "claudeFenster")]
     claude_fenster: Option<Fenstergroesse>,
+    /// Das PDF als eigenes Fenster, pro Projekt.
+    #[serde(rename = "pdfFenster")]
+    pdf_fenster: BTreeMap<String, Lage>,
     /// Hier entstehen neue Projekte. Leer heißt: „Texwell“ in den Dokumenten.
     arbeitsordner: Option<String>,
     /// Gilt für alle Projekte.
@@ -228,6 +234,17 @@ pub fn formatier_hinweis_merken(app: AppHandle, sperre: State<Sperre>, an: bool)
 #[tauri::command(async)]
 pub fn claude_fenster_merken(app: AppHandle, sperre: State<Sperre>, groesse: Fenstergroesse) -> Ergebnis<()> {
     aendern(&app, &sperre, |e| e.claude_fenster = Some(groesse)).map(drop)
+}
+
+pub fn pdf_lage(app: &AppHandle, sperre: &State<Sperre>, pfad: &str) -> Ergebnis<Option<Lage>> {
+    Ok(aendern(app, sperre, |_| {})?.pdf_fenster.remove(pfad))
+}
+
+pub fn pdf_lage_merken(app: &AppHandle, sperre: &State<Sperre>, pfad: &str, lage: Lage) -> Ergebnis<()> {
+    aendern(app, sperre, |e| {
+        e.pdf_fenster.insert(pfad.into(), lage);
+    })
+    .map(drop)
 }
 
 #[cfg(test)]

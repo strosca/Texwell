@@ -37,6 +37,10 @@ jobs:
         env: { BROWSER_PFAD: /usr/bin/google-chrome }
       - run: node tests/fenster/git.mjs
         env: { BROWSER_PFAD: /usr/bin/google-chrome }
+      - run: node tests/fenster/start.mjs
+        env: { BROWSER_PFAD: /usr/bin/google-chrome }
+      - run: node tests/fenster/fenster.mjs
+        env: { BROWSER_PFAD: /usr/bin/google-chrome }
   windows:
     name: Bauen und testen
     runs-on: windows-latest

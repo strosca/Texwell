@@ -1,6 +1,7 @@
 import { DockviewReact, type DockviewTheme, type IDockviewHeaderActionsProps, type IDockviewPanelHeaderProps, type IDockviewPanelProps } from 'dockview-react'
 import { useEffect, useState } from 'react'
 import { Symbol } from '../gemeinsam/Symbol'
+import { ClaudeSlot } from '../module/claude/ClaudeSlot'
 import { Dateibaum } from '../module/dateien/Dateibaum'
 import { useDokumente } from '../module/editor/dokumente'
 import { GliederungReiter } from '../module/editor/GliederungReiter'
@@ -9,13 +10,14 @@ import { GitReiter } from '../module/git/GitReiter'
 import { HistorieReiter } from '../module/historie/HistorieReiter'
 import { PdfReiter, PdfSeite, PdfWerkzeuge } from '../module/pdf/PdfReiter'
 import { DateiReiter } from '../module/vorschau/DateiReiter'
-import { anordnungBereit, anordnungWeg, reiterSchliessenFragen, werkzeugSchliessen, type Werkzeug } from './anordnung'
+import { anordnungBereit, anordnungWeg, claudeSlotWeg, reiterSchliessenFragen, werkzeugSchliessen, type Werkzeug } from './anordnung'
 
 const inhalte: Record<string, React.FunctionComponent<IDockviewPanelProps<any>>> = {
   dateien: Dateibaum,
   gliederung: GliederungReiter,
   pdf: PdfReiter,
   claude: () => null, // wie „suche“ nur für früher gemerkte Anordnungen
+  'claude-slot': ClaudeSlot,
   datei: DateiReiter,
   suche: () => null,
   einstellungen: EinstellungenReiter,
@@ -33,7 +35,7 @@ function Reiter({ api, params }: IDockviewPanelHeaderProps<{ pfad?: string; werk
     return () => t.dispose()
   }, [api])
   if (!params.pfad && !params.werkzeug) return <div className="reiter">{titel}</div>
-  const schliessen = () => (params.werkzeug ? werkzeugSchliessen(params.werkzeug) : reiterSchliessenFragen(params.pfad!))
+  const schliessen = () => (params.werkzeug as string === 'claude-slot' ? claudeSlotWeg() : params.werkzeug ? werkzeugSchliessen(params.werkzeug) : reiterSchliessenFragen(params.pfad!))
   return (
     <div className="reiter datei" title={params.pfad} onAuxClick={(e) => e.button === 1 && schliessen()}>
       {titel}
