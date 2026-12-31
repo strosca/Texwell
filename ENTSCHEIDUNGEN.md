@@ -2,6 +2,18 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## PDF im eigenen Fenster, Claude als Reiter (31.12.2026)
+
+Wünsche des Nutzers.
+
+- **Das PDF lässt sich in ein eigenes Fenster lösen**, für einen zweiten Bildschirm. Es ist ein echtes Fenster von Windows mit eigener kleiner Oberfläche. Das Hauptfenster schickt ihm, was es wissen muss, und führt Sprünge in den Text aus.
+- **Nicht das Popout von Dockview:** Das ist ein Browserfenster, dem unsere Fensterleiste und das Merken der Lage fehlen.
+- **Schließen dockt wieder an**, an die alte Stelle. Mit dem Projekt geht das Fenster mit zu und beim nächsten Öffnen wieder auf, dort, wo es lag. Beim ersten Mal erscheint es auf dem Bildschirm, auf dem Texwell nicht liegt. Fehlt der gemerkte Bildschirm, kommt es auf einen vorhandenen.
+- **Alt+Eingabe holt das PDF-Fenster nach vorn**, der Cursor bleibt aber im Text. Ein Doppelklick im Text zeigt die Stelle nur an.
+- **Das PDF-Fenster hat nur die Rechte, die es braucht** (`capabilities/pdf.json`).
+- **Claude lässt sich als Reiter andocken**, zuerst ganz rechts. Vorgabe bleibt die Ebene. Gemerkt wird das pro Projekt, mit der Anordnung. Sitzung, Eingabe, Anhänge und Terminal ziehen dabei um, sie starten nicht neu.
+- **Als Reiter blendet der Claude-Knopf nicht aus**, er holt Claude nur nach vorn. Das X am Reiter macht daraus wieder die Ebene.
+
 ## Fehler: genaue Stelle, kleine halten nichts auf (31.12.2026)
 
 Wünsche des Nutzers.

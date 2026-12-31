@@ -1,13 +1,16 @@
 // Claude oben rechts über der App: zuerst nur eine Eingabezeile, nach dem Absenden der ganze Chat.
 // Ausblenden versteckt nur. Die Sitzung läuft in chat.ts weiter.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useClaudeSlot } from '../../app/anordnung'
 import { Klappmenue } from '../../gemeinsam/Klappmenue'
 import { ClaudeZeichen, Symbol } from '../../gemeinsam/Symbol'
 import { useProjekt } from '../projekt/projekt'
 import { Geaendert, Gesichert } from './Aenderungen'
 import { Aenderung, Rueckfrage } from './Anfragen'
 import type { Anhang } from './anhang'
-import { modellWaehlen, modusWaehlen, neueUnterhaltung, useClaude, zeigen, zumChat, zumTerminal } from './chat'
+import { andocken, loesen, modellWaehlen, modusWaehlen, neueUnterhaltung, useClaude, zeigen, zumChat, zumTerminal } from './chat'
+import { huelle } from './ClaudeSlot'
 import { Eingabe } from './Eingabe'
 import { groesse, groesseSetzen, platz, SCHMAL, useGroesse, useTiefe, zielhoehe } from './groesse'
 import { Markdown } from './Markdown'
@@ -17,6 +20,13 @@ import { beschreiben, type Eintrag } from './verlauf'
 
 const MODI: Record<string, string> = { default: 'Fragt vor Änderungen', acceptEdits: 'Ändert Dateien selbst', plan: 'Plant nur', auto: 'Entscheidet selbst' }
 const ANDERE: Record<string, string> = { bypassPermissions: 'Darf alles ohne Rückfrage', dontAsk: 'Lehnt Rückfragen ab' }
+
+function AndockKnopf() {
+  const angedockt = useClaudeSlot((s) => s.da)
+  return angedockt
+    ? <button className="knopf" title="Vom Rand lösen, Claude liegt dann wieder über der App" aria-label="Claude lösen" onClick={loesen}><Symbol name="ebene" /></button>
+    : <button className="knopf" title="Als Reiter andocken" aria-label="Claude andocken" onClick={andocken}><Symbol name="seitlich" /></button>
+}
 
 export function ClaudeKnopf() {
   const { offen, laeuft, neues, anfragen } = useClaude()
@@ -64,6 +74,8 @@ function Verlauf() {
   const liste = useRef<HTMLDivElement>(null)
   // Mitlaufen, solange der Nutzer unten ist. Wer hochscrollt, liest in Ruhe.
   const unten = useRef(true)
+  /** Wer weiter oben liest, bleibt dort, auch wenn Claude an- oder abgedockt wird oder die Breite sich ändert. */
+  const anker = useRef<{ beitrag: HTMLElement; versatz: number } | null>(null)
   const letzter = eintraege.at(-1)
   useLayoutEffect(() => {
     const l = liste.current!
@@ -73,7 +85,11 @@ function Verlauf() {
   useEffect(() => {
     const l = liste.current!
     // Beim Ausfahren steht der Text still und wird nur aufgedeckt, deshalb zählt die Zielhöhe.
-    const o = new ResizeObserver(() => { if (unten.current) l.scrollTop = l.scrollHeight - zielhoehe(l) })
+    const o = new ResizeObserver(() => {
+      if (!l.clientHeight) return
+      if (unten.current) l.scrollTop = l.scrollHeight - zielhoehe(l)
+      else if (anker.current?.beitrag.isConnected) l.scrollTop = anker.current.beitrag.offsetTop + anker.current.versatz
+    })
     o.observe(l)
     o.observe(l.firstElementChild!)
     return () => o.disconnect()
@@ -81,7 +97,13 @@ function Verlauf() {
   const schreibt = letzter?.art === 'text' && letzter.offen && letzter.text
   return (
     <div className="verlauf" ref={liste} role="log" aria-label="Unterhaltung mit Claude" tabIndex={-1}
-      onScroll={(e) => { const l = e.currentTarget; unten.current = l.scrollHeight - l.scrollTop - zielhoehe(l) < 40 }}>
+      onScroll={(e) => {
+        const l = e.currentTarget
+        if (!l.clientHeight) return
+        unten.current = l.scrollHeight - l.scrollTop - zielhoehe(l) < 40
+        const beitrag = [...l.firstElementChild!.children].find((b): b is HTMLElement => b instanceof HTMLElement && b.offsetTop + b.offsetHeight > l.scrollTop)
+        anker.current = beitrag ? { beitrag, versatz: l.scrollTop - beitrag.offsetTop } : null
+      }}>
       <div className="beitraege">
       {eintraege.map((e, i) => <Beitrag key={i} e={e} />)}
       {anfragen.map((a) => <Rueckfrage key={a.id} a={a} />)}
@@ -118,6 +140,7 @@ function Fuss() {
       <Klappmenue lage="oben links" className="knopf" title="Was Claude darf" eintraege={modi}>{MODI[modus] ?? ANDERE[modus] ?? modus}<Symbol name="klappe" groesse={11} /></Klappmenue>
       <span className="fuellung" />
       <Verbrauch />
+      <AndockKnopf />
     </div>
   )
 }
@@ -156,9 +179,12 @@ export function ClaudeEbene() {
   const [anhaenge, setAnhaenge] = useState<Anhang[]>([])
   const [ziel, setZiel] = useState(false)
   const ebene = useRef<HTMLElement>(null)
+  const angedockt = useClaudeSlot((s) => s.da)
+  const ablage = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { if (!angedockt) ablage.current!.append(huelle) }, [angedockt])
   const terminal = ansicht === 'terminal'
-  const gross = terminal || eintraege.length > 0 || anfragen.length > 0
-  useTiefe(ebene, terminal, gross)
+  const gross = angedockt || terminal || eintraege.length > 0 || anfragen.length > 0
+  useTiefe(ebene, terminal, gross, angedockt)
 
   useEffect(() => {
     const dazu = (e: Event) => setAnhaenge((alle) => [...alle, (e as CustomEvent<Anhang>).detail])
@@ -166,7 +192,7 @@ export function ClaudeEbene() {
     return () => removeEventListener('claude-anhang', dazu)
   }, [])
   useEffect(() => {
-    if (!offen) return
+    if (!offen || angedockt) return
     const daneben = (e: PointerEvent) => {
       const wo = e.target as Element
       if (!ebene.current?.contains(wo) && !wo.closest?.('.claude-knopf, dialog, .menue')) zeigen(false)
@@ -179,11 +205,11 @@ export function ClaudeEbene() {
       removeEventListener('pointerdown', daneben, true)
       removeEventListener('keydown', taste)
     }
-  }, [offen, terminal])
+  }, [offen, terminal, angedockt])
 
   const mitDateien = (e: React.DragEvent) => e.dataTransfer.types.includes('Files')
-  return (
-    <aside ref={ebene} className={`claude-ebene ${gross ? 'gross' : ''} ${ziel ? 'ziel' : ''}`} data-offen={offen} inert={!offen} aria-label="Claude" style={{ '--breite': `${breite}px` } as React.CSSProperties}
+  const inhalt = (
+    <aside ref={ebene} className={`claude-ebene ${gross ? 'gross' : ''} ${ziel ? 'ziel' : ''} ${angedockt ? 'angedockt' : ''}`} data-offen={offen || angedockt} inert={!offen && !angedockt} aria-label="Claude" style={{ '--breite': `${breite}px` } as React.CSSProperties}
       onDragOver={(e) => { if (mitDateien(e) && !terminal) { e.preventDefault(); setZiel(true) } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setZiel(false) }}
       onDrop={(e) => {
@@ -194,9 +220,10 @@ export function ClaudeEbene() {
       }}>
       <div className="klappe"><div className="inhalt">{terminal ? <Terminal /> : <Verlauf />}</div></div>
       {terminal
-        ? <div className="fuss"><button className="knopf" onClick={zumChat}><Symbol name="chat" />Zurück zum Chat</button></div>
-        : <><Eingabe anhaenge={anhaenge} setAnhaenge={setAnhaenge} />{gross && <Fuss />}</>}
-      <Griff wo="links" /><Griff wo="unten" /><Griff wo="ecke" />
+        ? <div className="fuss"><button className="knopf" onClick={zumChat}><Symbol name="chat" />Zurück zum Chat</button><span className="fuellung" /><AndockKnopf /></div>
+        : <><Eingabe anhaenge={anhaenge} setAnhaenge={setAnhaenge} knopf={!gross && <AndockKnopf />} />{gross && <Fuss />}</>}
+      {!angedockt && <><Griff wo="links" /><Griff wo="unten" /><Griff wo="ecke" /></>}
     </aside>
   )
+  return <div className="claude-ablage" ref={ablage}>{createPortal(inhalt, huelle)}</div>
 }

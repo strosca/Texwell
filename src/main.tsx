@@ -8,5 +8,7 @@ import './theme/theme.css'
 import './app/app.css'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
+import { imFenster } from './module/pdf/fenster'
+import { PdfFenster } from './module/pdf/PdfFenster'
 
-createRoot(document.getElementById('app')!).render(<App />)
+createRoot(document.getElementById('app')!).render(imFenster ? <PdfFenster /> : <App />)

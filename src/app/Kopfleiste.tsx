@@ -6,6 +6,7 @@ import { formatieren } from '../module/formatieren/formatieren'
 import { anzahl, useGit } from '../module/git/git'
 import { alsVorlageSpeichern, alsZipExportieren } from '../module/vorlagen/vorlagen'
 import { abbrechen, kompilieren, projektEinstellen, useKompilieren } from '../module/kompilieren/kompilieren'
+import { andocken } from '../module/pdf/fenster'
 import { projekteinstellungen, projektOeffnen, projektSchliessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
 import { melden } from '../gemeinsam/meldung'
 import { Fensterknoepfe, ziehbar } from './Fensterleiste'
@@ -76,7 +77,7 @@ export function Kopfleiste() {
           <button role="menuitem" onClick={formatieren}>Datei formatieren <small>Strg+Alt+F</small></button>
           <button role="menuitem" onClick={alsZipExportieren}>Als ZIP exportieren …</button>
           <button role="menuitem" onClick={alsVorlageSpeichern}>Als Vorlage speichern …</button>
-          <button role="menuitem" onClick={anordnungZuruecksetzen}>Anordnung zurücksetzen</button>
+          <button role="menuitem" onClick={() => { andocken(); anordnungZuruecksetzen() }}>Anordnung zurücksetzen</button>
           <button role="menuitem" onClick={() => void projektSchliessen().catch(melden)}>Zur Startseite</button>
         </div>
       )}

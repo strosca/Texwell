@@ -12,11 +12,18 @@ export type Bereich = keyof typeof BEREICHE
 export const WERKZEUGE = { einstellungen: 'Einstellungen', historie: 'Historie', git: 'Git' } as const
 export type Werkzeug = keyof typeof WERKZEUGE
 const LEER = 'leer'
+const CLAUDE = 'claude-slot'
+
+/** Hat das PDF ein eigenes Fenster? Ist Claude ein Reiter statt einer Ebene über der App? */
+export const useAbgedockt = create(() => ({ pdf: false }))
+export const useClaudeSlot = create(() => ({ da: false, vorn: false }))
 
 export const useSichtbar = create<Record<Bereich, boolean>>(() => ({ dateien: true, gliederung: true, pdf: true }))
 
 let api: DockviewApi | null = null
 let letzteDatei: string | null = null
+/** Lag das PDF mit anderen Reitern zusammen, kommt es dorthin zurück. */
+let pdfHeim = ''
 let uhr: ReturnType<typeof setTimeout> | undefined
 
 const pfadVon = (p: IDockviewPanel) => (p.params as { pfad?: string } | undefined)?.pfad
@@ -52,7 +59,9 @@ const sichtbarkeitLesen = () => {
     const p = api!.getPanel(id)
     return !!p && p.group.api.isVisible && p.group.activePanel === p
   }
-  useSichtbar.setState({ dateien: lesen('dateien'), gliederung: lesen('gliederung'), pdf: lesen('pdf') })
+  useSichtbar.setState({ dateien: lesen('dateien'), gliederung: lesen('gliederung'), pdf: lesen('pdf') || useAbgedockt.getState().pdf })
+  const claude = api.getPanel(CLAUDE)
+  useClaudeSlot.setState({ da: !!claude, vorn: !!claude && claude.group.activePanel === claude })
 }
 
 export function anordnungBereit(a: DockviewApi) {
@@ -73,6 +82,7 @@ export function anordnungBereit(a: DockviewApi) {
     if (haupt) dateiOeffnen(haupt.pfad)
   }
   if (!dateiReiter().length) leerZeigen()
+  if (useAbgedockt.getState().pdf) pdfPlatz(true)
   const aktivMerken = () => {
     const p = a.activePanel
     if (p && pfadVon(p) !== undefined) letzteDatei = p.id
@@ -95,6 +105,8 @@ export function anordnungBereit(a: DockviewApi) {
 
 export function anordnungWeg() {
   api = null
+  pdfHeim = ''
+  useClaudeSlot.setState({ da: false, vorn: false })
   letzteDatei = null
 }
 
@@ -160,7 +172,56 @@ export function dateienUmbenannt(von: string, nach: string) {
   if (betroffen(aktiv, von)) useDokumente.setState({ aktiv: neu(aktiv) })
 }
 
+/** Das PDF zieht in ein eigenes Fenster oder kommt zurück. Sein Slot bleibt versteckt stehen, so liegt es danach wieder am alten Platz. */
+export function pdfPlatz(weg: boolean) {
+  useAbgedockt.setState({ pdf: weg })
+  const p = api?.getPanel('pdf')
+  if (!api || !p) return
+  if (weg) {
+    if (p.group.panels.length > 1) {
+      pdfHeim = p.group.id
+      p.api.moveTo({ group: p.group, position: 'right' })
+    }
+    p.group.api.setVisible(false)
+  } else {
+    p.group.api.setVisible(true)
+    const heim = api.groups.find((g) => g.id === pdfHeim)
+    if (heim && heim !== p.group) p.api.moveTo({ group: heim })
+    pdfHeim = ''
+    p.api.setActive()
+  }
+  sichtbarkeitLesen()
+}
+
+/** Claude als Reiter, zuerst ganz rechts. */
+export function claudeSlot(breite: number) {
+  if (!api || api.getPanel(CLAUDE)) return claudeVorn()
+  // Dockview verteilt den Platz sonst auf alle gleich. Dateien und Gliederung sollen aber bleiben, wie sie sind.
+  const vorher = breiten(), gesamt = api.width, neu = Math.max(300, Math.min(breite, gesamt * 0.27))
+  vorClaude = vorher
+  const p = api.addPanel({ id: CLAUDE, component: CLAUDE, tabComponent: 'reiter', title: 'Claude', minimumWidth: 300, params: { werkzeug: CLAUDE }, position: { direction: 'right' } })
+  const fest = Math.max(0, ...[...vorher].map(([g, b]) => (istSchmal(g) ? b : 0)))
+  const teil = (gesamt - neu - fest) / (gesamt - fest)
+  breitenSetzen(new Map([...vorher].map(([g, b]) => [g, istSchmal(g) ? b : b * teil])))
+  p.group.api.setSize({ width: neu })
+}
+
+type Breiten = Map<string, number>
+let vorClaude: Breiten = new Map()
+const gruppe = (id: string) => api?.groups.find((g) => g.id === id)
+const istSchmal = (id: string) => !!gruppe(id)?.panels.every((p) => p.id === 'dateien' || p.id === 'gliederung')
+/** Von links nach rechts: Beim Setzen gibt immer der rechte Nachbar nach, so stimmen am Ende alle. */
+const breiten = (): Breiten => new Map(api!.groups.filter((g) => g.api.isVisible).sort((a, b) => a.element.getBoundingClientRect().left - b.element.getBoundingClientRect().left).map((g) => [g.id, g.api.width]))
+const breitenSetzen = (b: Breiten) => b.forEach((width, id) => gruppe(id)?.api.setSize({ width }))
+export const claudeVorn = () => api?.getPanel(CLAUDE)?.api.setActive()
+export function claudeSlotWeg() {
+  werkzeugSchliessen(CLAUDE)
+  // Hat sich an den Slots sonst nichts geändert, stimmen auch die Breiten von vorher wieder.
+  if (api && api.groups.every((g) => vorClaude.has(g.id))) breitenSetzen(vorClaude)
+}
+
 export function bereichZeigen(id: Bereich) {
+  if (id === 'pdf' && useAbgedockt.getState().pdf) return void rust.pdfFensterZeigen()
   const p = api?.getPanel(id)
   if (!p) return
   if (!p.group.api.isVisible) p.group.api.setVisible(true)
@@ -180,7 +241,7 @@ export function werkzeugOeffnen(id: Werkzeug) {
   api.addPanel({ id, component: id, tabComponent: 'reiter', title: WERKZEUGE[id], params: { werkzeug: id }, position: neben && { referencePanel: neben.id, direction: 'within' } })
 }
 
-export function werkzeugSchliessen(id: Werkzeug) {
+export function werkzeugSchliessen(id: Werkzeug | typeof CLAUDE) {
   const p = api?.getPanel(id)
   if (p) api!.removePanel(p)
 }

@@ -182,6 +182,12 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .claude-ebene > .links::after { left: 3px; top: calc(50% - min(20px, 40%)); width: 3px; height: min(40px, 80%); }
 .claude-ebene > .unten::after { top: 3px; left: calc(50% - 20px); width: 40px; height: 3px; }
 .claude-ebene > .griff:hover::after, .claude-ebene.zieht > .griff:active::after { opacity: 1; }
+.claude-ablage, .claude-ablage > .claude-huelle { display: contents; }
+.claude-slot, .claude-slot > .claude-huelle { height: 100%; }
+/* Als Reiter: füllt den Slot, ohne eigenen Rand. */
+.claude-ebene.angedockt { position: static; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; background: none; backdrop-filter: none; box-shadow: none; transition: none; }
+.claude-ebene.angedockt .klappe { flex: 1 1 0; border-radius: 0; transition: none; }
+.claude-ebene.angedockt.ziel { box-shadow: inset 0 0 0 2px var(--akzent); }
 .claude-ebene.ziel { border-color: var(--akzent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 35%, transparent), var(--schatten); }
 .claude-ebene > * { flex: none; }
 .claude-ebene .klappe { flex: 0 1 auto; min-height: 0; height: 0; overflow: hidden; border-radius: 18px 18px 0 0; transition: height var(--ebene-dauer) cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -190,7 +196,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .claude-ebene .terminal .xterm-viewport, .claude-ebene .terminal .xterm-scrollable-element { background-color: var(--terminal-grund) !important; }
 
 /* Der Platz für die Bildlaufleiste ist immer frei, sonst bricht der Text beim Ausfahren neu um. */
-.verlauf { height: 100%; overflow: hidden auto; scrollbar-gutter: stable; user-select: text; outline: none; }
+.verlauf { position: relative; height: 100%; overflow: hidden auto; scrollbar-gutter: stable; user-select: text; outline: none; }
 .claude-ebene:not([data-voll]) .verlauf { scrollbar-color: transparent transparent; }
 .beitraege { display: flex; flex-direction: column; gap: 10px; padding: 16px 8px 8px 18px; }
 .beitraege > * { flex: none; max-width: 100%; }
@@ -354,6 +360,11 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .pdf-reiter .blatt { flex: 1; min-height: 0; position: relative; background: var(--flaeche-pdf); }
 .pdf-reiter .halter { position: absolute; inset: 0; }
 .pdf-reiter .blatt > .leer { position: absolute; inset: 0; }
+.pdf-fenster .fensterleiste { padding-left: 14px; }
+.pdf-fenster .fensterleiste .titel { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tinte); font-weight: 600; margin-right: 10px; }
+.pdf-fenster .fensterleiste small { margin-left: 8px; color: var(--leise); font-weight: 400; }
+.pdf-fenster .pdf-kopf { flex: none; }
+.pdf-fenster main { flex: 1; min-height: 0; margin: 0 8px 8px; border-radius: var(--rund); overflow: hidden; background: var(--flaeche); }
 .pdf-huelle { position: absolute; inset: 0; overflow: auto; background: var(--flaeche-pdf); user-select: text; }
 .pdf-huelle .pdfViewer { padding: 10px 0; }
 .pdf-marke { position: absolute; z-index: 5; pointer-events: none; border-radius: 4px; background: var(--akzent-zwei); opacity: 0; mix-blend-mode: multiply; animation: pdf-marke 2.4s ease-out; }

@@ -2,6 +2,8 @@
 import { create } from 'zustand'
 import { fragen } from '../../gemeinsam/Frage'
 import { rust } from '../../gemeinsam/rust'
+import { claudeSlot, claudeSlotWeg, claudeVorn, useClaudeSlot } from '../../app/anordnung'
+import { groesse } from './groesse'
 import { allesSichern } from '../editor/dokumente'
 import { projekteinstellungen, projekteinstellungenMerken, useProjekt } from '../projekt/projekt'
 import { VERBRAUCH, LEER, ablehnen, erlauben, lesen, unbekannteFrage, type Anfrage, type Eintrag, type Verlauf } from './verlauf'
@@ -205,12 +207,23 @@ export function zumChat() {
   if (projekteinstellungen().claude) void starten().catch(() => {})
 }
 
-export function zeigen(offen = !jetzt().offen) {
+const fokus = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('.claude-ebene :is(.eingabe, .terminal) textarea')?.focus())
+
+/** Als Reiter kommt Claude nur nach vorn. Ausblenden würde ein Loch in die Anordnung reißen. */
+export function zeigen(offen = !jetzt().offen || useClaudeSlot.getState().da) {
+  if (useClaudeSlot.getState().da) {
+    if (!offen) return
+    claudeVorn()
+    fokus()
+  }
   setzen(offen ? { offen, neues: false } : { offen })
   // Inzwischen kann ein Fenster abgelaufen oder anderswo etwas verbraucht sein.
   if (offen) verbrauchAuffrischen()
 }
 export const verbrauchAuffrischen = () => { if (Date.now() - gefragtUm > 60_000) verbrauchFragen() }
+
+export function andocken() { claudeSlot(groesse().breite); fokus() }
+export function loesen() { claudeSlotWeg(); zeigen(true) }
 
 let begonnen = false
 /** Einmal beim Start der App. Claude startet mit dem Projekt und wartet dann im Hintergrund. */
@@ -218,6 +231,10 @@ export function claudeStarten() {
   if (begonnen) return
   begonnen = true
   mitschreiben()
+  useClaudeSlot.subscribe((s, vorher) => {
+    // Als Reiter gilt Claude als offen, solange er vorn liegt. Geschlossen wird daraus wieder die ausgeblendete Ebene.
+    if (s.vorn !== vorher.vorn || s.da !== vorher.da) setzen(s.vorn ? { offen: true, neues: false } : { offen: false })
+  })
   useProjekt.subscribe((s, vorher) => {
     if (s.projekt === vorher.projekt) return
     vergessen()

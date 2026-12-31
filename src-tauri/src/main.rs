@@ -6,6 +6,7 @@ mod einstellungen;
 mod git;
 mod historie;
 mod kompilieren;
+mod pdf;
 mod sprache;
 mod vorlagen;
 mod zeichnen;
@@ -31,6 +32,12 @@ fn main() {
         .manage(claude::chat::Chat::default())
         .manage(kompilieren::Werkstatt::default())
         .manage(kompilieren::befehle::Einrichtung::default())
+        .manage(pdf::Pdffenster::default())
+        .on_window_event(|fenster, e| {
+            if fenster.label() == "main" && matches!(e, tauri::WindowEvent::Destroyed) {
+                pdf::mit_beenden(fenster.app_handle());
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             dateien::befehle::projekt_oeffnen,
             dateien::befehle::projekt_schliessen,
@@ -108,6 +115,10 @@ fn main() {
             git::git_fassung,
             git::git_loesen,
             git::git_im_browser,
+            pdf::pdf_fenster_oeffnen,
+            pdf::pdf_fenster_schliessen,
+            pdf::pdf_fenster_merken,
+            pdf::pdf_fenster_zeigen,
             zeichnen::pdf_zerlegen,
             zeichnen::zeichnung_als_pdf,
             zuschneiden::pdf_beschneiden,

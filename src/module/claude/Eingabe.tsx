@@ -4,7 +4,7 @@ import { Symbol } from '../../gemeinsam/Symbol'
 import { anhaengen, type Anhang } from './anhang'
 import { abschicken, unterbrechen, useClaude } from './chat'
 
-export function Eingabe({ anhaenge, setAnhaenge }: { anhaenge: Anhang[]; setAnhaenge: React.Dispatch<React.SetStateAction<Anhang[]>> }) {
+export function Eingabe({ anhaenge, setAnhaenge, knopf }: { knopf?: React.ReactNode; anhaenge: Anhang[]; setAnhaenge: React.Dispatch<React.SetStateAction<Anhang[]>> }) {
   const { offen, laeuft, befehle } = useClaude()
   const [text, setText] = useState('')
   const [fehler, setFehler] = useState('')
@@ -92,6 +92,7 @@ export function Eingabe({ anhaenge, setAnhaenge }: { anhaenge: Anhang[]; setAnha
             e.preventDefault()
             void dazu(dateien)
           }} />
+        {knopf}
         {laeuft && !kannSenden
           ? <button className="knopf rund" title="Antwort abbrechen" aria-label="Antwort abbrechen" onClick={unterbrechen}><Symbol name="stopp" /></button>
           : <button className="knopf rund" title="Senden (Eingabe)" aria-label="Senden" disabled={!kannSenden} onClick={los}><Symbol name="senden" /></button>}

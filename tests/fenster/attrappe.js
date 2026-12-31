@@ -1,6 +1,7 @@
 // Ersetzt den Windows-Teil im Browser durch ein Projekt im Speicher.
 // Nur für schnelle Tests der Oberfläche, siehe oberflaeche.mjs.
 (() => {
+  if (window.__TAURI_INTERNALS__) return
   const P = 'C:\\Prüfung Öko\\Masterarbeit'
   const theorie = String.raw`\section{Grundlagen}
 Die Grundlagen folgen \cite{carslaw1959}.
@@ -103,6 +104,21 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     'plugin:window|toggle_maximize': () => { window.gross = !window.gross; for (const h of hoerer['tauri://resize'] ?? []) rueckrufe[h]?.({ event: 'tauri://resize', payload: { width: 1, height: 1 } }) },
     'plugin:webview|set_webview_zoom': ({ value }) => { window.zoom = value },
   })
+  // Das Fenster mit dem PDF ist hier ein zweites Browserfenster. Ereignisse gehen direkt hinüber.
+  const imPdf = !!window.opener
+  let pdfFenster = null
+  window.empfangen = melden
+  window.pdfBild = () => bild
+  Object.assign(befehle, {
+    'plugin:event|emit_to': ({ target, event, payload }) => { (target.label === 'pdf' ? pdfFenster : window.opener)?.empfangen?.(event, structuredClone(payload)) },
+    pdf_fenster_oeffnen: ({ projekt }) => { (einst.pdfFenster ??= {})[projekt] = { offen: true }; if (window.pdfGesperrt) throw 'Das PDF-Fenster ließ sich nicht öffnen.'; if (!pdfFenster || pdfFenster.closed) pdfFenster = window.open('/?pdf', '_blank', 'width=900,height=800'); window.gezeigt = 0 },
+    pdf_fenster_schliessen: ({ projekt, andocken }) => { if (andocken) (einst.pdfFenster ??= {})[projekt] = { offen: false }; pdfFenster?.close(); pdfFenster = null },
+    pdf_fenster_zeigen: () => { window.gezeigt++ }, pdf_fenster_merken: () => null,
+    'plugin:window|set_focus': () => { window.fensterwunsch = 'vorn' },
+  })
+  // Schließt der Nutzer das Fenster mit dem PDF, meldet das der Windows-Teil.
+  window.pdfFensterZu = () => { pdfFenster.close(); pdfFenster = null; melden('pdf-fenster-zu', P) }
+  if (imPdf) befehle.pdf_lesen = () => window.opener.pdfBild()
   window.zwischenstand = (text) => { bild = pdf(text); melden('pdf-zwischenstand', P) }
   // Spielt Claude Code nach: antwortet auf jede Zeile so wie das echte Programm im Modus stream-json.
   let claude = 0
@@ -267,7 +283,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
   window.vonAussen = (pfad, text) => { if (text === null) delete f[pfad]; else f[pfad] = text; merken(); hoerer['projekt-geaendert'].forEach((h) => rueckrufe[h]({ event: 'projekt-geaendert', payload: P })) }
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} }
   window.__TAURI_INTERNALS__ = {
-    metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main', windowLabel: 'main' } },
+    metadata: { currentWindow: { label: imPdf ? 'pdf' : 'main' }, currentWebview: { label: imPdf ? 'pdf' : 'main', windowLabel: imPdf ? 'pdf' : 'main' } },
     transformCallback: (f) => { rueckrufe[++nr] = f; return nr }, unregisterCallback() {},
     invoke: async (name, a, wie) => { const e = await befehle[name]?.(a ?? {}, wie); merken(); return e === undefined ? null : structuredClone(e) },
   }
