@@ -65,7 +65,8 @@ src/                      Oberfläche (React, TypeScript)
   module/einstellungen/   Reiter mit Projekteinstellungen, Allgemein.tsx (auch auf der Startseite)
   module/uebersicht/      Vorschau und Daten eines Projekts auf der Startseite
   module/layout/          neue Projekte und Layouts: angaben.ts (alle Felder), erzeugen.ts (LaTeX daraus), probe.ts (Beispieltext),
-                          vorschau.ts, claude.ts (Claude füllt die Felder aus), Formular, Layouts, NeuesProjekt
+                          vorschau.ts, claude.ts (Claude füllt die Felder aus), Formular, Layouts, NeuesProjekt, Werkstatt (Maske für Vorlagen),
+                          ableiten.ts (Gerüst aus einem Projekt), persoenlich.ts (Platzhalter), latex.ts, geruest.ts (Gespräch mit Claude darüber)
   module/vorlagen/        Layouts aus fertigen Dateien, Projekte als ZIP öffnen und exportieren
   module/word/            Word-Datei als Projekt öffnen, bericht.ts (Hinweise danach)
   module/claude/          Ebene über der App: chat.ts (Sitzung, lebt außerhalb von React),
@@ -150,6 +151,8 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Verlauf, Eingabe und Terminal stecken immer in `huelle` (`ClaudeSlot.tsx`). Beim An- und Abdocken zieht sie im Ganzen um, nie neu zeichnen.
 - Was „an Claude“ geht, landet nur im Eingabefeld. Abschicken muss immer der Nutzer.
 - Ein neues Feld für Layouts steht nur in `angaben.ts` und `erzeugen.ts`. Formular, Prüfung und Anleitung für Claude richten sich danach. Danach mit echtem LaTeX prüfen.
+- „Layout“ im Code heißt in der Oberfläche „Vorlage“.
+- `ableiten.ts` nimmt nur auf, was es kennt: Im Zweifel fällt Text weg. Das Original wird nur gelesen. Claude bekommt nur das Gerüst und erst nach der Rückfrage. Nach Änderungen an echten Projekten setzen und das Deckblatt vergleichen.
 - `PERSOENLICH` in `layout/claude.ts` geht nie an Claude. Ein neues Feld für Namen oder Nummern gehört dort hinein.
 - Ohne Zustimmung zum Projekt läuft kein Claude. Jeder neue Weg zu Claude geht durch `erlaubt` in `chat.ts`, jeder Startbefehl in Rust prüft `claude_erlaubt`. Verspricht die Meldung etwas anderes als bisher, ein neues Feld nehmen, damit neu gefragt wird.
 - Antworten von Claude nie als HTML einsetzen.

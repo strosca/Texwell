@@ -19,6 +19,9 @@ export type Einstellungen = { zuletzt: string[]; /** Wann zuletzt, in Millisekun
 export type Vorlage = { name: string; beschreibung: string; eigene: boolean; /** Aus Angaben entstanden, lässt sich also anpassen. */ angaben: boolean }
 /** Was die Startseite über ein Projekt zeigt. Zeiten in Millisekunden. */
 export type Ueberblick = { geaendert: number | null; dateien: number; groesse: number; texte: Projekttext[] }
+/** Dateien, die unverändert aus einem Projekt (ganzer Pfad) oder einem gespeicherten Layout (Name) mitkommen. */
+export type Beilagen = { projekt?: string; layout?: string; /** Neuer Pfad zu bisherigem. */ dateien: Record<string, string> }
+export type Layoutdateien = { angaben: unknown; texte: Projekttext[]; /** Was nicht unter `texte` steht. */ andere: string[] }
 export type Auftrag = { haupt: string; engine: Engine; shellEscape: boolean; neu: boolean; merken: boolean }
 export type Resultat = { art: 'gut' | 'fehler' | 'abgebrochen'; log: string; literatur: string; hinweis: string | null; pdfTrotzdem: boolean; dauerMs: number }
 /** Kasten in Punkten ab der oberen linken Ecke der Seite. */
@@ -137,7 +140,6 @@ export const rust = {
   arbeitsordner: () => invoke<string>('arbeitsordner_lesen'),
   arbeitsordnerMerken: (pfad: string) => invoke<void>('arbeitsordner_merken', { pfad }),
   vorlagen: () => invoke<Vorlage[]>('vorlagen_lesen'),
-  vorlageSpeichern: (projekt: string, name: string) => invoke<void>('vorlage_speichern', { projekt, name }),
   vorlageImportieren: (quelle: string, name: string) => invoke<void>('vorlage_importieren', { quelle, name }),
   vorlageLoeschen: (name: string) => invoke<void>('vorlage_loeschen', { name }),
   projektAnlegen: (arbeitsordner: string, name: string, vorlage: string, eigene: boolean) => invoke<string>('projekt_anlegen', { arbeitsordner, name, vorlage, eigene }),
@@ -148,11 +150,13 @@ export const rust = {
   wordAbbrechen: () => invoke<void>('word_abbrechen'),
   projektExportieren: (projekt: string, ziel: string) => invoke<void>('projekt_exportieren', { projekt, ziel }),
   /** `vorlage`: zuerst deren Dateien, darüber `dateien`. */
-  layoutVorschau: (dateien: Record<string, string>, vorlage: string | null, haupt: string, engine: Engine) => invoke<Resultat>('layout_vorschau', { dateien, vorlage, auftrag: { haupt, engine, shellEscape: false, neu: false, merken: false } }),
+  layoutVorschau: (dateien: Record<string, string>, vorlage: string | null, beilagen: Beilagen | null, haupt: string, engine: Engine) => invoke<Resultat>('layout_vorschau', { dateien, vorlage, beilagen, auftrag: { haupt, engine, shellEscape: false, neu: false, merken: false } }),
   layoutPdf: async (haupt: string) => new Uint8Array(await invoke<ArrayBuffer>('layout_pdf', { haupt })),
-  layoutLesen: (name: string) => invoke<{ angaben: unknown; texte: Projekttext[] }>('layout_lesen', { name }),
+  layoutLesen: (name: string) => invoke<Layoutdateien>('layout_lesen', { name }),
+  /** Liest irgendein Projekt, ohne es zu öffnen. */
+  layoutQuelle: (pfad: string) => invoke<Layoutdateien>('layout_quelle_lesen', { pfad }),
   /** `alt`: das Layout, das dadurch ersetzt wird. */
-  layoutSpeichern: (name: string, alt: string | null, dateien: Record<string, string>, angaben: unknown) => invoke<void>('layout_speichern', { name, alt, dateien, angaben }),
+  layoutSpeichern: (name: string, alt: string | null, dateien: Record<string, string>, angaben: unknown, beilagen: Beilagen | null = null) => invoke<void>('layout_speichern', { name, alt, dateien, angaben, beilagen }),
   /** Antwort von Claude, leer nach dem Abbrechen. */
   layoutEntwerfen: (anleitung: string, wunsch: string) => invoke<string>('layout_entwerfen', { anleitung, wunsch }),
   layoutEntwerfenAbbrechen: () => invoke<void>('layout_entwerfen_abbrechen'),

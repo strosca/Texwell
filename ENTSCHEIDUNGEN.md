@@ -2,6 +2,21 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Vorlagen aus Projekten (31.12.2026)
+
+Wünsche des Nutzers.
+
+- **Eine Vorlage entsteht aus einem Projekt**: Text und Namen der Überschriften fallen weg, Aussehen, eigene Befehle, Verzeichnisse und Erklärung bleiben. Danach sieht der Nutzer das Gerüst durch und ändert es selbst oder mit Claude.
+- **Das Deckblatt bleibt, wie es ist**, auch mit Universität, Fachgebiet, Betreuenden und Bildern. Ersetzt werden nur Name, Titel, Datum, Matrikelnummer und Kontaktdaten des Verfassers.
+- **Eigene Befehle werden durchsucht.** Steckt dahinter eine Überschrift, etwa `\mychapter`, behandelt Texwell sie wie `\chapter`.
+- **Die Dateien liegen danach aufgeräumt:** `main.tex`, daneben `kapitel/`, `bilder/` und `literatur.bib`. Namen von Kapitel- und Literaturdateien verraten sonst oft Thema oder Personen.
+- **Das Ableiten läuft ohne Claude auf dem PC.** Claude bekommt erst das durchgesehene Gerüst, nie das Projekt, und Texwell fragt davor. Es hat keine Werkzeuge und antwortet mit Ersetzungen, die Texwell ganz oder gar nicht umsetzt.
+- **Texwell erkennt nicht alles.** Deshalb zeigt „Das steht noch darin“ jeden verbliebenen Text.
+- **In der Oberfläche heißt es „Vorlage“**, das Wort des Nutzers, im Code weiter `layout`. Ersetzt den Eintrag darunter.
+- **Leeres Projekt und eigene Angaben stehen oben, die Vorlagen darunter**, dort lassen sich auch neue hinzufügen.
+- **ZIP und Word liegen auf der Startseite unter „Importieren“.** „Ordner öffnen“ bleibt ein eigener Knopf.
+- **Eine bearbeitete Vorlage aus fertigen Dateien** ersetzt die alte, die in den Papierkorb kommt.
+
 ## Startseite, neues Projekt und Layouts (31.12.2026)
 
 Wünsche des Nutzers.

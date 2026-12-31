@@ -169,18 +169,24 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     claude_beenden: () => { window.claude.terminalBeendet++ },
     claude_starten: ({ projekt, ausgabe, fortsetzen, spalten }) => { claudeErlaubt(projekt); window.claude.terminal.push([fortsetzen, spalten]); rueckrufe[ausgabe.id]({ index: 0, message: [...new TextEncoder().encode('Claude im Terminal')] }) },
     arbeitsordner_lesen: () => einst.arbeitsordner ?? 'C:\\Dokumente\\Texwell', arbeitsordner_merken: ({ pfad }) => { einst.arbeitsordner = pfad },
-    vorlagen_lesen: () => [{ name: 'Leeres Projekt', beschreibung: 'Nur eine main.tex', eigene: false, angaben: false }, ...(einst.vorlagen ?? []).map((name) => { const angaben = !!window.layouts[name]; return { name, beschreibung: angaben ? 'Eigenes Layout' : 'Aus fertigen Dateien', eigene: true, angaben } })],
-    layout_lesen: ({ name }) => ({ angaben: window.layouts[name]?.angaben ?? null, texte: Object.entries(window.layouts[name]?.dateien ?? { 'main.tex': '\\documentclass{article}' }).map(([pfad, text]) => ({ pfad, text })) }),
+    vorlagen_lesen: () => [{ name: 'Leeres Projekt', beschreibung: 'Nur eine main.tex', eigene: false, angaben: false }, ...(einst.vorlagen ?? []).map((name) => { const angaben = !!window.layouts[name]; return { name, beschreibung: angaben ? 'Aus eigenen Angaben' : 'Aus fertigen Dateien', eigene: true, angaben } })],
+    layout_lesen: ({ name }) => ({ angaben: window.layouts[name]?.angaben ?? null, texte: Object.entries(window.layouts[name]?.dateien ?? { 'main.tex': '\\documentclass{article}' }).map(([pfad, text]) => ({ pfad, text })), andere: window.layouts[name]?.beilagen ? Object.keys(window.layouts[name].beilagen.dateien) : [] }),
+    layout_quelle_lesen: ({ pfad }) => {
+      window.abgeleitet = pfad
+      if (pfad.includes('Ohne')) return { angaben: null, texte: [{ pfad: 'notiz.tex', text: 'x' }], andere: [] }
+      return { angaben: null, andere: ['bilder/logo.png', 'bilder/messung.png'], texte: [
+        { pfad: 'main.tex', text: '\\documentclass{report}\n\\usepackage[ngerman]{babel}\n\\begin{document}\n\\begin{titlepage}\n\\includegraphics{bilder/logo}\\\\\n{\\Large Bachelorarbeit}\\\\\n{\\Huge Geheime Wellen}\\\\\nvorgelegt von\\\\ Erika Geheim\\\\\nMatrikelnummer: 4711042\\\\\nUniversität Musterstadt\n\\end{titlepage}\n% Verzeichnis\n\\tableofcontents\n\\input{kapitel/geheim}\n\\end{document}\n' },
+        { pfad: 'kapitel/geheim.tex', text: '\\chapter{Geheime Einleitung}\nGeheimer Text.\n\\includegraphics{bilder/messung}' }] }
+    },
     layout_vorschau: async (a) => { window.vorschauen.push(a); await new Promise((ok) => setTimeout(ok, 60)); const kaputt = /\\gibtsnicht/.test(a.dateien['layout.tex'] ?? ''); return { art: kaputt ? 'fehler' : 'gut', literatur: '', hinweis: null, pdfTrotzdem: false, dauerMs: 5, log: kaputt ? './layout.tex:3: LaTeX Error: Environment nichts undefined.\n\nl.3 x\n' : '' } },
     layout_pdf: () => pdf(`Layout ${window.vorschauen.length}`),
-    layout_speichern: ({ name, alt, dateien, angaben }) => { if (name !== alt && einst.vorlagen?.includes(name)) throw 'Diesen Namen gibt es schon.'; einst.vorlagen = [...(einst.vorlagen ?? []).filter((v) => v !== alt), name]; window.layouts[name] = { dateien, angaben } },
-    layout_entwerfen: async (a) => { window.entworfen = a; if (a.wunsch.includes('lange')) return new Promise((ok) => { window.entwurfWeg = () => ok('') }); return 'Bitte:\n' + JSON.stringify({ name: 'Thesis', hinweis: 'Times mit 12 pt.', angaben: { art: 'bericht', schrift: 'times', groesse: 12, quatsch: 1, matrikel: '1' } }) },
+    layout_speichern: ({ name, alt, dateien, angaben, beilagen }) => { if (name !== alt && einst.vorlagen?.includes(name)) throw 'Diesen Namen gibt es schon.'; einst.vorlagen = [...(einst.vorlagen ?? []).filter((v) => v !== alt), name]; window.layouts[name] = { dateien, angaben, beilagen } },
+    layout_entwerfen: async (a) => { window.entworfen = a; if (a.wunsch.includes('lange')) return new Promise((ok) => { window.entwurfWeg = () => ok('') }); if (a.wunsch.includes('<<<DATEI')) return a.wunsch.includes('kaputt') ? 'Klar!\n<<<ERSETZEN main.tex\ngibt es nicht\n===\nx\n>>>' : 'HINWEIS: Bachelorarbeit ist jetzt kleiner.\n<<<ERSETZEN main.tex\n{\\Large Bachelorarbeit}\n===\n{\\small Bachelorarbeit}\n>>>'; return 'Bitte:\n' + JSON.stringify({ name: 'Thesis', hinweis: 'Times mit 12 pt.', angaben: { art: 'bericht', schrift: 'times', groesse: 12, quatsch: 1, matrikel: '1' } }) },
     layout_entwerfen_abbrechen: () => window.entwurfWeg?.(),
     projektname_pruefen: ({ name }) => { if (name === 'Schon da') throw 'Diesen Namen gibt es schon.' },
     projekt_aus_dateien: (a) => { window.angelegt = a; return a.arbeitsordner + '\\' + a.name },
     ueberblick_lesen: ({ pfad }) => { if (pfad.includes('Weg')) throw 'Diesen Ordner gibt es nicht mehr, oder er ist gerade nicht erreichbar.'; return { geaendert: Date.now() - 6e4, dateien: 12, groesse: 2621440, texte: befehle.texte_lesen() } },
     ueberblick_pdf: ({ pfad }) => (pfad.includes('Ohne') ? new Uint8Array() : pdf('Projekt')),
-    vorlage_speichern: ({ name }) => { if (einst.vorlagen?.includes(name)) throw 'Diesen Namen gibt es schon.'; (einst.vorlagen ??= []).push(name) },
     vorlage_importieren: ({ quelle, name }) => { window.importiert = quelle; (einst.vorlagen ??= []).push(name) },
     vorlage_loeschen: ({ name }) => { einst.vorlagen = einst.vorlagen.filter((v) => v !== name) },
     projekt_anlegen: (a) => { if (a.name === 'Schon da') throw 'Diesen Namen gibt es schon.'; window.angelegt = a; return a.arbeitsordner + '\\' + a.name },

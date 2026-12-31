@@ -398,6 +398,31 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .layoutwunsch p { margin: 8px 0 0; user-select: text; }
 .layoutwunsch p .knopf { margin-left: 6px; color: var(--akzent); }
 .layoutwunsch .kreis { display: inline-block; margin-right: 6px; }
+.start .meine { margin: 20px 0 10px; }
+.start .auswahl > .hinzu { border-style: dashed; }
+.start .hinzu b { display: flex; align-items: center; gap: 6px; }
+.ableiten { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--linie); }
+.ableiten p { margin: 0 0 12px; }
+.einrichten > p > .kreis { display: inline-block; margin-right: 6px; }
+.geruestchat { flex: none; max-height: 260px; overflow: auto; margin-bottom: 12px; user-select: text; }
+.geruestchat p { margin: 0 0 10px; overflow-wrap: anywhere; white-space: pre-line; }
+.geruestchat .von-mir { width: fit-content; max-width: 85%; margin-left: auto; padding: 6px 12px; border-radius: 12px; background: var(--gewaehlt); }
+.geruestchat .falsch { color: var(--fehler); }
+.geruestchat .knopf { margin-left: 6px; color: var(--akzent); }
+.geruesthinweise { margin: 12px 0 0; padding: 10px 12px 10px 28px; border-radius: var(--rund-klein); background: var(--hinweis); }
+.durchsicht { margin-top: 12px; }
+.durchsicht > details > .leise { margin: 0 0 8px; }
+.durchsicht > details { padding-bottom: 6px; }
+.durchsicht > details:not([open]) { padding-bottom: 0; }
+.formular .geruestdateien details[open] > summary .symbol { transform: none; }
+.formular .geruestdateien summary { padding: 6px 0; font-weight: 400; }
+.formular .geruestdateien details + details { border-top: 0; }
+.stelle { display: flex; align-items: flex-start; gap: 4px; margin-bottom: 4px; }
+.stelle textarea, .quelltext { width: 100%; min-width: 0; padding: 5px 10px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--grund); color: var(--tinte); font: inherit; resize: none; field-sizing: content; user-select: text; }
+.stelle .knopf, .beilage .knopf { flex: none; width: 28px; height: 30px; padding: 0; color: var(--leise); }
+.quelltext { max-height: 420px; font: var(--text-code) / 1.5 var(--schrift-code); }
+.beilage { display: flex; align-items: center; justify-content: space-between; margin: 0; color: var(--leise); }
+.beilage span { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 860px) {
   .start .spalten, .werkbank { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .projektblatt .bild, .layoutvorschau .bild { height: 440px; flex: none; }

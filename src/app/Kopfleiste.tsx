@@ -4,7 +4,8 @@ import { ordnername } from '../gemeinsam/ordnername'
 import { ClaudeKnopf } from '../module/claude/ClaudeEbene'
 import { formatieren } from '../module/formatieren/formatieren'
 import { anzahl, useGit } from '../module/git/git'
-import { alsVorlageSpeichern, alsZipExportieren } from '../module/vorlagen/vorlagen'
+import { vorlageAusProjekt } from '../module/layout/geruest'
+import { alsZipExportieren } from '../module/vorlagen/vorlagen'
 import { abbrechen, kompilieren, projektEinstellen, useKompilieren } from '../module/kompilieren/kompilieren'
 import { andocken } from '../module/pdf/fenster'
 import { projekteinstellungen, projektOeffnen, projektSchliessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
@@ -76,7 +77,7 @@ export function Kopfleiste() {
           <button role="menuitem" onClick={() => void projektWaehlen()}>Anderen Ordner öffnen …</button>
           <button role="menuitem" onClick={formatieren}>Datei formatieren <small>Strg+Alt+F</small></button>
           <button role="menuitem" onClick={alsZipExportieren}>Als ZIP exportieren …</button>
-          <button role="menuitem" onClick={alsVorlageSpeichern}>Als Layout speichern …</button>
+          <button role="menuitem" onClick={() => void vorlageAusProjekt().catch(melden)}>Vorlage daraus erstellen …</button>
           <button role="menuitem" onClick={() => { andocken(); anordnungZuruecksetzen() }}>Anordnung zurücksetzen</button>
           <button role="menuitem" onClick={() => void projektSchliessen().catch(melden)}>Zur Startseite</button>
         </div>

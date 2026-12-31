@@ -1,10 +1,12 @@
-// Erste Seite nach dem Start: zuletzt geöffnete Projekte mit Vorschau, neues Projekt, Layouts.
-import { useState } from 'react'
+// Erste Seite nach dem Start: zuletzt geöffnete Projekte mit Vorschau, neues Projekt, Vorlagen.
+import { useEffect, useState } from 'react'
 import { fragen } from '../gemeinsam/Frage'
+import { Klappmenue } from '../gemeinsam/Klappmenue'
 import { melden } from '../gemeinsam/meldung'
 import { ordnername } from '../gemeinsam/ordnername'
 import { Logo, Symbol } from '../gemeinsam/Symbol'
 import { Allgemein } from '../module/einstellungen/Allgemein'
+import { vorgemerktesProjekt, vormerkungWeg } from '../module/layout/geruest'
 import { Layouts } from '../module/layout/Layouts'
 import { NeuesProjekt, neuesProjekt } from '../module/layout/NeuesProjekt'
 import { projektOeffnen, projektVergessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
@@ -36,7 +38,8 @@ function Zuletzt({ wahl, waehlen }: { wahl: string; waehlen: (pfad: string) => v
 type Ansicht = { art: 'start' | 'einstellungen' | 'layouts' } | { art: 'neu'; name: string; ordner: string; layout?: string }
 
 export function Startseite() {
-  const [ansicht, setAnsicht] = useState<Ansicht>({ art: 'start' })
+  const [ansicht, setAnsicht] = useState<Ansicht>(() => ({ art: vorgemerktesProjekt() ? 'layouts' : 'start' }))
+  useEffect(vormerkungWeg, [])
   const zuletzt = useProjekt((s) => s.einstellungen.zuletzt)
   const [wahl, setWahl] = useState('')
   const gewaehlt = zuletzt.includes(wahl) ? wahl : zuletzt[0]
@@ -57,9 +60,11 @@ export function Startseite() {
             {!einstellen && <div className="wege">
               <button className="knopf haupt" onClick={() => neu()}><Symbol name="neu" />Neues Projekt</button>
               <button className="knopf zweit" onClick={() => void projektWaehlen()}><Symbol name="ordner" />Ordner öffnen …</button>
-              <button className="knopf zweit" title="Zum Beispiel ein Export aus Overleaf" onClick={() => void zipOeffnen().catch(melden)}><Symbol name="laden" />ZIP-Datei öffnen …</button>
-              <button className="knopf zweit" title="Wird zu einem LaTeX-Projekt mit Bildern" onClick={() => void wordOeffnen().catch(melden)}><Symbol name="datei" />Word-Datei öffnen …</button>
-              <button className="knopf zweit" title="Aussehen neuer Projekte" onClick={() => setAnsicht({ art: 'layouts' })}><Symbol name="gliederung" />Layouts</button>
+              <Klappmenue className="knopf zweit" title="Aus einer vorhandenen Datei ein Projekt machen" eintraege={[
+                { name: 'ZIP-Datei …', hinweis: 'Zum Beispiel ein Export aus Overleaf', tun: () => void zipOeffnen().catch(melden) },
+                { name: 'Word-Datei …', hinweis: 'Wird zu einem LaTeX-Projekt mit Bildern', tun: () => void wordOeffnen().catch(melden) },
+              ]}><Symbol name="laden" />Importieren<Symbol name="klappe" groesse={11} /></Klappmenue>
+              <button className="knopf zweit" title="Aussehen neuer Projekte" onClick={() => setAnsicht({ art: 'layouts' })}><Symbol name="gliederung" />Vorlagen</button>
             </div>}
           </header>
           {einstellen ? <div className="einstellungen"><Allgemein /></div>

@@ -1,11 +1,19 @@
 # Testliste
 
-## Startseite, neues Projekt und Layouts
+## Vorlagen aus einem Projekt
+
+- [ ] „Vorlagen“, „Neue Vorlage“ und deine Bachelorarbeit wählen. Sieht das Deckblatt aus wie vorher, mit Platzhaltern für Name, Titel, Datum und Matrikelnummer?
+- [ ] Ist unter „Das steht noch darin“ noch etwas, das weg soll? Fehlt etwas, das bleiben sollte?
+- [ ] Claude etwas ändern lassen, mit „Rückgängig“ zurücknehmen, dann speichern.
+- [ ] „Neues Projekt“, „Konfigurieren“: Oben stehen leeres Projekt und eigene Angaben, darunter deine Vorlagen. Dort „Neue Vorlage …“ ausprobieren.
+- [ ] Startseite, „Importieren“: ZIP-Datei und Word-Datei.
+
+## Startseite, neues Projekt und Vorlagen
 
 - [ ] Auf der Startseite ein Projekt anklicken: Rechts stehen sein PDF und die Daten. Fehlt dir etwas? Doppelklick öffnet es.
 - [ ] „Neues Projekt“, Name, „Konfigurieren“, „Eigene Angaben“: ein paar Felder ausfüllen. Passt die Vorschau dazu? Dann anlegen.
-- [ ] „Layouts“, „Neues Layout“: Claude eine Beschreibung geben, danach etwas von Hand ändern und speichern. Trifft Claude, was du meinst?
-- [ ] Mit diesem Layout ein Projekt anlegen.
+- [ ] „Vorlagen“, „Neue Vorlage“: Claude eine Beschreibung geben, danach etwas von Hand ändern und speichern. Trifft Claude, was du meinst?
+- [ ] Mit dieser Vorlage ein Projekt anlegen.
 - [ ] Fehlt im Formular eine Einstellung, die du oft brauchst?
 
 ## Claude erst nach Zustimmung
@@ -24,7 +32,7 @@
 
 ## Word-Dateien
 
-- [ ] Auf der Startseite „Word-Datei öffnen …“ und eine eigene Arbeit wählen. Beim ersten Mal fragt Texwell und lädt Pandoc, danach öffnet sich das Projekt und das PDF erscheint. Geprüft ist das bisher nur mit selbst erzeugten und öffentlichen Beispieldateien.
+- [ ] Auf der Startseite „Importieren“, „Word-Datei …“ und eine eigene Arbeit wählen. Beim ersten Mal fragt Texwell und lädt Pandoc, danach öffnet sich das Projekt und das PDF erscheint. Geprüft ist das bisher nur mit selbst erzeugten und öffentlichen Beispieldateien.
 - [ ] Mit Word vergleichen: Titel, Überschriften, Bilder mit Beschriftung, Tabellen, Formeln, Fußnoten, „Abbildung 3“ im Text. Was fehlt, steht oben in der `main.tex`. Fehlt etwas, das dort nicht steht?
 - [ ] Eine Datei mit Vektorgrafiken aus Word, Excel oder Visio: Sind die Bilder scharf genug?
 - [ ] Dieselbe Datei öffnen, während sie in Word offen ist.
@@ -67,7 +75,7 @@
 - [ ] Im Git-Reiter steht rechts der Graph der Commits. Ein Klick auf eine Datei zeigt ihre Änderung, ein zweiter Klick wieder den Graphen.
 - [ ] Auf GitHub eine Datei ändern, in Texwell „Pull“: Die Änderung ist da.
 - [ ] Dieselbe Zeile auf GitHub und in Texwell ändern, Commit, dann „Pull“: Texwell zeigt beide Fassungen zur Wahl.
-- [ ] Startseite, „ZIP-Datei öffnen …“ mit einem Export aus Overleaf. Danach im Menü am Projektnamen „Als ZIP exportieren …“.
+- [ ] Startseite, „Importieren“, „ZIP-Datei …“ mit einem Export aus Overleaf. Danach im Menü am Projektnamen „Als ZIP exportieren …“.
 - [ ] Projekt öffnen, dessen Hauptdatei in einem Unterordner liegt. Es kompiliert, auch wenn Pfade mit dem Namen dieses Ordners anfangen.
 - [ ] Strg+Alt+F in einem Kapitel: Ist es übersichtlicher, und sieht das PDF aus wie vorher? Strg+Z nimmt es zurück.
 - [ ] Ein `\end{…}` löschen, dann Strg+Alt+F: Der Cursor steht an der Stelle, unten rechts steht der Grund.
@@ -130,11 +138,11 @@
 - [ ] Strg+F im Text und nach einem Klick ins PDF, dazu das Suchfeld über den Dateien.
 - [ ] Obere und untere Leiste: Fehlt etwas, oder ist etwas zu viel?
 
-# Testliste Claude und Layouts aus Dateien
+# Testliste Claude und Vorlagen aus Dateien
 
 - [ ] In den Einstellungen der Startseite den Ordner für neue Projekte ändern.
-- [ ] Im Menü am Projektnamen „Als Layout speichern …“, dann daraus ein Projekt anlegen.
-- [ ] Unter „Layouts“ eines aus einem Ordner und aus einer ZIP-Datei importieren, etwa einem Export aus Overleaf.
+- [ ] Im Menü am Projektnamen „Vorlage daraus erstellen …“ wählen, speichern und daraus ein Projekt anlegen.
+- [ ] Unter „Vorlagen“ eine fertige aus einem Ordner und aus einer ZIP-Datei übernehmen, etwa einem Export aus Overleaf.
 - [ ] Dein großes Projekt öffnen: Stehen alle Kapitel in der Gliederung? Springt ein Klick in die richtige Datei?
 - [ ] Oben rechts auf „Claude“ klicken oder Strg+K: Eine schmale Leiste erscheint. Nach der ersten Frage klappt sie auf.
 - [ ] Daneben klicken, Anordnung zurücksetzen, wieder öffnen: Die Unterhaltung ist noch da.

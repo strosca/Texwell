@@ -1,4 +1,4 @@
-// Zweiter Schritt eines neuen Projekts, nach dem Namen: ein Layout wählen oder selbst Angaben machen.
+// Zweiter Schritt eines neuen Projekts, nach dem Namen: leer, eigene Angaben oder eine gespeicherte Vorlage.
 import { useEffect, useState } from 'react'
 import { fragen } from '../../gemeinsam/Frage'
 import { melden } from '../../gemeinsam/meldung'
@@ -8,8 +8,10 @@ import { projektOeffnen } from '../projekt/projekt'
 import { pruefen, type Angaben } from './angaben'
 import { dateien } from './erzeugen'
 import { Formular } from './Formular'
+import { Uebernehmen } from './Layouts'
 import { Layoutvorschau } from './Layoutvorschau'
 import { useVorschau, type Muster } from './vorschau'
+import { entwurfLesen, LEERE_ARBEIT, Werkstatt, type Arbeit } from './Werkstatt'
 
 /** Fragt den Namen ab. Weiter geht es erst, wenn er noch frei ist. */
 export async function neuesProjekt(weiter: (name: string, ordner: string) => void) {
@@ -28,17 +30,22 @@ export function NeuesProjekt({ name, ordner, layout, zurueck }: { name: string; 
   const [wahl, setWahl] = useState<Wahl>(layout ? { art: 'layout', name: layout } : { art: 'leer' })
   const [angaben, setAngaben] = useState<Angaben>({})
   const [gelesen, setGelesen] = useState<Record<string, Angaben | null>>({})
+  /** Hier entsteht gerade eine neue Vorlage. Danach ist sie gleich gewählt. */
+  const [arbeit, setArbeit] = useState<Arbeit | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const [fehler, setFehler] = useState('')
-  useEffect(() => { void rust.vorlagen().then((v) => setLayouts(v.filter((l) => l.eigene))).catch(melden) }, [])
+  const laden = () => rust.vorlagen().then((v) => setLayouts(v.filter((l) => l.eigene))).catch(melden)
+  useEffect(() => { void laden() }, [])
+  const waehlen = (l: string) => { setGelesen(({ [l]: _, ...rest }) => rest); setWahl({ art: 'layout', name: l }); void laden() }
   const gewaehlt = wahl.art === 'layout' ? wahl.name : ''
   useEffect(() => {
     if (gewaehlt && !(gewaehlt in gelesen)) void rust.layoutLesen(gewaehlt).then((l) => setGelesen((g) => ({ ...g, [gewaehlt]: l.angaben ? pruefen(l.angaben) : null }))).catch(melden)
-  }, [gewaehlt])
+  }, [gewaehlt, gelesen])
 
   const fertig = gelesen[gewaehlt]
-  const muster: Muster = wahl.art === 'eigene' ? { angaben } : wahl.art === 'layout' && fertig !== undefined ? (fertig ? { angaben: fertig } : { vorlage: gewaehlt }) : null
+  const muster: Muster = arbeit ? null : wahl.art === 'eigene' ? { angaben } : wahl.art === 'layout' && fertig !== undefined ? (fertig ? { angaben: fertig } : { vorlage: gewaehlt }) : null
   const stand = useVorschau(muster)
+  if (arbeit) return <Werkstatt anfang={arbeit} zu={(gespeichert) => { setArbeit(null); if (gespeichert) waehlen(gespeichert) }} />
   const anlegen = async () => {
     setLaeuft(true)
     setFehler('')
@@ -60,14 +67,20 @@ export function NeuesProjekt({ name, ordner, layout, zurueck }: { name: string; 
         <span className="falsch" role="alert">{fehler}</span>
         <button type="button" className="knopf haupt" disabled={laeuft} onClick={() => void anlegen()}>Projekt anlegen</button>
       </div>
-      <section className="karte einrichten" aria-label="Layout">
-        <h2>Layout</h2>
-        <div className="auswahl" role="radiogroup" aria-label="Layout">
-          {karte(LEER, 'Nur eine main.tex', { art: 'leer' })}
-          {layouts.map((l) => karte(l.name, l.beschreibung, { art: 'layout', name: l.name }))}
-          {karte(EIGENE, 'Ränder, Schrift, Überschriften und mehr', { art: 'eigene' })}
+      <section className="karte einrichten" aria-label="Womit anfangen">
+        <div role="radiogroup" aria-label="Womit anfangen">
+          <div className="auswahl">
+            {karte(LEER, 'Nur eine main.tex', { art: 'leer' })}
+            {karte(EIGENE, 'Ränder, Schrift, Überschriften und mehr', { art: 'eigene' })}
+          </div>
+          <h2 className="meine">Meine Vorlagen</h2>
+          <div className="auswahl">
+            {layouts.map((l) => karte(l.name, l.beschreibung, { art: 'layout', name: l.name }))}
+            <button type="button" className="hinzu" onClick={() => setArbeit(entwurfLesen() ?? { ...LEERE_ARBEIT })}><b><Symbol name="neu" />Neue Vorlage …</b><small>Aus einem Projekt, mit Claude oder von Hand</small></button>
+          </div>
         </div>
         {fertig && <button type="button" className="knopf zweit anpassen" onClick={() => { setAngaben(fertig); setWahl({ art: 'eigene' }) }}>Für dieses Projekt anpassen</button>}
+        <Uebernehmen fertig={waehlen} />
         {wahl.art === 'eigene' && <><p className="leise">Fülle nur aus, was dir wichtig ist. Den Rest bestimmt LaTeX.</p><Formular angaben={angaben} aendern={setAngaben} /></>}
       </section>
       <Layoutvorschau stand={stand} leer="Ein leeres Dokument ohne eigene Einstellungen." />

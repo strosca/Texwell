@@ -23,7 +23,9 @@ await pruefen(async () => {
     await bild('start')
   })
   await schritt('Eine ZIP-Datei als Projekt öffnen und wieder exportieren', async () => {
-    await seite.getByText('ZIP-Datei öffnen …').click()
+    await seite.getByRole('button', { name: 'Importieren' }).click()
+    await bild('importieren')
+    await seite.getByRole('menuitem', { name: 'ZIP-Datei …' }).click()
     const feld = seite.locator('dialog input')
     assert.equal(await feld.inputValue(), 'Vorlage ü')
     await feld.fill('Schon da')
@@ -40,7 +42,8 @@ await pruefen(async () => {
   })
   await schritt('Eine Word-Datei als Projekt öffnen', async () => {
     const dialog = seite.locator('dialog'), feld = dialog.locator('input')
-    await seite.getByText('Word-Datei öffnen …').click()
+    await seite.getByRole('button', { name: 'Importieren' }).click()
+    await seite.getByRole('menuitem', { name: 'Word-Datei …' }).click()
     assert.equal(await feld.inputValue(), 'Hausarbeit ü')
     await dialog.getByText('Pandoc').waitFor()
     await feld.fill('Schon da')
@@ -60,7 +63,8 @@ await pruefen(async () => {
     assert.equal(await seite.locator('.kopf h1').count(), 0)
 
     await seite.evaluate(() => { window.pandoc = true })
-    await seite.getByText('Word-Datei öffnen …').click()
+    await seite.getByRole('button', { name: 'Importieren' }).click()
+    await seite.getByRole('menuitem', { name: 'Word-Datei …' }).click()
     await feld.waitFor()
     assert.equal(await dialog.getByText('Pandoc').count(), 0)
     await feld.fill('Aus Word')

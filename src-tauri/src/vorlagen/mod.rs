@@ -115,7 +115,7 @@ pub fn neuer_ordner(ziel: &Path, fuellen: impl FnOnce(&Path) -> Ergebnis<()>) ->
 fn uebernehmen(quelle: &Path, ziel: &Path) -> Ergebnis<()> {
     // Sonst würde sich der Ordner beim Kopieren in sich selbst wiederfinden.
     if ziel.starts_with(quelle) {
-        return Err("Ein Layout kann nicht in sich selbst liegen.".into());
+        return Err("Eine Vorlage kann nicht in sich selbst liegen.".into());
     }
     neuer_ordner(ziel, |b| if quelle.is_dir() { kopieren(quelle, b).map_err(|e| fehler("Kopieren fehlgeschlagen", e)) } else { entpacken(quelle, b, uebergehen) })
 }
@@ -163,11 +163,11 @@ fn anlegen(eigene: &Path, ordner: &Path, name: &str, vorlage: &str, ist_eigene: 
     if ist_eigene {
         let quelle = eigene.join(einfacher_name(vorlage)?);
         if !quelle.is_dir() {
-            return Err("Dieses Layout gibt es nicht mehr.".into());
+            return Err("Diese Vorlage gibt es nicht mehr.".into());
         }
         uebernehmen(&quelle, &ziel)?;
     } else {
-        let (_, _, dateien) = MITGELIEFERT.iter().find(|v| v.0 == vorlage).ok_or("Dieses Layout gibt es nicht.")?;
+        let (_, _, dateien) = MITGELIEFERT.iter().find(|v| v.0 == vorlage).ok_or("Diese Vorlage gibt es nicht.")?;
         neuer_ordner(&ziel, |b| {
             for (pfad, text) in *dateien {
                 let datei = b.join(pfad);
@@ -192,7 +192,7 @@ fn auflisten(eigene: &Path) -> Vec<Vorlage> {
     let mitgeliefert = MITGELIEFERT.iter().map(|(n, b, _)| Vorlage { name: n.to_string(), beschreibung: b.to_string(), eigene: false, angaben: false });
     mitgeliefert.chain(namen.into_iter().map(|name| {
             let angaben = eigene.join(&name).join(crate::layout::ANGABEN).is_file();
-            Vorlage { name, beschreibung: if angaben { "Eigenes Layout" } else { "Aus fertigen Dateien" }.into(), eigene: true, angaben }
+            Vorlage { name, beschreibung: if angaben { "Aus eigenen Angaben" } else { "Aus fertigen Dateien" }.into(), eigene: true, angaben }
         })).collect()
 }
 
@@ -203,12 +203,6 @@ pub fn ordner(app: &AppHandle) -> Ergebnis<PathBuf> {
 #[tauri::command(async)]
 pub fn vorlagen_lesen(app: AppHandle) -> Ergebnis<Vec<Vorlage>> {
     Ok(auflisten(&ordner(&app)?))
-}
-
-/// Merkt sich das offene Projekt als Vorlage.
-#[tauri::command(async)]
-pub fn vorlage_speichern(app: AppHandle, offen: State<Offen>, projekt: String, name: String) -> Ergebnis<()> {
-    uebernehmen(&offen.projekt(&projekt)?, &ordner(&app)?.join(einfacher_name(&name)?))
 }
 
 /// Übernimmt einen Ordner oder eine ZIP-Datei als Vorlage.
