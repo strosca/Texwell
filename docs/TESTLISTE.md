@@ -8,6 +8,12 @@
 - [ ] Mit diesem Layout ein Projekt anlegen.
 - [ ] Fehlt im Formular eine Einstellung, die du oft brauchst?
 
+## Claude erst nach Zustimmung
+
+- [ ] Ein Projekt öffnen, in dem Claude schon durfte, und auf „Claude“ klicken: Texwell fragt einmal neu. Ist die Meldung verständlich? „Abbrechen“ öffnet nichts.
+- [ ] Vor der Zustimmung im Task-Manager nachsehen: Texwell hat kein `claude.exe` gestartet.
+- [ ] Zustimmen, etwas fragen, dann in den Einstellungen „Zurücknehmen“: Claude ist beendet, der Knopf fragt wieder. Dasselbe, während das Terminal offen ist.
+
 ## Fenster, Argumente, Diagramme und Claude
 
 - [ ] Das Fenster an der oberen Leiste ziehen, auch an den Bildschirmrand, und am Rand größer und kleiner ziehen. Doppelklick auf die Leiste maximiert. Das konnte nicht automatisch geprüft werden.

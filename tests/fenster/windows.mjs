@@ -132,6 +132,7 @@ try {
   await schritt('Terminal über ConPTY, ohne API-Schlüssel', async () => {
     // Die Eingabeaufforderung versteht den Chat nicht. Hier geht es nur um das Terminal.
     await seite.getByTitle('Claude ein- oder ausblenden').click()
+    await seite.locator('dialog').getByText('Zugriff erlauben', { exact: true }).click()
     await seite.getByLabel('Nachricht an Claude').fill('/login')
     await seite.keyboard.press('Enter')
     const text = () => seite.locator('.xterm-rows').innerText()

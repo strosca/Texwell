@@ -3,7 +3,10 @@
 
 pub mod chat;
 
-use crate::dateien::{Ergebnis, fehler};
+use crate::{
+    dateien::{Ergebnis, befehle::Offen, fehler},
+    einstellungen::{Sperre, claude_erlaubt},
+};
 use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
 use std::{
     io::{Read, Write},
@@ -11,7 +14,7 @@ use std::{
     sync::Mutex,
 };
 use tauri::{
-    State,
+    AppHandle, State,
     ipc::{Channel, InvokeResponseBody},
 };
 
@@ -42,15 +45,21 @@ fn groesse(spalten: u16, zeilen: u16) -> PtySize {
 }
 
 #[tauri::command(async)]
+#[allow(clippy::too_many_arguments)]
 pub fn claude_starten(
+    app: AppHandle,
+    offen: State<Offen>,
+    sperre: State<Sperre>,
     sitzung: State<Sitzung>,
-    ordner: String,
+    projekt: String,
     fortsetzen: Option<String>,
     spalten: u16,
     zeilen: u16,
     ausgabe: Channel<InvokeResponseBody>,
 ) -> Ergebnis<()> {
+    let ordner = offen.projekt(&projekt)?;
     let mut platz = sitzung.0.lock().unwrap();
+    claude_erlaubt(&app, &sperre, &projekt)?;
     if let Some(mut alt) = platz.take() {
         let _ = alt.kind.kill();
     }

@@ -91,8 +91,9 @@ pub struct Projekteinstellungen {
     shell_escape: bool,
     /// Fertige Diagramme wiederverwenden.
     merken: bool,
-    /// Der Nutzer hat zugestimmt, dass Claude in diesem Ordner arbeitet.
-    claude: bool,
+    /// Der Nutzer hat Claude den Zugriff auf das ganze Projekt erlaubt. Hieß früher `claude`: Damals fehlte
+    /// der Hinweis auf persönliche Daten, deshalb zählt die alte Zustimmung nicht mehr.
+    claude_zugriff: bool,
     /// Etwa `de-DE`. Leer heißt: aus `babel` erkennen. `aus` heißt: hier nicht prüfen.
     sprache: Option<String>,
     /// Aufgeklappte Ordner im Dateibaum. Am Anfang sind alle zu.
@@ -101,7 +102,7 @@ pub struct Projekteinstellungen {
 
 impl Default for Projekteinstellungen {
     fn default() -> Self {
-        Self { haupt: None, engine: None, auto: true, shell_escape: false, merken: true, claude: false, sprache: None, ordner: Vec::new() }
+        Self { haupt: None, engine: None, auto: true, shell_escape: false, merken: true, claude_zugriff: false, sprache: None, ordner: Vec::new() }
     }
 }
 
@@ -113,6 +114,13 @@ impl Einstellungen {
             let _ = fs::rename(datei, datei.with_extension("defekt.json"));
             Self::default()
         })
+    }
+
+    fn claude_erlaubt(&self, projekt: &str) -> Ergebnis<()> {
+        match self.projekte.get(projekt) {
+            Some(p) if p.claude_zugriff => Ok(()),
+            _ => Err("Claude hat keinen Zugriff auf dieses Projekt.".into()),
+        }
     }
 
     fn merken(&mut self, pfad: &str) {
@@ -145,6 +153,11 @@ fn aendern(app: &AppHandle, sperre: &State<Sperre>, tun: impl FnOnce(&mut Einste
 /// Steht dieser Ordner in „Zuletzt geöffnet“?
 pub fn ist_bekannt(app: &AppHandle, sperre: &State<Sperre>, pfad: &str) -> Ergebnis<bool> {
     Ok(aendern(app, sperre, |_| {})?.zuletzt.iter().any(|p| p == pfad))
+}
+
+/// Lehnt ab, solange der Nutzer Claude den Zugriff auf dieses Projekt nicht erlaubt hat.
+pub fn claude_erlaubt(app: &AppHandle, sperre: &State<Sperre>, projekt: &str) -> Ergebnis<()> {
+    aendern(app, sperre, |_| {})?.claude_erlaubt(projekt)
 }
 
 #[tauri::command(async)]
@@ -237,9 +250,21 @@ mod tests {
         let alt = r#"{"zuletzt":["C:\\P"],"thema":"dunkel","layouts":{},"projekte":{"C:\\P":{"haupt":"a.tex"}}}"#;
         let e: Einstellungen = serde_json::from_str(alt).unwrap();
         let p = &e.projekte["C:\\P"];
-        assert!(p.auto && p.merken && !p.shell_escape && !p.claude && p.haupt.as_deref() == Some("a.tex"));
+        assert!(p.auto && p.merken && !p.shell_escape && !p.claude_zugriff && p.haupt.as_deref() == Some("a.tex"));
         let ohne: Einstellungen = serde_json::from_str(r#"{"zuletzt":[]}"#).unwrap();
         assert!(ohne.projekte.is_empty() && ohne.sprache.an && !ohne.sprache.streng);
+    }
+
+    #[test]
+    fn claude_nur_mit_neuer_zustimmung() {
+        let e: Einstellungen = serde_json::from_str(
+            r#"{"projekte":{"C:\\Alt":{"claude":true},"C:\\Neu":{"claudeZugriff":true},"C:\\Nein":{"claudeZugriff":false}}}"#,
+        )
+        .unwrap();
+        assert!(e.claude_erlaubt("C:\\Neu").is_ok());
+        for ohne in ["C:\\Alt", "C:\\Nein", "C:\\Unbekannt", "C:\\Neu\\Unterordner", ""] {
+            assert!(e.claude_erlaubt(ohne).is_err(), "{ohne}");
+        }
     }
 
     #[test]

@@ -6,7 +6,7 @@ import { rust } from '../../gemeinsam/rust'
 import { fundBei } from '../sprache/unterstreichen'
 import type { Problem } from '../kompilieren/log'
 import type { Anhang } from './anhang'
-import { useClaude, zeigen } from './chat'
+import { erlaubt, useClaude, zeigen } from './chat'
 
 /** Mehr Striche, als im Text selbst vorkommen. */
 const zaun = (text: string) => '`'.repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map((m) => m[0].length + 1)))
@@ -25,12 +25,12 @@ export function fehlertext(probleme: Problem[]) {
   }
 }
 
-function anClaude({ name, text }: { name: string; text: string }) {
+const anClaude = ({ name, text }: { name: string; text: string }) => erlaubt(() => {
   // Im Terminal als eingefügter Text, sonst schickte jeder Zeilenumbruch schon ab.
   if (useClaude.getState().ansicht === 'terminal') void rust.claudeEingabe(`\x1b[200~${text.replaceAll('\x1b', '')}\n\x1b[201~`).catch(melden)
   else dispatchEvent(new CustomEvent<Anhang>('claude-anhang', { detail: { id: crypto.randomUUID(), name, block: { type: 'text', text } } }))
   zeigen(true)
-}
+})
 export const fehlerAnClaude = (probleme: Problem[]) => anClaude(fehlertext(probleme))
 
 /** Ohne Auswahl die Zeile am Cursor. */

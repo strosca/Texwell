@@ -140,7 +140,8 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Die Sitzung mit Claude gehört in `chat.ts`, nie in eine Komponente. Sonst beendet sie jeder Umbau der Oberfläche.
 - Vor jeder Nachricht sichert `vorherSichern` das Projekt, erst danach geht sie hinaus. Nicht erst beim ersten Werkzeug: Ohne Rückfrage ändert Claude sofort.
 - Was „an Claude“ geht, landet nur im Eingabefeld. Abschicken muss immer der Nutzer.
-- Claude startet nur in Projekten, denen der Nutzer zugestimmt hat (`erlaubt` in `chat.ts`). Antworten nie als HTML einsetzen.
 - Ein neues Feld für Layouts steht nur in `angaben.ts` und `erzeugen.ts`. Formular, Prüfung und Anleitung für Claude richten sich danach. Danach mit echtem LaTeX prüfen.
 - `PERSOENLICH` in `layout/claude.ts` geht nie an Claude. Ein neues Feld für Namen oder Nummern gehört dort hinein.
+- Ohne Zustimmung zum Projekt läuft kein Claude. Jeder neue Weg zu Claude geht durch `erlaubt` in `chat.ts`, jeder Startbefehl in Rust prüft `claude_erlaubt`. Verspricht die Meldung etwas anderes als bisher, ein neues Feld nehmen, damit neu gefragt wird.
+- Antworten von Claude nie als HTML einsetzen.
 - Claude läuft nur über das unveränderte Claude Code mit dem Abo des Nutzers. Keine API, kein Agent SDK, keine Zugangsdaten lesen.

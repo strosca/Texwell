@@ -69,9 +69,9 @@ export function EinstellungenReiter() {
           <span>Programme starten erlauben<small>„shell-escape“. Nur für Pakete wie minted nötig.</small></span>
           <input type="checkbox" checked={e.shellEscape} onChange={shell} />
         </label>
-        {e.claude && (
+        {e.claudeZugriff && (
           <div className="regel">
-            <span>Claude darf in diesem Projekt arbeiten<small>Danach fragt Texwell vor der nächsten Nachricht wieder.</small></span>
+            <span>Claude hat Zugriff auf dieses Projekt<small>Zurücknehmen beendet Claude sofort. Der Claude-Knopf fragt dann wieder.</small></span>
             <button className="knopf zweit" onClick={() => void verbieten().catch(melden)}>Zurücknehmen</button>
           </div>
         )}
