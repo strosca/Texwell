@@ -1,4 +1,5 @@
 // Übersetzt ein Layout für die Ansicht daneben, kurz nach der letzten Änderung.
+import { listen } from '@tauri-apps/api/event'
 import { useEffect, useRef, useState } from 'react'
 import { rust } from '../../gemeinsam/rust'
 import { auswerten } from '../kompilieren/log'
@@ -26,6 +27,11 @@ async function uebersetzen(muster: NonNullable<Muster>): Promise<Vorschau | null
 
 export function useVorschau(muster: Muster): Vorschau {
   const [stand, setStand] = useState(LEER)
+  // Das erste PDF ist schon zu sehen, während LaTeX noch Verweise nachzieht.
+  useEffect(() => {
+    const ab = listen<string>('layout-zwischenstand', (e) => void rust.layoutPdf(e.payload).then((pdf) => { if (pdf.length) setStand((s) => (s.laeuft ? { ...s, pdf } : s)) }).catch(() => {}))
+    return () => void ab.then((f) => f())
+  }, [])
   const schluessel = JSON.stringify(muster), art = !muster ? '' : 'vorlage' in muster ? muster.vorlage : 'angaben', vorher = useRef('')
   useEffect(() => {
     const sofort = vorher.current !== art

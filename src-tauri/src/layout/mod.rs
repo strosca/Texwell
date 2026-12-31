@@ -16,10 +16,10 @@ use std::{
     path::{Path, PathBuf},
     sync::Mutex,
 };
-use tauri::{AppHandle, Manager, State, ipc::Response};
+use tauri::{AppHandle, Emitter, Manager, State, ipc::Response};
 
 type Dateien = BTreeMap<String, String>;
-/// Die Angaben, aus denen ein Layout entstand. Beginnt mit einem Punkt, kommt also in kein Projekt.
+/// Die Angaben, aus denen ein Layout entstand. `kopieren` lässt sie aus, sie kommen also in kein Projekt.
 pub const ANGABEN: &str = ".texwell-layout.json";
 
 /// Immer nur eine Vorschau zugleich.
@@ -83,7 +83,7 @@ pub fn layout_vorschau(app: AppHandle, pult: State<Pult>, werkstatt: State<Werks
         fs::write(ordner.join(WEITER), "").map_err(|e| fehler("Schreiben fehlgeschlagen", e))?;
     }
     let auftrag = Auftrag { shell_escape: false, merken: false, neu: false, ..auftrag };
-    let melder = Melder { schritt: &|_| {}, anteil: &|_| {}, zwischenstand: &|| {} };
+    let melder = Melder { schritt: &|_| {}, anteil: &|_| {}, zwischenstand: &|| _ = app.emit("layout-zwischenstand", &auftrag.haupt) };
     let mut r = uebersetzen(&tex, &ordner, &auftrag, &werkstatt, &abbruch, &melder)?;
     // Hilfsdateien des vorigen Layouts können Fehler auslösen, die es gar nicht gibt.
     if weiter && r.art != Art::Abgebrochen && (r.art == Art::Fehler || hat_fehler(&r.log)) {
@@ -96,8 +96,7 @@ pub fn layout_vorschau(app: AppHandle, pult: State<Pult>, werkstatt: State<Werks
 }
 
 #[tauri::command(async)]
-pub fn layout_pdf(app: AppHandle, pult: State<Pult>, haupt: String) -> Ergebnis<Response> {
-    let _wache = pult.0.lock().unwrap();
+pub fn layout_pdf(app: AppHandle, haupt: String) -> Ergebnis<Response> {
     Ok(Response::new(fs::read(Orte::neu(&vorschauordner(&app)?, &haupt)?.anzeige("pdf")).unwrap_or_default()))
 }
 
@@ -195,6 +194,9 @@ mod tests {
         assert!(speichern(t.path(), "Fremd", Some("Neu"), &d("x"), &angaben).is_err());
         assert_eq!(da(), ["Fremd", "Neu"]);
         assert!(speichern(t.path(), "Weg", None, &Dateien::from([("../raus.tex".into(), "x".into())]), &angaben).is_err());
+
+        crate::vorlagen::kopieren(&t.path().join("Neu"), &t.path().join("Kopie")).unwrap();
+        assert!(!t.path().join("Kopie").join(ANGABEN).exists(), "die Angaben kommen in kein Projekt");
 
         let ordner = t.path().to_string_lossy().into_owned();
         assert!(projektname_pruefen(ordner.clone(), "Neu".into()).is_err() && projektname_pruefen(ordner.clone(), "a/b".into()).is_err());

@@ -40,7 +40,8 @@ fn ballast(name: &str) -> bool {
 
 fn uebergehen(name: &str) -> bool {
     let klein = name.to_lowercase();
-    ballast(name) || HILFSDATEIEN.iter().any(|e| klein.ends_with(&format!(".{e}")))
+    // Die Angaben eines Layouts gehören nicht ins Projekt.
+    ballast(name) || name == crate::layout::ANGABEN || HILFSDATEIEN.iter().any(|e| klein.ends_with(&format!(".{e}")))
 }
 
 pub fn kopieren(von: &Path, nach: &Path) -> io::Result<()> {
