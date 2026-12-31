@@ -2,6 +2,12 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Hauptdatei im Unterordner (31.12.2026)
+
+- **Pfade zählen ab dem Ordner der Hauptdatei und ab dem Projektordner.** Ein importiertes Projekt des Nutzers mischt beides und brach sonst in der ersten Zeile ab. Gibt es eine Datei an beiden Orten, gewinnt die neben der Hauptdatei.
+- **TeX läuft weiter im Ordner der Hauptdatei** und bekommt den Projektordner als zusätzlichen Suchpfad. Liegt die Hauptdatei ganz oben, ändert sich nichts.
+- **Biber braucht dafür eine eigene Angabe**, wenn der Pfad einer Quelle Umlaute hat. Sie entfällt, wenn es eine `.bib`-Datei an beiden Orten gibt, weil Biber sonst die falsche nähme.
+
 ## Fenster, Argumente, Diagramme und Claude (30.12.2026)
 
 Alles Wünsche des Nutzers.

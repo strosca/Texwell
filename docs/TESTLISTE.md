@@ -33,6 +33,7 @@
 - [ ] Auf GitHub eine Datei ändern, in Texwell „Pull“: Die Änderung ist da.
 - [ ] Dieselbe Zeile auf GitHub und in Texwell ändern, Commit, dann „Pull“: Texwell zeigt beide Fassungen zur Wahl.
 - [ ] Startseite, „ZIP-Datei öffnen …“ mit einem Export aus Overleaf. Danach im Menü am Projektnamen „Als ZIP exportieren …“.
+- [ ] Projekt öffnen, dessen Hauptdatei in einem Unterordner liegt. Es kompiliert, auch wenn Pfade mit dem Namen dieses Ordners anfangen.
 - [ ] Strg+Alt+F in einem Kapitel: Ist es übersichtlicher, und sieht das PDF aus wie vorher? Strg+Z nimmt es zurück.
 - [ ] Ein `\end{…}` löschen, dann Strg+Alt+F: Der Cursor steht an der Stelle, unten rechts steht der Grund.
 - [ ] Ordner auf- und zuklappen, Texwell neu starten: Es ist noch so.

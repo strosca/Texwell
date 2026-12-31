@@ -73,14 +73,18 @@ fn roh_ausfuehren(befehl: &mut std::process::Command) -> std::io::Result<Vec<u8>
 pub fn zum_pdf(tex: &Tex, projekt: &Path, haupt: &str, pfad: &str, zeile: u32) -> Ergebnis<Option<Stelle>> {
     let orte = Orte::neu(projekt, haupt)?;
     let datei = aufloesen(projekt, pfad)?;
-    let args = [
-        "view".into(),
-        "-i".into(),
-        format!("{zeile}:1:{}", datei.to_string_lossy().replace('\\', "/")),
-        "-o".into(),
-        format!(".texwell/anzeige/{}.pdf", orte.stamm),
-    ];
-    let Some(w) = fragen(tex, &orte, &args)? else { return Ok(None) };
+    // Was TeX über den Projektordner gefunden hat, heißt im PDF `…/Arbeit/../Arbeit/kapitel.tex`.
+    let umweg = orte.hinauf().map(|h| format!("{}/{h}/{pfad}", orte.ordner.display()));
+    let mut antwort = None;
+    for name in std::iter::once(datei.to_string_lossy().into_owned()).chain(umweg) {
+        let stelle = format!("{zeile}:1:{}", name.replace('\\', "/"));
+        let args = ["view".into(), "-i".into(), stelle, "-o".into(), format!(".texwell/anzeige/{}.pdf", orte.stamm)];
+        antwort = fragen(tex, &orte, &args)?;
+        if antwort.is_some() {
+            break;
+        }
+    }
+    let Some(w) = antwort else { return Ok(None) };
     let zahl = |n: &str| w.get(n).and_then(|t| t.parse::<f64>().ok());
     Ok((|| {
         let (h, v, breite, hoehe) = (zahl("h")?, zahl("v")?, zahl("W")?, zahl("H")?);

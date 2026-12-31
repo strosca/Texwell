@@ -12,7 +12,7 @@ use super::{
     prozess::{Abbruch, Ende, ausfuehren, ausfuehren_mit},
     texlive::Tex,
 };
-use crate::dateien::{Eintrag, Ergebnis, atomar, baum, fehler, lesen};
+use crate::dateien::{Ergebnis, atomar, fehler, lesen};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
@@ -345,21 +345,17 @@ fn durchsehen(text: &str) -> Datei {
     d
 }
 
-fn dateien(liste: Vec<Eintrag>, aus: &mut Vec<String>) {
-    for e in liste {
-        match e.kinder {
-            Some(k) => dateien(k, aus),
-            None => aus.push(e.pfad),
-        }
-    }
-}
-
-/// Findet alle Diagramme, die sich merken lassen, samt Schlüssel. Pfade ab dem Ordner der Hauptdatei.
-pub fn finden(ordner: &Path, haupt: &str, dazu: &str) -> Ergebnis<Vec<Diagramm>> {
-    let mut alle = Vec::new();
-    dateien(baum(ordner)?, &mut alle);
+/// Findet alle Diagramme, die sich merken lassen, samt Schlüssel. Pfade so, wie TeX sie nennt.
+pub fn finden(orte: &Orte, dazu: &str) -> Ergebnis<Vec<Diagramm>> {
+    let haupt = orte.name.as_str();
+    let mut wo = orte.auffindbar()?;
+    // Bei einer Hauptdatei im Unterordner steht das PDF des Dokuments zweimal da.
+    let eigenes = format!("{}.pdf", haupt.rsplit_once('.').map_or(haupt, |(s, _)| s));
+    let neben = orte.ordner.join(&eigenes);
+    wo.retain(|p, voll| *p == eigenes || *voll != neben);
+    let alle: Vec<String> = wo.keys().cloned().collect();
     let da: HashSet<&str> = alle.iter().map(String::as_str).collect();
-    let text = |p: &str| lesen(&ordner.join(p)).map(|t| t.text).unwrap_or_default();
+    let text = |p: &str| wo.get(p).and_then(|p| lesen(p).ok()).map(|t| t.text).unwrap_or_default();
     let ziel = |roh: &str| -> Option<String> { [roh.to_owned(), format!("{roh}.tex")].into_iter().find(|p| da.contains(p.as_str())) };
 
     let ganz = text(haupt);
@@ -405,10 +401,9 @@ pub fn finden(ordner: &Path, haupt: &str, dazu: &str) -> Ergebnis<Vec<Diagramm>>
     }
 
     // Bilder und Daten zählen nur für die Diagramme, die sie benutzen. Was eine Definition nennt, zählt für alle.
-    let eigenes = format!("{}.pdf", haupt.rsplit_once('.').map_or(haupt, |(s, _)| s));
     let mut abdruecke = HashMap::<&str, String>::new();
     let mut benutzt = |t: &str| -> Vec<(&str, String)> {
-        gemeint(t, &alle, &eigenes).into_iter().map(|p| (p, abdruecke.entry(p).or_insert_with(|| abdruck(&ordner.join(p))).clone())).collect()
+        gemeint(t, &alle, &eigenes).into_iter().map(|p| (p, abdruecke.entry(p).or_insert_with(|| abdruck(&wo[p])).clone())).collect()
     };
     let hier = schlicht(&hier);
     let fuer_alle = benutzt(&format!("{festes}\n{hier}"));
@@ -432,7 +427,8 @@ fn fehlerstellen(log: &str) -> impl Iterator<Item = (&str, usize)> {
     log.lines().filter_map(|z| {
         let (vorn, _) = z.split_once(": ")?;
         let (datei, zeile) = vorn.rsplit_once(':')?;
-        Some((datei.trim_start_matches("./"), zeile.parse().ok()?))
+        // `../` steht vor Dateien, die TeX ab dem Projektordner gefunden hat.
+        Some((datei.trim_start_matches("./").trim_start_matches("../"), zeile.parse().ok()?))
     })
 }
 
@@ -480,7 +476,7 @@ impl Gedaechtnis<'_> {
     }
 
     fn finden(&self) -> Ergebnis<Vec<Diagramm>> {
-        finden(&self.orte.ordner, &self.orte.name, &format!("{} {}", self.programm, self.tex.wurzel.display()))
+        finden(self.orte, &format!("{} {}", self.programm, self.tex.wurzel.display()))
     }
 
     fn anweisung(&self, datei: &str) -> String {
@@ -557,7 +553,7 @@ impl Gedaechtnis<'_> {
         }
         let bau = self.ordner().join(BAU);
         fs::create_dir_all(&bau).map_err(|e| fehler("Die Diagramme ließen sich nicht vorbereiten", e))?;
-        super::ordner_spiegeln(&baum(&self.orte.ordner)?, &bau);
+        self.orte.spiegeln(&bau)?;
         let ausbeute = self.aufnehmen(vorspann, &v, &diagramme, &neu, abbruch, hoechstens, |_| {}, Some(&bau));
         if let Ok(Ok(a)) = ausbeute && !abbruch.ist_ab() {
             let _sperre = sperren();
@@ -728,7 +724,7 @@ mod tests {
     #[test]
     fn findet_diagramme_und_ihre_abhaengigkeiten() {
         let t = projekt(&[("main.tex", HAUPT), ("vor.tex", "\\tikzset{a/.style={red}}\n"), ("k/eins.tex", KAPITEL.replace(" % \\ref{egal}", "").as_str()), ("x.dat", "1 2\n"), ("notiz.txt", "a")]);
-        let hol = || finden(t.path(), "main.tex", "").unwrap();
+        let hol = || finden(&Orte::neu(t.path(), "main.tex").unwrap(), "").unwrap();
         let alt = hol();
         assert_eq!((alt.len(), alt[0].datei.as_str(), alt[0].von, alt[0].bis), (1, "k/eins.tex", 3, 5));
         let geaendert = |pfad: &str, text: &str, anders: bool| {
@@ -761,7 +757,7 @@ mod tests {
             bild("\\draw (0,1) node {\\ref{x}};"),
         );
         let t = projekt(&[("main.tex", &text), ("main.pdf", "1"), ("bilder/foto.png", "1"), ("anderes.pdf", "1"), ("daten/a.dat", "1"), ("daten/1.dat", "1")]);
-        let hol = || finden(t.path(), "main.tex", "").unwrap().into_iter().map(|d| d.schluessel).collect::<Vec<_>>();
+        let hol = || finden(&Orte::neu(t.path(), "main.tex").unwrap(), "").unwrap().into_iter().map(|d| d.schluessel).collect::<Vec<_>>();
         let alt = hol();
         assert_eq!(alt.len(), 5);
         let anders = |pfad: &str, inhalt: &str| {

@@ -7,7 +7,7 @@
 //! LuaLaTeX können ihre Schriften nicht speichern.
 
 use super::{Orte, prozess::{Abbruch, ausfuehren}, texlive::Tex};
-use crate::dateien::{Eintrag, Ergebnis, atomar, baum, fehler, lesen};
+use crate::dateien::{Ergebnis, atomar, fehler, lesen};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeSet,
@@ -90,18 +90,11 @@ impl Vorspann<'_> {
         let haupt = lesen(&self.orte.ordner.join(&self.orte.name)).ok()?.text;
         let vorspann = vorspann_von(&haupt)?;
         // Eine neue Datei kann eine aus TeX Live verdecken. Bilder und Texte können das nicht.
-        let mut namen = BTreeSet::new();
-        fn sammeln(liste: Vec<Eintrag>, namen: &mut BTreeSet<String>) {
-            for e in liste {
-                let klein = e.pfad.to_lowercase();
-                match e.kinder {
-                    Some(k) => sammeln(k, namen),
-                    None if ["sty", "cls", "clo", "cfg", "def", "fd", "ldf", "tex", "ltx"].iter().any(|x| klein.ends_with(&format!(".{x}"))) => _ = namen.insert(e.pfad),
-                    None => {}
-                }
-            }
-        }
-        sammeln(baum(&self.orte.ordner).ok()?, &mut namen);
+        let mut namen: BTreeSet<_> = self.orte.auffindbar().ok()?.into_keys().collect();
+        namen.retain(|p| {
+            let klein = p.to_lowercase();
+            ["sty", "cls", "clo", "cfg", "def", "fd", "ldf", "tex", "ltx"].iter().any(|x| klein.ends_with(&format!(".{x}")))
+        });
         // Der Tag zählt mit, weil ein Vorspann das Datum festhalten kann.
         let tag = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs() / 86400;
         let mut h = DefaultHasher::new();

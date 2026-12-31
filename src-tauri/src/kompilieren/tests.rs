@@ -87,6 +87,46 @@ fn echter_lauf_mit_umlauten_synctex_und_letztem_guten_pdf() {
     assert_eq!(fs::read(orte.anzeige("pdf")).unwrap(), gut, "Das letzte gute PDF bleibt");
 }
 
+/// Wie bei vielen Projekten von Overleaf: Die Hauptdatei liegt im Unterordner, ihre Pfade zählen
+/// teils ab dem Projektordner, teils ab ihrem eigenen.
+#[test]
+fn hauptdatei_im_unterordner_mit_pfaden_ab_projektordner() {
+    let Some(tex) = tex() else { return };
+    // BibTeX verträgt bei \include keine Leerzeichen im Pfad.
+    for (paket, dazu, ende) in [("[backend=biber]{biblatex}\n\\addbibresource{Arbeit ü/a.bib}\n\\addbibresource{b.bib}", "include", "\\printbibliography"), ("{cite}", "input", "\\bibliographystyle{plain}\\bibliography{oben,b}")] {
+        let buch = |s: &str| format!("@book{{{s}, author={{Muster, Eva}}, title={{Titel {s}}}, year=2020, publisher={{V}}}}\n");
+        let bild = |f: &str| format!("\\begin{{tikzpicture}}\n\\zeichnen{{{f}}}\n\\end{{tikzpicture}}\n");
+        let kapitel = |f: &str| format!("\\section{{Eins}}\nHallo\\cite{{a}}\n\n{}", bild(f));
+        let t = projekt(&[
+            ("Arbeit ü/main.tex", &format!("\\documentclass{{article}}\n\\input{{Arbeit ü/vorspann}}\n\\usepackage{paket}\n\\begin{{document}}\n\\{dazu}{{Arbeit ü/Kapitel 1/eins}}\n\\input{{Kapitel 1/zwei}}\n{ende}\n\\end{{document}}\n")),
+            ("Arbeit ü/vorspann.tex", "\\usepackage[T1]{fontenc}\n\\usepackage{tikz}\n\\newcommand{\\zeichnen}[1]{\\wlog{GEZEICHNET}\\draw[#1] (0,0) circle (1);}\n"),
+            ("Arbeit ü/Kapitel 1/eins.tex", &kapitel("red")),
+            ("Arbeit ü/Kapitel 1/zwei.tex", "Welt\\cite{b}\n"),
+            ("Arbeit ü/a.bib", &buch("a")),
+            ("oben.bib", &buch("a")),
+            ("Arbeit ü/b.bib", &buch("b")),
+        ]);
+        let (w, a) = (Werkstatt::default(), auftrag("Arbeit ü/main.tex"));
+        let r = lauf(&tex, &t.p, &a, &w);
+        assert_eq!(r.art, Art::Gut, "{:?}\n{}\n{}", r.hinweis, r.log, r.literatur);
+        assert!(!r.log.contains("undefined"), "{}\n{}", r.log, r.literatur);
+
+        let s = zum_pdf(&tex, &t.p, &a.haupt, "Arbeit ü/Kapitel 1/eins.tex", 2).unwrap().expect("Stelle im PDF");
+        let z = zum_text(&tex, &t.p, &a.haupt, s.seite, s.x + 20.0, s.y + s.hoehe / 2.0).unwrap().expect("Zeile im Text");
+        assert_eq!(z.pfad, "Arbeit ü/Kapitel 1/eins.tex");
+
+        // Vorspann und Diagramme lassen sich auch hier wiederverwenden, und eine Änderung zählt.
+        vorarbeiten(&tex, &t.p, &a, &w).unwrap();
+        let zeichnet = |r: &Resultat| r.log.lines().filter(|z| z.contains("GEZEICHNET")).count();
+        fs::write(t.p.join("Arbeit ü/Kapitel 1/zwei.tex"), "Neu\\cite{b}\n").unwrap();
+        let r = lauf(&tex, &t.p, &a, &w);
+        assert_eq!((r.art, zeichnet(&r)), (Art::Gut, 0), "{}", r.log);
+        fs::write(t.p.join("Arbeit ü/Kapitel 1/eins.tex"), kapitel("blue")).unwrap();
+        let r = lauf(&tex, &t.p, &a, &w);
+        assert_eq!((r.art, zeichnet(&r)), (Art::Gut, 1), "{}", r.log);
+    }
+}
+
 #[test]
 fn neuer_lauf_bricht_den_alten_samt_kindern_ab() {
     let Some(tex) = tex() else { return };

@@ -18,4 +18,6 @@ test('sucht wie LaTeX', () => {
   expect(kandidaten(bild, 'main.tex', 'kapitel/a.tex', ['bilder/'])).toContain('bilder/fraktal.png')
   const [text] = pfadeInZeile('\\input{../teile/x}')
   expect(kandidaten(text, 'arbeit/main.tex', 'arbeit/main.tex', [])[0]).toBe('teile/x.tex')
+  // Liegt die Hauptdatei im Unterordner, zählen Pfade auch ab dem Projektordner.
+  expect(kandidaten(bild, 'arbeit/main.tex', 'arbeit/main.tex', ['arbeit/bilder/'])).toContain('arbeit/bilder/fraktal.png')
 })

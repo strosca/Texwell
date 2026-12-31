@@ -40,6 +40,6 @@ function glatt(pfad: string): string | null {
 
 /** Mögliche Projektdateien, die wahrscheinlichste zuerst. LaTeX sucht ab dem Ordner der Hauptdatei. */
 export function kandidaten(f: Fund, haupt: string, datei: string, bildordner: string[]): string[] {
-  const basen = [ordnerVon(haupt), ...(f.art === 'bild' ? bildordner.map((o) => `${ordnerVon(haupt)}${o}/`) : []), ordnerVon(datei), '']
+  const basen = [ordnerVon(haupt), ...(f.art === 'bild' ? bildordner.flatMap((o) => [`${ordnerVon(haupt)}${o}/`, `${o}/`]) : []), ordnerVon(datei), '']
   return [...new Set(basen.flatMap((b) => ENDUNGEN[f.art].map((e) => glatt(b + f.pfad + e))).filter((p): p is string => !!p))]
 }

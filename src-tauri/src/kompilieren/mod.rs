@@ -143,6 +143,8 @@ impl Werkstatt {
 
 /// Wo die Dateien einer Hauptdatei liegen.
 pub struct Orte {
+    pub projekt: PathBuf,
+    /// Ordner der Hauptdatei, dort läuft TeX.
     pub ordner: PathBuf,
     pub name: String,
     pub stamm: String,
@@ -152,7 +154,47 @@ impl Orte {
     pub fn neu(projekt: &Path, haupt: &str) -> Ergebnis<Self> {
         let datei = aufloesen(projekt, haupt)?;
         let teil = |t: Option<&std::ffi::OsStr>| t.map(|t| t.to_string_lossy().into_owned()).unwrap_or_default();
-        Ok(Orte { ordner: datei.parent().unwrap_or(projekt).to_path_buf(), name: teil(datei.file_name()), stamm: teil(datei.file_stem()) })
+        Ok(Orte { projekt: projekt.to_path_buf(), ordner: datei.parent().unwrap_or(projekt).to_path_buf(), name: teil(datei.file_name()), stamm: teil(datei.file_stem()) })
+    }
+    /// Weg vom Ordner der Hauptdatei zum Projektordner, etwa `../..`. `None`, wenn es derselbe ist.
+    fn hinauf(&self) -> Option<String> {
+        let tiefe = self.ordner.strip_prefix(&self.projekt).ok()?.components().count();
+        (tiefe > 0).then(|| vec![".."; tiefe].join("/"))
+    }
+    /// Alle Dateien, so wie TeX sie findet: ab dem Ordner der Hauptdatei, sonst ab dem Projektordner.
+    fn auffindbar(&self) -> Ergebnis<BTreeMap<String, PathBuf>> {
+        fn sammeln(basis: &Path, liste: Vec<Eintrag>, alle: &mut BTreeMap<String, PathBuf>) {
+            for e in liste {
+                match e.kinder {
+                    Some(k) => sammeln(basis, k, alle),
+                    None => _ = alle.entry(e.pfad.clone()).or_insert_with(|| basis.join(&e.pfad)),
+                }
+            }
+        }
+        let mut alle = BTreeMap::new();
+        sammeln(&self.ordner, baum(&self.ordner)?, &mut alle);
+        if self.hinauf().is_some() {
+            sammeln(&self.projekt, baum(&self.projekt)?, &mut alle);
+        }
+        Ok(alle)
+    }
+    /// Über den Suchpfad findet Biber keine Quellen mit Umlauten im Pfad, nur mit dieser Angabe. Sie geht
+    /// aber dem Ordner der Hauptdatei vor. Gibt es eine Quelle an beiden Orten, bleibt sie deshalb weg.
+    fn biber_hinauf(&self) -> Ergebnis<Option<String>> {
+        let Some(hinauf) = self.hinauf() else { return Ok(None) };
+        let alle = self.auffindbar()?;
+        let mut quellen = alle.iter().filter(|(p, _)| p.to_lowercase().ends_with(".bib"));
+        let noetig = quellen.clone().any(|(p, _)| !p.is_ascii());
+        let doppelt = quellen.any(|(p, voll)| voll.starts_with(&self.ordner) && self.projekt.join(p) != *voll && self.projekt.join(p).is_file());
+        Ok((noetig && !doppelt).then_some(hinauf))
+    }
+    /// \include schreibt in gleichnamige Unterordner. latexmk legt sie bei Leerzeichen im Namen nicht an.
+    fn spiegeln(&self, ziel: &Path) -> Ergebnis<()> {
+        ordner_spiegeln(&baum(&self.ordner)?, ziel);
+        if self.hinauf().is_some() {
+            ordner_spiegeln(&baum(&self.projekt)?, ziel);
+        }
+        Ok(())
     }
     fn hilfs(&self, endung: &str) -> PathBuf {
         self.ordner.join(".texwell").join(format!("{}.{endung}", self.stamm))
@@ -273,6 +315,14 @@ fn notizen(ordner: &Path) -> BTreeMap<PathBuf, u64> {
 /// Das Log soll lange Zeilen nicht umbrechen, sonst lassen sich Pfade nicht lesen.
 fn umgebung(befehl: &mut std::process::Command, orte: &Orte) {
     befehl.current_dir(&orte.ordner).env("max_print_line", "10000").env("error_line", "254").env("half_error_line", "238");
+    // Liegt die Hauptdatei in einem Unterordner, dürfen Pfade auch ab dem Projektordner zählen, wie
+    // oft bei Projekten von Overleaf. Nur relativ: Umlaute, `;` oder `$` im Pfad verstünde TeX hier falsch.
+    if let Some(hinauf) = orte.hinauf() {
+        for name in ["TEXINPUTS", "BIBINPUTS", "BSTINPUTS"] {
+            // Das leere Ende steht für die Vorgabe von TeX Live.
+            befehl.env(name, format!(".;{hinauf};{}", std::env::var(name).unwrap_or_default()));
+        }
+    }
 }
 
 /// Was die Oberfläche während des Laufs erfährt.
@@ -305,8 +355,7 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
     let schluessel = orte.ordner.join(&orte.name);
     let hilfsordner = orte.ordner.join(".texwell");
     fs::create_dir_all(&hilfsordner).map_err(|e| fehler("Der Ordner für Hilfsdateien ließ sich nicht anlegen", e))?;
-    // \include schreibt in gleichnamige Unterordner. latexmk legt sie bei Leerzeichen im Namen nicht an.
-    ordner_spiegeln(&baum(&orte.ordner)?, &hilfsordner);
+    orte.spiegeln(&hilfsordner)?;
     let ignorieren = hilfsordner.join(".gitignore");
     if !ignorieren.exists() {
         let _ = fs::write(ignorieren, "*\n");
@@ -378,6 +427,9 @@ pub fn uebersetzen(tex: &Tex, projekt: &Path, auftrag: &Auftrag, werkstatt: &Wer
         umgebung(&mut befehl, &orte);
         // -norc: Eine latexmkrc ist ein Programm. Sie läuft nur, wenn der Nutzer das erlaubt hat.
         befehl.arg("-norc");
+        if let Some(hinauf) = orte.biber_hinauf()? {
+            befehl.arg("-e").arg(format!("$biber='biber --input-directory={hinauf} %O %S';"));
+        }
         if auftrag.shell_escape {
             for rc in ["latexmkrc", ".latexmkrc"] {
                 if orte.ordner.join(rc).is_file() {

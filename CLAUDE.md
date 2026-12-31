@@ -123,6 +123,7 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Fremdes SVG kommt nur durch `einlesen` in die Oberfläche und nur in den Schattenbaum.
 - `pdftocairo` immer mit `-noshrink -nocenter` aufrufen, auch zum Nachmessen. Sonst verkleinert es den Inhalt unbemerkt.
 - `public/druck.html` darf kein `<style>` enthalten. Tauri sperrt sonst die Stil-Attribute der Zeichnung.
+- Was TeX im Projekt findet, sagt nur `Orte::auffindbar`: Pfade zählen ab der Hauptdatei und ab dem Projektordner. Eine eigene Suche übersieht Dateien.
 - Automatische Läufe speichern nicht selbst. Sonst löst jedes Tippen über den Fingerabdruck den nächsten Lauf aus.
 - Einzelne neue Diagramme nimmt `nebenher` in `.texwell/gemerkt/bau` auf. Es darf die Hilfsdateien des sichtbaren Laufs nicht anfassen.
 - Gemerkte Diagramme dürfen nie falsch sein. Im Zweifel in `diagramme.rs` als unsicher einstufen, dann wird jedes Mal gezeichnet. `diagramme.tex` muss mit pdfLaTeX, XeLaTeX und LuaLaTeX laufen.
