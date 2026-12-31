@@ -1,4 +1,4 @@
-// Was vom Abo noch übrig ist: ein kleiner Ring, nach einem Klick beide Limits genauer.
+// Was vom Abo verbraucht ist, ab 0 %: ein kleiner Ring, nach einem Klick beide Limits genauer.
 import { Klappmenue } from '../../gemeinsam/Klappmenue'
 import { useClaude, verbrauchAuffrischen } from './chat'
 import type { Verbrauch as Limit } from './verlauf'
@@ -20,12 +20,12 @@ function Genauer() {
   const alle = useClaude((s) => s.verbrauch)
   return (
     <div className="limits">
-      <b>Noch übrig in deinem Abo</b>
+      <b>Verbrauch deines Abos</b>
       {alle.map((v) => (
         <div key={v.art} className={`limit ${stufe(v)}`}>
-          <span>{NAMEN[v.art]}</span><strong>{100 - v.prozent} %</strong>
-          <span className="spur"><i style={{ width: `${100 - v.prozent}%` }} /></span>
-          {v.bis && <small>Wieder voll {dauer(v.bis)}<span>{uhrzeit(v.bis)}</span></small>}
+          <span>{NAMEN[v.art]}</span><strong>{v.prozent} %</strong>
+          <span className="spur"><i style={{ width: `${v.prozent}%` }} /></span>
+          {v.bis && <small>Beginnt neu {dauer(v.bis)}<span>{uhrzeit(v.bis)}</span></small>}
         </div>
       ))}
     </div>
@@ -38,14 +38,13 @@ export function Verbrauch() {
   // Die Woche steht nur da, wenn sie knapper ist und zu Ende geht.
   const v = woche && (!fenster || (woche.prozent >= KNAPP && woche.prozent > fenster.prozent)) ? woche : fenster
   if (!v) return null
-  const rest = 100 - v.prozent
   return (
-    <Klappmenue lage="oben rechts" className={`knopf uebrig ${stufe(v)}`} title="Was von deinem Abo noch übrig ist" aria-label={`${NAMEN[v.art]}: ${rest} % übrig`} beimOeffnen={verbrauchAuffrischen} inhalt={<Genauer />}>
+    <Klappmenue lage="oben rechts" className={`knopf verbrauch ${stufe(v)}`} title="Was von deinem Abo verbraucht ist" aria-label={`${NAMEN[v.art]}: ${v.prozent} % verbraucht`} beimOeffnen={verbrauchAuffrischen} inhalt={<Genauer />}>
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
         <circle className="spur" cx="8" cy="8" r="6" />
-        {rest > 0 && <circle className="rest" cx="8" cy="8" r="6" pathLength="100" strokeDasharray={`${rest} 100`} transform="rotate(-90 8 8)" />}
+        {v.prozent > 0 && <circle className="teil-voll" cx="8" cy="8" r="6" pathLength="100" strokeDasharray={`${v.prozent} 100`} transform="rotate(-90 8 8)" />}
       </svg>
-      {v.art === 'woche' && 'Woche '}{rest} %
+      {v.art === 'woche' && 'Woche '}{v.prozent} %
     </Klappmenue>
   )
 }

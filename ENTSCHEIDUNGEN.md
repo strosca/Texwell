@@ -15,7 +15,7 @@ Alles Wünsche des Nutzers.
 - **Das Claude-Fenster ist so tief wie sein Inhalt** und fährt weich aus, höchstens bis zur bisherigen Tiefe. Die Breite lässt sich am linken Rand ziehen, die Tiefe am unteren, sobald die Grenze erreicht ist. Beides bleibt gemerkt und gilt für alle Projekte, Doppelklick stellt zurück.
 - **Im Chat gelten Schrift und Größe der übrigen App**, auch im Eingabefeld.
 - **Senden und Abbrechen sind im Orange von Claude.** Unter dem Feld stehen ein Plus, das aktive Modell und was Claude darf. Im Plus liegen Anhängen, neue Unterhaltung und Terminal.
-- **Ein Ring rechts daneben zeigt, was vom Abo noch übrig ist**, ein Klick beide Limits genauer. Texwell fragt das Claude Code selbst (`get_usage`), ohne Nachricht und ohne Zugangsdaten zu lesen. Die Frage steht in keiner Anleitung. Ändert sie sich, fehlt nur die Anzeige.
+- **Ein Ring rechts daneben zeigt, was vom Abo verbraucht ist**, ab 0 % gezählt wie in Claude Code (Wunsch des Nutzers), ein Klick beide Limits genauer. Texwell fragt das Claude Code selbst (`get_usage`), ohne Nachricht und ohne Zugangsdaten zu lesen. Die Frage steht in keiner Anleitung. Ändert sie sich, fehlt nur die Anzeige.
 
 ## Übersicht im Editor (30.12.2026)
 

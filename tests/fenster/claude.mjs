@@ -208,13 +208,13 @@ await pruefen(async () => {
     assert.equal(await ebene.getAttribute('data-offen'), 'true', 'Escape schließt erst das Menü')
     await seite.locator('.menue').waitFor({ state: 'detached' })
   })
-  await schritt('Claude: Was vom Abo übrig ist, ohne Auskunft keine Anzeige', async () => {
-    const rest = ebene.locator('.uebrig')
-    assert.equal((await rest.innerText()).trim(), '96 %')
-    assert.equal(await rest.locator('.rest').getAttribute('stroke-dasharray'), '96 100')
+  await schritt('Claude: Was vom Abo verbraucht ist, ohne Auskunft keine Anzeige', async () => {
+    const rest = ebene.locator('.verbrauch')
+    assert.equal((await rest.innerText()).trim(), '4 %')
+    assert.equal(await rest.locator('.teil-voll').getAttribute('stroke-dasharray'), '4 100')
     await rest.click()
-    const genau = seite.getByRole('dialog').filter({ hasText: 'Noch übrig in deinem Abo' })
-    assert.match((await genau.innerText()).replace(/\s+/g, ' '), /5-Stunden-Limit 96 % Wieder voll .* Wochenlimit 67 %/)
+    const genau = seite.getByRole('dialog').filter({ hasText: 'Verbrauch deines Abos' })
+    assert.match((await genau.innerText()).replace(/\s+/g, ' '), /5-Stunden-Limit 4 % Beginnt neu .* Wochenlimit 33 %/)
     await bild('claude-verbrauch-genau')
     await seite.keyboard.press('Escape')
     await genau.waitFor({ state: 'detached' })
@@ -225,7 +225,7 @@ await pruefen(async () => {
       await seite.keyboard.press('Enter')
     }
     await nach([10, 92])
-    await ebene.locator('.uebrig.leer-fast', { hasText: 'Woche 8 %' }).waitFor()
+    await ebene.locator('.verbrauch.leer-fast', { hasText: 'Woche 92 %' }).waitFor()
     await bild('claude-verbrauch')
     await nach([null])
     await rest.waitFor({ state: 'detached' })

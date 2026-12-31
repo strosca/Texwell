@@ -8,7 +8,7 @@
 - [ ] Im großen Projekt kompilieren, einmal zeichnet es dabei alles neu. Danach ein Diagramm nur einrücken und einen Commit machen: Es wird nichts neu gezeichnet.
 - [ ] Ein Diagramm ändern: Nur dieses ist neu, die anderen sehen aus wie vorher.
 - [ ] Claude etwas Kurzes und etwas Langes fragen: Das Fenster fährt nur so weit aus wie nötig. Läuft die Bewegung bei einer echten Antwort ruhig?
-- [ ] Unten rechts im Claude-Fenster zeigt ein Ring, was vom Abo übrig ist. Ein Klick darauf zeigt beide Limits. Stimmt es mit `/usage` im Terminal überein?
+- [ ] Unten rechts im Claude-Fenster zeigt ein Ring, was vom Abo verbraucht ist. Ein Klick darauf zeigt beide Limits. Stimmt es mit `/usage` im Terminal überein?
 - [ ] Den linken Rand des Claude-Fensters ziehen, bei einer langen Antwort auch den unteren. Nach dem Neustart gilt die Größe noch.
 
 ## Kompilieren: Zeitpunkt und Tempo

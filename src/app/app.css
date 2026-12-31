@@ -288,12 +288,12 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .befehle small { overflow: hidden; text-overflow: ellipsis; color: var(--leise); }
 .fuss { display: flex; align-items: center; gap: 2px; padding: 0 8px 6px; color: var(--leise); font-size: var(--text-klein); }
 .terminal + .fuss, .klappe + .fuss { padding-top: 6px; }
-.fuss .uebrig { flex: none; font-variant-numeric: tabular-nums; }
-.uebrig circle { fill: none; stroke: var(--claude); stroke-width: 2.6; }
-.uebrig .spur { stroke: var(--linie); }
-.fuss .uebrig.knapp { color: var(--claude); font-weight: 600; }
-.fuss .uebrig.leer-fast { color: var(--fehler); font-weight: 600; }
-.uebrig.leer-fast .rest { stroke: var(--fehler); }
+.fuss .verbrauch { flex: none; font-variant-numeric: tabular-nums; }
+.verbrauch circle { fill: none; stroke: var(--claude); stroke-width: 2.6; }
+.verbrauch .spur { stroke: var(--linie); }
+.fuss .verbrauch.knapp { color: var(--claude); font-weight: 600; }
+.fuss .verbrauch.leer-fast { color: var(--fehler); font-weight: 600; }
+.verbrauch.leer-fast .teil-voll { stroke: var(--fehler); }
 .limits { display: grid; gap: 14px; width: 270px; padding: 8px 10px; }
 .limit { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; align-items: baseline; }
 .limit strong { font-variant-numeric: tabular-nums; }
