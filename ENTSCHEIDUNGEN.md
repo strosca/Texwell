@@ -2,6 +2,16 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Claude erst nach Zustimmung (31.12.2026)
+
+Wunsch des Nutzers.
+
+- **Bis zur Zustimmung läuft kein Claude für das Projekt**, auch nicht im Hintergrund, im Terminal oder für den Verbrauch. Gefragt wird beim Klick auf den Claude-Knopf, nicht erst beim Absenden. „Auswahl an Claude“ und „Fehler an Claude“ stellen dieselbe Frage.
+- **Die Meldung sagt, dass Claude das gesamte Projekt lesen kann** und dass Namen und Matrikelnummern vorher heraus sollten. Texwell entfernt sie nicht selbst.
+- **Auch der Rust-Teil lehnt ab**, falls die Oberfläche einmal einen Weg übersieht. Das Terminal startet nur noch im offenen Projekt.
+- **Alte Zustimmungen gelten nicht mehr**, der Hinweis fehlte damals. Texwell fragt in jedem Projekt einmal neu.
+- **Zurücknehmen beendet Claude sofort**, im Chat und im Terminal.
+
 ## Fehler: genaue Stelle, kleine halten nichts auf (31.12.2026)
 
 Wünsche des Nutzers.

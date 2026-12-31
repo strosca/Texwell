@@ -15,7 +15,7 @@ export const useProjekt = create<Zustand>(() => ({
 }))
 const { getState: jetzt, setState: setzen } = useProjekt
 
-const VORGABE: Projekteinstellungen = { haupt: null, engine: null, auto: true, shellEscape: false, merken: true, claude: false, sprache: null, ordner: [] }
+const VORGABE: Projekteinstellungen = { haupt: null, engine: null, auto: true, shellEscape: false, merken: true, claudeZugriff: false, sprache: null, ordner: [] }
 export const projekteinstellungen = (): Projekteinstellungen => ({ ...VORGABE, ...jetzt().einstellungen.projekte[jetzt().projekt?.pfad ?? ''] })
 
 export async function projekteinstellungenMerken(werte: Partial<Projekteinstellungen>) {

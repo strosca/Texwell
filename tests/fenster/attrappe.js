@@ -26,7 +26,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     'kapitel/01-einleitung.tex': '\\section{Einleitung}\nText\n', 'kapitel/02-stand.tex': '\\section{Stand}\n', 'kapitel/03-theorie.tex': theorie,
     'bilder/profil.pdf': '\0', 'literatur.bib': '@book{carslaw1959,\n  author = {Carslaw, H. S.},\n  title = {Conduction of Heat in Solids},\n  year = 1959\n}\n', 'bilder/skizze.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" width="200" height="100"><circle cx="50" cy="50" r="40" fill="teal"/><text x="110" y="55">Größe</text></svg>', 'daten/messung.csv': 't;Größe\n1,5;"a;b"\n2;c\n', 'main.tex': '\\documentclass{article}\n\\begin{document}\n\\input{kapitel/03-theorie}\n\\end{document}\n',
   })
-  const einst = JSON.parse(sessionStorage.einst ?? 'null') ?? { zuletzt: [P], thema: 'hell', layouts: {}, projekte: { [P]: { ordner: ['bilder', 'daten', 'kapitel'] } } }
+  const einst = JSON.parse(sessionStorage.einst ?? 'null') ?? { zuletzt: [P], thema: 'hell', layouts: {}, projekte: { [P]: { ordner: ['bilder', 'daten', 'kapitel'], claude: true /* alte Zustimmung, zählt nicht mehr */ } } }
   const merken = () => { sessionStorage.dateien = JSON.stringify(f); sessionStorage.einst = JSON.stringify(einst) }
   const entwuerfe = (window.entwuerfe = {}), format = { crlf: false, bom: false }, rueckrufe = {}, hoerer = {}
   const stand = (p) => (p in f ? 's' + f[p] : null)
@@ -111,9 +111,11 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
   const satz = (t) => { text(t); claudeSagt({ type: 'assistant', message: { model: 'claude-probe', content: [{ type: 'text', text: t }] } }) }
   const fertig = () => claudeSagt({ type: 'result', subtype: 'success', is_error: false, result: '', session_id: 'sitzung-1' })
   const frage = (name, input, id) => { claudeSagt({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } }); claudeSagt({ type: 'control_request', request_id: 'r-' + id, request: { subtype: 'can_use_tool', tool_name: name, input, permission_suggestions: name === 'Edit' ? [{ type: 'setMode', mode: 'acceptEdits', destination: 'session' }] : [] } }) }
-  window.claude = { starts: [], zeilen: [], beendet: 0, terminal: [] }
+  // Wie in Rust: ohne Zustimmung für dieses Projekt kein Start.
+  const claudeErlaubt = (projekt) => { window.claude.versuche++; if (!einst.projekte[projekt]?.claudeZugriff) throw 'Claude hat keinen Zugriff auf dieses Projekt.' }
+  window.claude = { versuche: 0, terminalBeendet: 0, starts: [], zeilen: [], beendet: 0, terminal: [] }
   Object.assign(befehle, {
-    claude_chat_starten: ({ ausgabe, fortsetzen }) => { claude = { id: ausgabe.id, n: 0 }; window.claude.starts.push(fortsetzen) },
+    claude_chat_starten: ({ projekt, ausgabe, fortsetzen }) => { claudeErlaubt(projekt); claude = { id: ausgabe.id, n: 0 }; window.claude.starts.push(fortsetzen) },
     claude_chat_beenden: () => { window.claude.beendet++; claude = 0 },
     claude_chat_senden: ({ zeile }) => {
       const z = JSON.parse(zeile)
@@ -146,7 +148,8 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     },
     claude_eingabe: ({ text }) => { window.claude.getippt = text },
     claude_anhang: (inhalt, { headers }) => { window.claude.anhang = [decodeURIComponent(headers.name), inhalt.length]; return 'C:\\Anhänge\\' + decodeURIComponent(headers.name) },
-    claude_starten: ({ ausgabe, fortsetzen, spalten }) => { window.claude.terminal.push([fortsetzen, spalten]); rueckrufe[ausgabe.id]({ index: 0, message: [...new TextEncoder().encode('Claude im Terminal')] }) },
+    claude_beenden: () => { window.claude.terminalBeendet++ },
+    claude_starten: ({ projekt, ausgabe, fortsetzen, spalten }) => { claudeErlaubt(projekt); window.claude.terminal.push([fortsetzen, spalten]); rueckrufe[ausgabe.id]({ index: 0, message: [...new TextEncoder().encode('Claude im Terminal')] }) },
     arbeitsordner_lesen: () => einst.arbeitsordner ?? 'C:\\Dokumente\\Texwell', arbeitsordner_merken: ({ pfad }) => { einst.arbeitsordner = pfad },
     vorlagen_lesen: () => [{ name: 'Leeres Projekt', beschreibung: 'Nur eine main.tex', eigene: false }, { name: 'Paper', beschreibung: 'Zweispaltig', eigene: false }, ...(einst.vorlagen ?? []).map((name) => ({ name, beschreibung: 'Eigene Vorlage', eigene: true }))],
     vorlage_speichern: ({ name }) => { if (einst.vorlagen?.includes(name)) throw 'Diesen Namen gibt es schon.'; (einst.vorlagen ??= []).push(name) },

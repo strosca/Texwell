@@ -4,6 +4,7 @@
 use super::{abo_erzwingen, programm};
 use crate::{
     dateien::{Ergebnis, befehle::Offen, fehler, name_pruefen},
+    einstellungen::{Sperre, claude_erlaubt},
     kompilieren::prozess::{job::Job, ohne_fenster},
 };
 use std::{
@@ -41,12 +42,15 @@ pub fn claude_chat_starten(
     app: AppHandle,
     offen: State<Offen>,
     chat: State<Chat>,
+    sperre: State<Sperre>,
     projekt: String,
     fortsetzen: Option<String>,
     ausgabe: Channel<String>,
 ) -> Ergebnis<()> {
     let ordner = offen.projekt(&projekt)?;
     let mut platz = chat.0.lock().unwrap();
+    // Erst mit der Sperre prüfen: Wird die Zustimmung gerade zurückgenommen, beendet das auch diesen Start.
+    claude_erlaubt(&app, &sperre, &projekt)?;
     if let Some(alt) = platz.take() {
         alt.job.beenden();
     }

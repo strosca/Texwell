@@ -74,6 +74,7 @@ function starten(): Promise<void> {
   if (startet) return startet
   const projekt = useProjekt.getState().projekt?.pfad
   if (!projekt) return Promise.reject('Es ist kein Projekt geöffnet.')
+  if (!darf()) return Promise.reject('Claude hat keinen Zugriff auf dieses Projekt.')
   const nr = ++nummer
   const { sitzung } = jetzt()
   const meins = (startet = rust
@@ -114,25 +115,50 @@ function anhalten() {
   return rust.claudeChatBeenden()
 }
 
-/** Beim ersten Mal fragt Texwell, wie Claude Code im Terminal auch. */
-function erlaubt(dann: () => void) {
-  if (projekteinstellungen().claude) return dann()
+const darf = () => projekteinstellungen().claudeZugriff
+
+/** Jeder Weg zu Claude führt hier durch. Ohne Zustimmung für dieses Projekt fragt Texwell, und bis dahin läuft nichts. */
+export function erlaubt(dann: () => void) {
+  const { projekt } = useProjekt.getState()
+  if (!projekt) return
+  if (darf()) return dann()
   fragen({
-    titel: 'Claude in diesem Projekt arbeiten lassen?',
-    text: 'Claude kann dann die Dateien in diesem Ordner lesen und fragt dich, bevor es etwas ändert. Ein Ordner kann auch eigene Einstellungen für Claude enthalten, die Programme starten. Stimme nur zu, wenn du allen Dateien im Projekt vertraust.',
-    ja: 'Erlauben',
+    titel: 'Claude Zugriff auf dieses Projekt geben?',
+    text: `Claude kann danach auf das gesamte Projekt „${projekt.name}“ zugreifen. Was es liest, geht an Anthropic.
+
+Entferne vorher, was dort nicht hingehört, etwa Namen und Matrikelnummern.
+
+Ein Ordner kann auch eigene Einstellungen für Claude enthalten, die Programme starten. Stimme nur zu, wenn du allen Dateien vertraust.`,
+    ja: 'Zugriff erlauben',
     tun: async () => {
-      await projekteinstellungenMerken({ claude: true })
-      dann()
+      if (useProjekt.getState().projekt !== projekt) return
+      try {
+        await projekteinstellungenMerken({ claudeZugriff: true })
+      } catch (e) {
+        await projekteinstellungenMerken({ claudeZugriff: false }).catch(() => {})
+        throw e
+      }
+      // Erst wenn der Dialog zu ist, sonst bekommt das Eingabefeld die Tastatur nicht.
+      setTimeout(() => {
+        if (useProjekt.getState().projekt !== projekt) return
+        void starten().catch(() => {})
+        dann()
+      })
     },
   })
 }
 
-/** Nimmt die Zustimmung für dieses Projekt zurück und beendet Claude. */
+/** Nimmt die Zustimmung für dieses Projekt zurück und beendet Claude, im Chat und im Terminal. */
 export async function verbieten() {
-  await projekteinstellungenMerken({ claude: false })
-  setzen({ laeuft: false, bereit: false })
-  await anhalten()
+  const mitten = jetzt().laeuft || jetzt().ansicht === 'terminal'
+  try {
+    // Erst merken: Ein Start, der gerade beginnt, wird dann abgelehnt oder gleich mit beendet.
+    await projekteinstellungenMerken({ claudeZugriff: false })
+  } finally {
+    setzen({ ansicht: 'chat', laeuft: false, bereit: false, anfragen: [], offen: false })
+    await Promise.all([anhalten(), rust.claudeBeenden()])
+    if (mitten) await abschliessen()
+  }
 }
 
 /** Schickt eine Frage ab. `false`: noch nicht, erst muss der Nutzer zustimmen. */
@@ -184,36 +210,41 @@ export const beantworten = (a: Anfrage, answers: Record<string, string>) => antw
 
 export function neueUnterhaltung() {
   vergessen()
-  void anhalten().finally(() => { if (projekteinstellungen().claude) void starten().catch(() => {}) })
+  void anhalten().finally(() => { if (darf()) void starten().catch(() => {}) })
   setzen(({ befehle, modelle, verbrauch }) => ({ ...FRISCH, befehle, modelle, verbrauch }))
 }
 
 /** Dieselbe Unterhaltung im Terminal, für alles, was nur dort geht. */
 export function zumTerminal() {
-  const mitten = jetzt().laeuft
-  void anhalten()
-    .then(async () => {
-      if (mitten) await abschliessen()
-      await vorherSichern('im Terminal')
-    })
-    .finally(() => setzen({ ansicht: 'terminal', laeuft: false, bereit: false, anfragen: [], offen: true }))
+  erlaubt(() => {
+    const mitten = jetzt().laeuft
+    void anhalten()
+      .then(async () => {
+        if (mitten) await abschliessen()
+        await vorherSichern('im Terminal')
+      })
+      .finally(() => { if (darf()) setzen({ ansicht: 'terminal', laeuft: false, bereit: false, anfragen: [], offen: true }) })
+  })
 }
 export function zumChat() {
   void rust.claudeBeenden()
   setzen((s) => ({ ansicht: 'chat', eintraege: s.eintraege.length ? [...s.eintraege, { art: 'hinweis', text: 'Was du im Terminal geschrieben hast, kennt Claude. Hier steht es nicht.' } satisfies Eintrag] : [] }))
   void abschliessen()
-  if (projekteinstellungen().claude) void starten().catch(() => {})
+  if (darf()) void starten().catch(() => {})
 }
 
 export function zeigen(offen = !jetzt().offen) {
-  setzen(offen ? { offen, neues: false } : { offen })
-  // Inzwischen kann ein Fenster abgelaufen oder anderswo etwas verbraucht sein.
-  if (offen) verbrauchAuffrischen()
+  if (!offen) return setzen({ offen })
+  erlaubt(() => {
+    setzen({ offen, neues: false })
+    // Inzwischen kann ein Fenster abgelaufen oder anderswo etwas verbraucht sein.
+    verbrauchAuffrischen()
+  })
 }
 export const verbrauchAuffrischen = () => { if (Date.now() - gefragtUm > 60_000) verbrauchFragen() }
 
 let begonnen = false
-/** Einmal beim Start der App. Claude startet mit dem Projekt und wartet dann im Hintergrund. */
+/** Einmal beim Start der App. Hat das Projekt die Zustimmung, startet Claude mit ihm und wartet im Hintergrund. */
 export function claudeStarten() {
   if (begonnen) return
   begonnen = true
@@ -227,6 +258,6 @@ export function claudeStarten() {
     }
     setzen({ ...FRISCH, offen: false })
     // Erst das Projekt zeigen, dann Claude laden.
-    if (s.projekt && projekteinstellungen().claude) setTimeout(() => useProjekt.getState().projekt === s.projekt && !laeuft && void starten().catch(() => {}), 1200)
+    if (s.projekt && darf()) setTimeout(() => useProjekt.getState().projekt === s.projekt && darf() && !laeuft && void starten().catch(() => {}), 1200)
   })
 }

@@ -9,7 +9,7 @@ export type Projekt = { pfad: string; name: string; beobachtet: boolean }
 export type Projekttext = { pfad: string; text: string }
 export type Engine = 'pdflatex' | 'xelatex' | 'lualatex'
 /** `haupt` und `engine` leer: automatisch erkennen. */
-export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean; merken: boolean; claude: boolean; /** Leer: aus babel erkennen. `aus`: nicht prüfen. */ sprache: string | null; /** Aufgeklappte Ordner im Dateibaum. */ ordner: string[] }
+export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean; merken: boolean; claudeZugriff: boolean; /** Leer: aus babel erkennen. `aus`: nicht prüfen. */ sprache: string | null; /** Aufgeklappte Ordner im Dateibaum. */ ordner: string[] }
 /** Eine einzelne Stelle, die nicht mehr gemeldet wird, mit den Wörtern links und rechts daneben. */
 export type Ignoriert = { regel: string; stelle: string; davor: string; danach: string }
 /** Rechtschreibung und Grammatik, für alle Projekte. */
@@ -158,10 +158,10 @@ export const rust = {
   claudeChatBeenden: () => invoke<void>('claude_chat_beenden'),
   /** Legt eine Datei für Claude ab und nennt den Pfad. */
   claudeAnhang: (name: string, inhalt: Uint8Array) => invoke<string>('claude_anhang', inhalt, { headers: { name: encodeURIComponent(name) } }),
-  claudeStarten: (ordner: string, fortsetzen: string | null, spalten: number, zeilen: number, beiAusgabe: (b: Uint8Array) => void) => {
+  claudeStarten: (projekt: string, fortsetzen: string | null, spalten: number, zeilen: number, beiAusgabe: (b: Uint8Array) => void) => {
     const ausgabe = new Channel<ArrayBuffer | number[]>()
     ausgabe.onmessage = (b) => beiAusgabe(new Uint8Array(b))
-    return invoke<void>('claude_starten', { ordner, fortsetzen, spalten, zeilen, ausgabe })
+    return invoke<void>('claude_starten', { projekt, fortsetzen, spalten, zeilen, ausgabe })
   },
   claudeEingabe: (text: string) => invoke<void>('claude_eingabe', { text }),
   claudeGroesse: (spalten: number, zeilen: number) => invoke<void>('claude_groesse', { spalten, zeilen }),
