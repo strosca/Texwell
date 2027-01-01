@@ -34,13 +34,13 @@ jobs:
           Copy-Item $setup[0] Texwell-Setup.exe
           $summe = (Get-FileHash Texwell-Setup.exe -Algorithm SHA256).Hash.ToLower()
           @"
-          Für Windows 10 und 11, 64 Bit. `Texwell-Setup.exe` herunterladen und öffnen, Administratorrechte sind nicht nötig.
+          Für Windows 10 und 11, 64 Bit. Texwell-Setup.exe herunterladen und öffnen, Administratorrechte sind nicht nötig.
 
           Windows warnt beim ersten Start, weil der Installer nicht signiert ist: „Weitere Informationen“, dann „Trotzdem ausführen“.
 
           LaTeX richtet Texwell beim ersten Projekt auf Wunsch selbst ein.
 
-          SHA-256: `$summe`
+          SHA-256: $summe
           "@ | Set-Content hinweise.md -Encoding utf8
           # Gibt es diese Version schon, ersetzt der neue Stand sie.
           gh release view "v$version" *> $null
