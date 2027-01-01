@@ -1,10 +1,6 @@
 name: Windows
+# Ausgesetzt auf Wunsch des Nutzers: Getestet wird lokal. Von Hand geht es unter Actions weiter.
 on:
-  push:
-    branches: [main, 'claude/**']
-    paths-ignore: ['**.md', 'versuche/**', '.github/workflows/risikotests.yml']
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

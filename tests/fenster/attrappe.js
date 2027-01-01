@@ -175,8 +175,8 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
       window.abgeleitet = pfad
       if (pfad.includes('Ohne')) return { angaben: null, texte: [{ pfad: 'notiz.tex', text: 'x' }], andere: [] }
       return { angaben: null, andere: ['bilder/logo.png', 'bilder/messung.png'], texte: [
-        { pfad: 'main.tex', text: '\\documentclass{report}\n\\usepackage[ngerman]{babel}\n\\begin{document}\n\\begin{titlepage}\n\\includegraphics{bilder/logo}\\\\\n{\\Large Bachelorarbeit}\\\\\n{\\Huge Geheime Wellen}\\\\\nvorgelegt von\\\\ Erika Geheim\\\\\nMatrikelnummer: 4711042\\\\\nUniversität Musterstadt\n\\end{titlepage}\n% Verzeichnis\n\\tableofcontents\n\\input{kapitel/geheim}\n\\end{document}\n' },
-        { pfad: 'kapitel/geheim.tex', text: '\\chapter{Geheime Einleitung}\nGeheimer Text.\n\\includegraphics{bilder/messung}' }] }
+        { pfad: 'main.tex', text: '\\documentclass{report}\n\\usepackage[ngerman]{babel}\n\\begin{document}\n\\begin{titlepage}\n\\includegraphics{bilder/logo}\\\\\n{\\Large Bachelorarbeit}\\\\\n{\\Huge Geheime Wellen}\\\\\nvorgelegt von\\\\ Erika Geheim\\\\\nMatrikelnummer: 4711042\\\\\nUniversität Musterstadt\n\\end{titlepage}\n% Verzeichnis\n\\tableofcontents\n\\input{kapitel/geheim}\n\\chapter{Geheimer Schluss}\n\\section{Geheimer Rest}\n\\end{document}\n' },
+        { pfad: 'kapitel/geheim.tex', text: '\\chapter{Geheime Einleitung}\nGeheimer Text.\n\\includegraphics{bilder/messung}\n\\section{Geheimer Teil}\n\\subsection{Geheime Einzelheit}' }] }
     },
     layout_vorschau: async (a) => { window.vorschauen.push(a); await new Promise((ok) => setTimeout(ok, 60)); const kaputt = /\\gibtsnicht/.test(a.dateien['layout.tex'] ?? ''); return { art: kaputt ? 'fehler' : 'gut', literatur: '', hinweis: null, pdfTrotzdem: false, dauerMs: 5, log: kaputt ? './layout.tex:3: LaTeX Error: Environment nichts undefined.\n\nl.3 x\n' : '' } },
     layout_pdf: () => pdf(`Layout ${window.vorschauen.length}`),
@@ -187,6 +187,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     projekt_aus_dateien: (a) => { window.angelegt = a; return a.arbeitsordner + '\\' + a.name },
     ueberblick_lesen: ({ pfad }) => { if (pfad.includes('Weg')) throw 'Diesen Ordner gibt es nicht mehr, oder er ist gerade nicht erreichbar.'; return { geaendert: Date.now() - 6e4, dateien: 12, groesse: 2621440, texte: befehle.texte_lesen() } },
     ueberblick_pdf: ({ pfad }) => (pfad.includes('Ohne') ? new Uint8Array() : pdf('Projekt')),
+    vorlage_speichern: ({ name }) => { if (einst.vorlagen?.includes(name)) throw 'Diesen Namen gibt es schon.'; (einst.vorlagen ??= []).push(name) },
     vorlage_importieren: ({ quelle, name }) => { window.importiert = quelle; (einst.vorlagen ??= []).push(name) },
     vorlage_loeschen: ({ name }) => { einst.vorlagen = einst.vorlagen.filter((v) => v !== name) },
     projekt_anlegen: (a) => { if (a.name === 'Schon da') throw 'Diesen Namen gibt es schon.'; window.angelegt = a; return a.arbeitsordner + '\\' + a.name },

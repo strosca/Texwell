@@ -19,7 +19,7 @@ function Verbinden() {
     <form className="verbinden" onSubmit={(e) => { e.preventDefault(); void verbinden(adresse).catch((f) => setFehler(String(f))) }}>
       <b>Mit GitHub verbinden</b>
       <small>Leg auf GitHub ein leeres Repository an, am besten „Private“ und ohne README. Füg dann hier seine Adresse ein.</small>
-      <button type="button" className="knopf zweit" onClick={() => imBrowser(true)}>Auf GitHub anlegen …</button>
+      <button type="button" className="knopf zweit" onClick={() => imBrowser(true)}>Auf GitHub anlegen</button>
       <input value={adresse} aria-label="Adresse auf GitHub" placeholder="https://github.com/name/arbeit" spellCheck={false} onChange={(e) => { setAdresse(e.target.value); setFehler('') }} />
       {fehler && <small className="schlecht" role="alert">{fehler}</small>}
       <button className="knopf zweit" disabled={!adresse.trim()}>Verbinden</button>
@@ -37,7 +37,7 @@ function Oben({ u, laeuft }: { u: GitUebersicht; laeuft: string }) {
       </div>
       <small className="wo">
         <button title="Im Browser öffnen" onClick={() => imBrowser(false)}>{u.adresse.replace(/^https:\/\//, '').replace(/\.git$/, '')}</button>
-        <button onClick={adresseAendern}>Ändern …</button>
+        <button onClick={adresseAendern}>Ändern</button>
       </small>
       {u.groesser && <small className="hinweis">Das Projekt ist Teil eines größeren Repositorys: {u.groesser}. Commits enthalten nur Dateien dieses Projekts, Push und Pull gelten für alles.</small>}
     </>
@@ -84,7 +84,7 @@ export function GitReiter() {
   const { u, fehler, laeuft, ab, mitPdf, nachricht, gewaehlt } = useGit()
   const gespeichert = useDokumente((s) => s.gespeichertUm)
   useEffect(() => { void allesSichern().then(laden) }, [])
-  if (!u) return <div className="leer"><p>{fehler || 'Git wird gelesen …'}</p></div>
+  if (!u) return <div className="leer"><p>{fehler || 'Git wird gelesen'}</p></div>
   if (!u.git) return <div className="leer"><p>Git ist auf diesem PC nicht installiert. Du bekommst es auf git-scm.com. Starte Texwell danach neu.</p></div>
   if (!u.repository) return (
     <div className="leer">
@@ -115,7 +115,7 @@ export function GitReiter() {
               onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); if (kannCommit) commit() } }} />
             <button className="knopf haupt" disabled={!kannCommit} title="Hält die ausgewählten Änderungen fest (Strg+Eingabe)">Commit</button>
           </form>
-          <div className="lauf" role="status">{laeuft && <><i />{laeuft} …</>}</div>
+          <div className="lauf" role="status">{laeuft && <><i />{laeuft}</>}</div>
           <Auswahl u={u} aktiv={datei} />
         </div>
       </div>

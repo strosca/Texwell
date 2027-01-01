@@ -1,4 +1,4 @@
-// Vorlagen aus fertigen Dateien: aus einem Ordner oder aus einer ZIP-Datei. Dazu ganze Projekte als ZIP.
+// Vorlagen aus fertigen Dateien: aus dem offenen Projekt, einem Ordner oder einer ZIP-Datei. Dazu ganze Projekte als ZIP.
 import { open, save } from '@tauri-apps/plugin-dialog'
 import { fragen } from '../../gemeinsam/Frage'
 import { melden } from '../../gemeinsam/meldung'
@@ -6,6 +6,23 @@ import { ordnername } from '../../gemeinsam/ordnername'
 import { rust } from '../../gemeinsam/rust'
 import { allesSichern } from '../editor/dokumente'
 import { projektOeffnen, useProjekt } from '../projekt/projekt'
+
+/** Der jetzige Stand mit allem, was darin steht. Ohne Text und Namen geht es über das Ableiten. */
+export function alsVorlageSpeichern() {
+  const { projekt } = useProjekt.getState()
+  if (!projekt) return
+  fragen({
+    titel: 'Als Vorlage speichern',
+    text: 'Texwell sichert den jetzigen Stand des Projekts mit Text, Bildern und Namen. Neue Projekte daraus beginnen genau so. Was du hier später änderst, ändert die Vorlage nicht.',
+    eingabe: projekt.name,
+    ja: 'Speichern',
+    tun: async (name) => {
+      await allesSichern()
+      await rust.vorlageSpeichern(projekt.pfad, name)
+      melden(`Vorlage „${name}“ gespeichert.`)
+    },
+  })
+}
 
 /** Zum Beispiel ein Export aus Overleaf. Das Projekt entsteht im Arbeitsordner und öffnet sich. */
 export async function zipOeffnen() {

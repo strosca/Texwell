@@ -76,14 +76,14 @@ export function Eingabe({ anhaenge, setAnhaenge, knopf }: { knopf?: React.ReactN
               <button aria-label={`${a.name} entfernen`} onClick={() => setAnhaenge((alle) => alle.filter((x) => x.id !== a.id))}><Symbol name="zu" groesse={10} /></button>
             </span>
           ))}
-          {laedt > 0 && <span className="anlage">lädt …</span>}
+          {laedt > 0 && <span className="anlage">lädt</span>}
         </div>
       )}
       {fehler && <div className="falsch" role="alert">{fehler}</div>}
       <div className="reihe">
         <button className="knopf anhaengen" title="Bild oder Dokument anhängen" aria-label="Bild oder Dokument anhängen" onClick={() => datei.current!.click()}><Symbol name="klammer" /></button>
         <input ref={datei} type="file" multiple hidden onChange={(e) => { void dazu([...(e.target.files ?? [])]); e.target.value = '' }} />
-        <textarea ref={feld} rows={1} value={text} placeholder="Frag Claude …" aria-label="Nachricht an Claude" onKeyDown={taste}
+        <textarea ref={feld} rows={1} value={text} placeholder="Frag Claude" aria-label="Nachricht an Claude" onKeyDown={taste}
           onChange={(e) => { setText(e.target.value); setGewaehlt(0); setZu(false) }}
           onPaste={(e) => {
             const dateien = [...e.clipboardData.files]

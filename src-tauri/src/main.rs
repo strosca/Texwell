@@ -105,6 +105,7 @@ fn main() {
             claude::chat::claude_chat_beenden,
             claude::chat::claude_anhang,
             vorlagen::vorlagen_lesen,
+            vorlagen::vorlage_speichern,
             vorlagen::vorlage_importieren,
             vorlagen::vorlage_loeschen,
             vorlagen::projekt_anlegen,

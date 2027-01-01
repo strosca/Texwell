@@ -8,6 +8,8 @@ export function Blaetter({ pdf, beiSeiten, className = '' }: { pdf: Uint8Array; 
   const halter = useRef<HTMLDivElement>(null)
   const [buch, setBuch] = useState<PDFDocumentProxy | null>(null)
   const [nr, setNr] = useState(1)
+  /** Zählt hoch, wenn sich die Größe ändert. Dann wird neu gezeichnet, sonst bliebe das Bild klein oder unscharf. */
+  const [groesse, setGroesse] = useState(0)
   const [fehler, setFehler] = useState(false)
   const melden = useRef(beiSeiten)
   melden.current = beiSeiten
@@ -30,6 +32,17 @@ export function Blaetter({ pdf, beiSeiten, className = '' }: { pdf: Uint8Array; 
   }, [pdf])
 
   useEffect(() => {
+    let uhr = 0, erstes = true
+    const waechter = new ResizeObserver(() => {
+      if (erstes) { erstes = false; return }
+      clearTimeout(uhr)
+      uhr = window.setTimeout(() => setGroesse((g) => g + 1), 120)
+    })
+    waechter.observe(halter.current!)
+    return () => { waechter.disconnect(); clearTimeout(uhr) }
+  }, [])
+
+  useEffect(() => {
     if (!buch) return
     let weg = false
     void (async () => {
@@ -43,7 +56,7 @@ export function Blaetter({ pdf, beiSeiten, className = '' }: { pdf: Uint8Array; 
       if (!weg) platz.replaceChildren(canvas)
     })().catch(() => {})
     return () => { weg = true }
-  }, [buch, nr])
+  }, [buch, nr, groesse])
 
   const seiten = buch?.numPages ?? 0
   return (

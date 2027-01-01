@@ -55,7 +55,7 @@ async function klickImPdf(seite: number, x: number, y: number) {
 function Leer() {
   const { tex, einrichten: dabei, schritt, fehler, laeuft, haupt } = useKompilieren()
   if (tex === undefined) return null
-  if (dabei) return <div className="leer pdf"><p role="status">{schritt} …</p><p><small>Das dauert einige Minuten. Du kannst solange schreiben.</small></p></div>
+  if (dabei) return <div className="leer pdf"><p role="status">{schritt}</p><p><small>Das dauert einige Minuten. Du kannst solange schreiben.</small></p></div>
   if (tex === null)
     return (
       <div className="leer pdf">
@@ -64,7 +64,7 @@ function Leer() {
         <button className="knopf haupt" onClick={() => (imFenster ? wuenschen({ art: 'einrichten' }) : void einrichten())}>LaTeX einrichten</button>
       </div>
     )
-  return <div className="leer pdf"><p>{laeuft ? 'Dein PDF entsteht …' : haupt ? 'Hier erscheint dein PDF, sobald du kompilierst.' : 'Hier erscheint dein PDF. Dafür braucht das Projekt eine Datei mit \\documentclass.'}</p></div>
+  return <div className="leer pdf"><p>{laeuft ? 'Dein PDF entsteht' : haupt ? 'Hier erscheint dein PDF, sobald du kompilierst.' : 'Hier erscheint dein PDF. Dafür braucht das Projekt eine Datei mit \\documentclass.'}</p></div>
 }
 
 const useSuche = create(() => ({ offen: false }))

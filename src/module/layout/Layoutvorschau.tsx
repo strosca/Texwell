@@ -5,7 +5,7 @@ import type { Vorschau } from './vorschau'
 export function Layoutvorschau({ stand, leer, beheben }: { stand: Vorschau; leer: string; beheben?: (fehler: string) => void }) {
   return (
     <section className="karte layoutvorschau" aria-label="Vorschau">
-      <div className="kopfzeile"><h2>Vorschau</h2>{stand.laeuft && <span className="setzt" role="status"><i className="kreis" />Wird gesetzt …</span>}</div>
+      <div className="kopfzeile"><h2>Vorschau</h2>{stand.laeuft && <span className="setzt" role="status"><i className="kreis" />Wird gesetzt</span>}</div>
       <div className="bild">
         {stand.pdf ? <Blaetter pdf={stand.pdf} className={stand.laeuft ? 'alt' : ''} /> : <p className="leerstand">{stand.hinweis || (stand.laeuft ? '' : stand.fehler.length ? 'LaTeX konnte die Vorlage nicht setzen.' : leer)}</p>}
       </div>

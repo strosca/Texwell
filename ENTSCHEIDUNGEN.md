@@ -2,6 +2,19 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Installer, Kapitelwahl und größere Startseite (01.01.2027)
+
+Wünsche des Nutzers.
+
+- **Der Installer liegt öffentlich unter Releases**, immer unter derselben Adresse. GitHub baut ihn bei jedem Push auf `main` neu. Er ist nicht signiert, Windows warnt deshalb. Ein Zertifikat kostet Geld.
+- **Die Vorbehalte zum Weitergeben gelten weiter:** das Claude-Zeichen und die Regeln von Anthropic zum Abo, siehe „Startseite, Vorlagen und Chat“. Der Nutzer entscheidet, an wen er Texwell gibt.
+- **Die Tests auf GitHub sind ausgesetzt**, getestet wird lokal. Von Hand starten geht weiter.
+- **Beim Ableiten lassen sich die Kapitel wählen.** Vorgabe ist eines, an dem möglichst alle Ebenen zu sehen sind, dazu Übliches wie Zusammenfassung oder Vorwort. Wer danach neu wählt, verliert Änderungen am Gerüst, Texwell fragt vorher.
+- **„Als Vorlage speichern“ im Menü am Projektnamen** sichert den jetzigen Stand mit Text und Namen. „Vorlage ohne Inhalt ableiten“ steht darunter.
+- **Mehrere Verfasser** erkennt Texwell auch in Befehlen wie `\AutorEins` und in Tabellen mit Spalten für Name und Matrikelnummer.
+- **Startseite, Vorschauen und Vorlagen nutzen mehr vom Fenster** und stehen in der Mitte.
+- **Keine Auslassungspunkte mehr** an Knöpfen, Menüs und Meldungen.
+
 ## Vorlagen aus Projekten (31.12.2026)
 
 Wünsche des Nutzers.

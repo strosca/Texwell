@@ -140,6 +140,7 @@ export const rust = {
   arbeitsordner: () => invoke<string>('arbeitsordner_lesen'),
   arbeitsordnerMerken: (pfad: string) => invoke<void>('arbeitsordner_merken', { pfad }),
   vorlagen: () => invoke<Vorlage[]>('vorlagen_lesen'),
+  vorlageSpeichern: (projekt: string, name: string) => invoke<void>('vorlage_speichern', { projekt, name }),
   vorlageImportieren: (quelle: string, name: string) => invoke<void>('vorlage_importieren', { quelle, name }),
   vorlageLoeschen: (name: string) => invoke<void>('vorlage_loeschen', { name }),
   projektAnlegen: (arbeitsordner: string, name: string, vorlage: string, eigene: boolean) => invoke<string>('projekt_anlegen', { arbeitsordner, name, vorlage, eigene }),

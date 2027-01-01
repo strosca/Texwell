@@ -24,7 +24,7 @@ function karte(view: EditorView, f: Fund, datei: () => string): Tooltip {
       const dom = Object.assign(document.createElement('div'), { className: 'fundkarte' })
       dom.setAttribute('role', 'dialog')
       dom.setAttribute('aria-label', 'Vorschläge')
-      const wahl = Object.assign(document.createElement('div'), { className: 'wahl', textContent: 'Sucht Vorschläge …' })
+      const wahl = Object.assign(document.createElement('div'), { className: 'wahl', textContent: 'Sucht Vorschläge' })
       const wort = view.state.sliceDoc(f.von, f.bis)
       const unten = Object.assign(document.createElement('div'), { className: 'unten' })
       const text = view.state.doc.toString()

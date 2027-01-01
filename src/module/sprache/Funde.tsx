@@ -69,7 +69,7 @@ export function Sprachstand() {
       <span className="teil" title={schritt}>
         <i className="kreis" />
         <span className={`balken ${prozent === undefined ? 'unbekannt' : ''}`} role="progressbar" aria-label="Rechtschreibprüfung" aria-valuemin={0} aria-valuemax={100} aria-valuenow={prozent}><i style={{ width: prozent === undefined ? undefined : `${prozent}%` }} /></span>
-        {prozent !== undefined && <b>{prozent} %</b>}<span role="status">{schritt} …</span>
+        {prozent !== undefined && <b>{prozent} %</b>}<span role="status">{schritt}</span>
       </span>
     )
   }

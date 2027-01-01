@@ -50,8 +50,8 @@ const texte = [
 ]
 
 test('Aus einem Projekt bleibt das Gerüst, ohne Text, Namen und Nummern', () => {
-  const g = ableiten(texte, ['bilder/logo.png', 'bilder/geheim.png', 'uni.bst', 'daten.csv'])
-  expect(JSON.stringify(g)).not.toMatch(/geheim(?!\.png)|4711042|Mai 2026|kein Kopf/i)
+  const g = ableiten(texte, ['bilder/logo.png', 'bilder/geheim.png', 'uni.bst', 'daten.csv'], null, 'alle')
+  expect(JSON.stringify({ ...g, kapitel: [] })).not.toMatch(/geheim(?!\.png)|4711042|Mai 2026|kein Kopf/i)
   expect(Object.keys(g.dateien).sort()).toEqual(['eigenes.sty', 'kapitel/02-stand.tex', 'kapitel/kapitel-01.tex', 'kapitel/kapitel-02.tex', 'main.tex', 'literatur.bib', 'preamble.tex'].sort())
   expect(g.beilagen).toEqual({ 'bilder/logo.png': 'bilder/logo.png', 'uni.bst': 'uni.bst' })
   const m = g.dateien['main.tex']
@@ -73,7 +73,7 @@ test('Kurzer Aufsatz mit \\maketitle, auf Englisch', () => {
 })
 
 test('Die Durchsicht zeigt, was noch zu lesen ist', () => {
-  const g = ableiten(texte, []), alle = stellen(g.dateien), rest = alle.filter((s) => s.art === 'text').map((s) => s.text)
+  const g = ableiten(texte, [], null, 'alle'), alle = stellen(g.dateien), rest = alle.filter((s) => s.art === 'text').map((s) => s.text)
   expect(rest).toEqual(expect.arrayContaining(['Bachelorarbeit', 'vorgelegt von', 'Universität Musterstadt', 'Eidesstattliche Erklärung']))
   expect(rest).not.toContain('Hier steht dein Text.')
   for (const s of alle) expect(g.dateien[s.pfad].slice(s.von, s.bis)).toBe(s.text)
@@ -85,11 +85,32 @@ test('Eigene Befehle bleiben, und die Dateien liegen danach aufgeräumt', () => 
     { pfad: 'Arbeit/kopf.tex', text: '\\newcommand{\\R}{\\mathbb{R}}\n\\newcommand{\\kapitel}[2]{\\chapter{#2}\\label{#1}}\n\\NewDocumentCommand{\\teil}{s O{x} m}{\\section{#3}}\n\\def\\stueck#1{\\subsection*{#1}}\n\\newcommand{\\wichtig}[1]{\\textbf{#1}}\n\\newenvironment{kasten}{\\begin{quote}}{\\end{quote}}\n\\addbibresource{Arbeit/Meier.bib}\n\\addbibresource{Arbeit/Huber.bib}' },
     { pfad: 'Arbeit/Teile/Geheimes Thema.tex', text: '\\kapitel{ch:geheim}{Geheim}\nText \\wichtig{geheim}\n\\teil[y]{Geheim}\n\\stueck{Geheim}\n\\kapitel{ch:geheim2}{Geheim}' },
     { pfad: 'Arbeit/Meier.bib', text: '' }, { pfad: 'Arbeit/Huber.bib', text: '' }, { pfad: 'Arbeit/stil.cls', text: '\\LoadClass{report}' },
-  ], ['Arbeit/Bilder/Deckblatt/Logo Uni.PNG', 'Arbeit/Bilder/zwei/logo.pdf', 'Arbeit/Bilder/messung.png'])
+  ], ['Arbeit/Bilder/Deckblatt/Logo Uni.PNG', 'Arbeit/Bilder/zwei/logo.pdf', 'Arbeit/Bilder/messung.png'], null, 'alle')
   expect(Object.keys(g.dateien).sort()).toEqual(['kapitel/kapitel-01.tex', 'kopf.tex', 'literatur.bib', 'main.tex', 'stil.cls'])
   expect(g.beilagen).toEqual({ 'bilder/Logo-Uni.PNG': 'Arbeit/Bilder/Deckblatt/Logo Uni.PNG', 'bilder/logo.pdf': 'Arbeit/Bilder/zwei/logo.pdf' })
   for (const da of ['\\documentclass{stil}', '\\input{kopf}', '\\graphicspath{{bilder/}}', '{bilder/Logo-Uni.PNG}', '[width=1cm]{bilder/logo}', '\\include{kapitel/kapitel-01}']) expect(g.dateien['main.tex']).toContain(da)
   expect(g.dateien['kopf.tex']).toBe('\\newcommand{\\R}{\\mathbb{R}}\n\\newcommand{\\kapitel}[2]{\\chapter{#2}\\label{#1}}\n\\NewDocumentCommand{\\teil}{s O{x} m}{\\section{#3}}\n\\def\\stueck#1{\\subsection*{#1}}\n\\newcommand{\\wichtig}[1]{\\textbf{#1}}\n\\newenvironment{kasten}{\\begin{quote}}{\\end{quote}}\n\\addbibresource{literatur.bib}\n')
   const befehle = g.dateien['kapitel/kapitel-01.tex'].split('\n').filter((z) => z.startsWith('\\'))
   expect(befehle).toEqual(['\\kapitel{kapitel-1}{Chapter}', '\\teil{Section}', '\\stueck{Subsection}', '\\kapitel{kapitel-2}{Chapter}'])
+})
+
+test('Zuerst nur ein Kapitel mit allen Ebenen, der Rest auf Wunsch', () => {
+  const teile = ['\\chapter{Vorwort}\nx', '\\chapter{Eins}\nx\n\\begin{figure}\\input{bild}\\end{figure}{\\small\\input{bild}}\\begin{spacing}{2}\\section{Eins a}\\end{spacing}', '\\chapter{Zwei}\nx\\thispagestyle{plain}\n\\section{Zwei a}\n\\subsection{Zwei aa}\n\\section{Zwei b}', '\\chapter{Drei}\n\\section{Drei a}\n\\subsection{Drei aa}']
+  const projekt = [{ pfad: 'main.tex', text: '\\documentclass{report}\n\\usepackage[ngerman]{babel}\n\\begin{document}\n\\tableofcontents\n' + teile.map((_, i) => `\\input{k${i}}`).join('\n') + '\n\\appendix\n\\chapter{Daten}\n\\end{document}' }, ...teile.map((text, i) => ({ pfad: `k${i}.tex`, text: '% !TEX root = main.tex\n' + text })), { pfad: 'bild.tex', text: '\\begingroup x \\endgroup' }]
+  const g = ableiten(projekt, [])
+  expect(g.kapitel.map((k) => k.titel)).toEqual(['Vorwort', 'Eins', 'Eins a', 'Zwei', 'Zwei a', 'Zwei aa', 'Zwei b', 'Drei', 'Drei a', 'Drei aa', 'Daten'])
+  expect(g.auswahl).toEqual([0, 3, 4, 5, 6])
+  expect(Object.keys(g.dateien).sort()).toEqual(['k0.tex', 'kapitel/kapitel-01.tex', 'main.tex'])
+  expect(g.dateien['main.tex']).not.toMatch(/input\{k[13]|Kapitel/)
+  const anders = ableiten(projekt, [], null, [1, 10])
+  expect(Object.keys(anders.dateien).sort()).toEqual(['kapitel/kapitel-01.tex', 'main.tex'])
+  expect(anders.dateien['main.tex']).toContain('\\appendix\n\n\\chapter{Kapitel}')
+  expect(ableiten([{ pfad: 'a.tex', text: '\\documentclass{article}\\begin{document}\\maketitle\\end{document}' }], []).auswahl).toEqual([])
+})
+
+test('Mehrere Verfasser, als Befehle und als Tabelle', () => {
+  const g = ableiten([{ pfad: 'main.tex', text: '\\documentclass{article}\n\\usepackage[ngerman]{babel}\n\\newcommand{\\AutorEins}{Erika Geheim} \\newcommand{\\MatrEins}{471104}\n\\newcommand{\\autorB}{Otto Verdeckt}\n\\newcommand{\\BetreuerEins}{Prof. Klug}\n\\newcommand{\\Modul}{Messen}\n\\begin{document}\n\\begin{titlepage}\n\\begin{tabular}{lll}\n\\textbf{Verfasst von} & \\textbf{Matrikelnummer} & Fach \\\\\nUwe Heimlich & 4712 & Physik \\\\\nIna Still & 4713 & Chemie\n\\end{tabular}\n\\begin{tabular}{ll} Betreuung: & Prof. Klug \\\\ Semester: & WiSe 2026/27 \\end{tabular}\n\\end{titlepage}\n\\end{document}' }], [])
+  const t = g.dateien['main.tex']
+  expect(t).not.toMatch(/Geheim|Verdeckt|Heimlich|Still|471/)
+  for (const da of ['Vorname Nachname & 0000000 & Physik', 'Vorname Nachname & 0000000 & Chemie', '{\\BetreuerEins}{Prof. Klug}', 'Betreuung: & Prof. Klug', '{\\Modul}{Messen}', 'WiSe 2026/27']) expect(t).toContain(da)
 })

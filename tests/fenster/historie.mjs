@@ -8,7 +8,7 @@ const zahl = () => seite.locator('.stand').count()
 const hinweis = (text) => seite.locator('.meldung', { hasText: text }).waitFor()
 const wartenAuf = (n) => seite.waitForFunction((n) => document.querySelectorAll('.stand').length === n, n)
 const benennen = async (name) => {
-  await seite.getByText('Jetzigen Stand benennen …').click()
+  await seite.getByText('Jetzigen Stand benennen').click()
   await seite.locator('dialog input').fill(name)
   await seite.keyboard.press('Enter')
   await stand(name).waitFor()
@@ -88,7 +88,7 @@ await pruefen(async () => {
   })
   await schritt('Name entfernen', async () => {
     await stand('Neuer Weg').click()
-    await seite.locator('.einzelheiten').getByText('Benennen …').click()
+    await seite.locator('.einzelheiten').getByText('Benennen').click()
     await seite.locator('dialog').getByText('Name entfernen').click()
     await seite.locator('.stand', { hasText: 'Neuer Weg' }).waitFor({ state: 'detached' })
   })

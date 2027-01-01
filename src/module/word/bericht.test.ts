@@ -11,5 +11,5 @@ test('nennt die Hinweise kurz', () => {
 test('zeigt den Zwischenstand', () => {
   expect(lagetext('Pandoc wird geladen', 0.404)).toBe('Pandoc wird geladen, 40 %')
   expect(lagetext('Pandoc wird geladen', 1.01)).toBe('Pandoc wird geladen, 100 %')
-  expect(lagetext('Word-Datei wird gelesen', null)).toBe('Word-Datei wird gelesen …')
+  expect(lagetext('Word-Datei wird gelesen', null)).toBe('Word-Datei wird gelesen')
 })

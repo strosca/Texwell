@@ -1,6 +1,7 @@
 // Linke Hälfte der Maske, wenn die Vorlage ein Gerüst ist: Gespräch mit Claude, Durchsicht, Dateien.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ClaudeZeichen, Symbol } from '../../gemeinsam/Symbol'
+import { darueber, darunter } from './ableiten'
 import type { Geruest, Zug } from './geruest'
 import { stellen, type Stelle } from './persoenlich'
 
@@ -41,9 +42,31 @@ function Datei({ pfad, text, setzen, aus }: { pfad: string; text: string; setzen
   )
 }
 
+/** Welche Überschriften des Projekts die Vorlage haben soll. Unter einem abgewählten Kapitel bleibt die Liste zu. */
+function Kapitelwahl({ geruest: { kapitel = [], auswahl = [] }, waehlen, aus }: { geruest: Geruest; waehlen: (auswahl: number[]) => void; aus: boolean }) {
+  const da = new Set(auswahl), oben = Math.min(...kapitel.map((k) => k.rang))
+  const umschalten = (i: number) => {
+    const neu = new Set(da)
+    if (da.has(i)) for (const n of [i, ...darunter(kapitel, i)]) neu.delete(n)
+    else for (const n of [i, ...darunter(kapitel, i), ...darueber(kapitel, i)]) neu.add(n)
+    waehlen([...neu].sort((a, b) => a - b))
+  }
+  return (
+    <details open className="kapitelwahl">
+      <summary><Symbol name="klappe" />Kapitel<small className="leise">{auswahl.length} von {kapitel.length}</small></summary>
+      <p className="leise">Was soll die Vorlage enthalten? Die Titel siehst nur du, in der Vorlage stehen Platzhalter.</p>
+      <div className="liste">
+        {kapitel.map((k, i) => darueber(kapitel, i).every((n) => da.has(n)) && (
+          <label key={i} style={{ paddingLeft: (k.rang - oben) * 22 }}><input type="checkbox" checked={da.has(i)} disabled={aus} onChange={() => umschalten(i)} /><span>{k.titel || 'Ohne Titel'}</span></label>
+        ))}
+      </div>
+    </details>
+  )
+}
+
 const GRUPPEN = [['text', 'Das steht noch darin'], ['platzhalter', 'Platzhalter'], ['kommentar', 'Kommentare im Quelltext']] as const
 
-export function GeruestTeil({ geruest, setGeruest, verlauf, zurueckZu, denkt, children }: { geruest: Geruest; setGeruest: (g: Geruest) => void; verlauf: Zug[]; zurueckZu: (nr: number) => void; denkt: boolean; children: React.ReactNode }) {
+export function GeruestTeil({ geruest, setGeruest, verlauf, zurueckZu, denkt, kapitelWaehlen, children }: { kapitelWaehlen: (auswahl: number[]) => void; geruest: Geruest; setGeruest: (g: Geruest) => void; verlauf: Zug[]; zurueckZu: (nr: number) => void; denkt: boolean; children: React.ReactNode }) {
   const alle = useMemo(() => stellen(geruest.dateien), [geruest.dateien])
   const setDateien = (dateien: Record<string, string>) => setGeruest({ ...geruest, dateien })
   const ende = useRef<HTMLDivElement>(null)
@@ -70,10 +93,11 @@ export function GeruestTeil({ geruest, setGeruest, verlauf, zurueckZu, denkt, ch
       {children}
       {geruest.hinweise.length > 0 && <ul className="geruesthinweise">{geruest.hinweise.map((h) => <li key={h}>{h}</li>)}</ul>}
       <div className="formular durchsicht">
+        {!!geruest.kapitel?.length && <Kapitelwahl geruest={geruest} waehlen={kapitelWaehlen} aus={denkt} />}
         {GRUPPEN.map(([art, titel]) => {
           const teil = alle.filter((s) => s.art === art)
           return teil.length > 0 && (
-            <details key={art} open={art === 'text'}>
+            <details key={art} open={art === 'text'} className={art}>
               <summary><Symbol name="klappe" />{titel}<small className="leise">{teil.length}</small></summary>
               {art === 'text' && <p className="leise">Uni und Betreuende bleiben. Sieh nach, ob noch etwas Persönliches dabei ist. Du kannst alles ändern oder entfernen.</p>}
               {teil.map((s, i) => <Zeile key={`${s.pfad} ${s.text} ${i}`} s={s} aus={denkt} setzen={(t) => setzen(s, t)} />)}

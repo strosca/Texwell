@@ -1,7 +1,5 @@
 name: Risikotests
 on:
-  push:
-    paths: ['versuche/tex/**', 'versuche/ltex/**', '.github/workflows/risikotests.yml']
   workflow_dispatch:
 permissions:
   contents: read

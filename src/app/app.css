@@ -314,14 +314,14 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .fuss .knopf { height: 26px; min-width: 28px; padding: 0 7px; }
 
 /* Startseite */
-.start { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: max(8px, 2vh) 24px 24px; }
+.start { --breite: min(1600px, 94%); flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: max(8px, 2vh) 24px 24px; }
 .start.breit { padding-top: 0; }
-.start header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; width: min(1080px, 100%); margin-bottom: 20px; }
+.start header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; width: var(--breite); margin-bottom: 20px; }
 .start .wege { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .start h1 { margin: 0; font-size: 30px; }
 .start h2 { margin: 0 0 14px; font-size: var(--text-gross); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .start .leise { margin: 0; color: var(--leise); }
-.start .spalten { flex: 0 1 640px; min-height: 420px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; width: min(1080px, 100%); align-items: stretch; }
+.start .spalten { flex: 0 1 1040px; min-height: 420px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 14px; width: var(--breite); align-items: stretch; }
 .start .karte { min-height: 0; display: flex; flex-direction: column; align-items: stretch; padding: 20px; border-radius: var(--rund); background: var(--flaeche); }
 .start .eintraege { flex: 1; min-height: 120px; overflow: auto; margin: 0 -10px; }
 .start .eintrag { display: flex; align-items: center; margin-bottom: 2px; }
@@ -339,7 +339,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .start .kopfzeile h2 { margin: 0; }
 .start .bild { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; }
 .start .leerstand { margin: auto; max-width: 32ch; text-align: center; color: var(--leise); }
-.projektblatt .inhalt { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; }
+.projektblatt .inhalt { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 230px); gap: 24px; }
 .projektblatt dl { margin: 0; overflow: auto; user-select: text; }
 .projektblatt dl > div { margin-bottom: 12px; }
 .projektblatt dt { color: var(--leise); font-size: var(--text-klein); }
@@ -348,14 +348,14 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 /* PDF zum Durchblättern */
 .blaetter { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; transition: opacity 0.15s; }
 .blaetter.alt { opacity: 0.55; }
-.blaetter .halter { flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+.blaetter .halter { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .blaetter canvas { max-width: 100%; max-height: 100%; background: var(--blatt); outline: 1px solid var(--linie); }
 .blaettern { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; padding-top: 8px; color: var(--leise); font-size: var(--text-klein); font-variant-numeric: tabular-nums; }
 .start .symbol.links { transform: rotate(90deg); }
 .start .symbol.rechts { transform: rotate(-90deg); }
 
 /* Layouts: links einstellen, rechts die Vorschau */
-.werkbank { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px 14px; width: min(1280px, 100%); }
+.werkbank { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px 14px; width: var(--breite); max-height: 1200px; }
 .werkzeile { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
 .werkzeile h1 { font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .werkzeile input { width: min(320px, 40%); height: 36px; padding: 0 12px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); user-select: text; }
@@ -411,6 +411,10 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .geruestchat .knopf { margin-left: 6px; color: var(--akzent); }
 .geruesthinweise { margin: 12px 0 0; padding: 10px 12px 10px 28px; border-radius: var(--rund-klein); background: var(--hinweis); }
 .durchsicht { margin-top: 12px; }
+.kapitelwahl .liste { max-height: 300px; overflow: auto; margin-bottom: 10px; }
+.kapitelwahl label { display: flex; align-items: center; gap: 9px; min-height: 28px; cursor: pointer; }
+.kapitelwahl label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kapitelwahl input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--akzent); }
 .durchsicht > details > .leise { margin: 0 0 8px; }
 .durchsicht > details { padding-bottom: 6px; }
 .durchsicht > details:not([open]) { padding-bottom: 0; }

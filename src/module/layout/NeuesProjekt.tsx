@@ -76,7 +76,7 @@ export function NeuesProjekt({ name, ordner, layout, zurueck }: { name: string; 
           <h2 className="meine">Meine Vorlagen</h2>
           <div className="auswahl">
             {layouts.map((l) => karte(l.name, l.beschreibung, { art: 'layout', name: l.name }))}
-            <button type="button" className="hinzu" onClick={() => setArbeit(entwurfLesen() ?? { ...LEERE_ARBEIT })}><b><Symbol name="neu" />Neue Vorlage …</b><small>Aus einem Projekt, mit Claude oder von Hand</small></button>
+            <button type="button" className="hinzu" onClick={() => setArbeit(entwurfLesen() ?? { ...LEERE_ARBEIT })}><b><Symbol name="neu" />Neue Vorlage</b><small>Aus einem Projekt, mit Claude oder von Hand</small></button>
           </div>
         </div>
         {fertig && <button type="button" className="knopf zweit anpassen" onClick={() => { setAngaben(fertig); setWahl({ art: 'eigene' }) }}>Für dieses Projekt anpassen</button>}

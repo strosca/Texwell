@@ -93,9 +93,9 @@ function Einzelheiten({ u, stand }: { u: Uebersicht; stand: Stand | null }) {
         </div>
         <span className="fuellung" />
         {stand
-          ? <><button className="knopf zweit" onClick={() => benennen(stand)}>Benennen …</button>
+          ? <><button className="knopf zweit" onClick={() => benennen(stand)}>Benennen</button>
             {!hier && <button className="knopf haupt" disabled={laeuft} title="Das ganze Projekt wie damals. Der jetzige Stand wird vorher gesichert." onClick={() => los(() => zurueck(stand))}>Hierhin zurück</button>}</>
-          : <button className="knopf haupt" onClick={standSichern}>Benennen …</button>}
+          : <button className="knopf haupt" onClick={standSichern}>Benennen</button>}
       </div>
       {stand && !hier && (
         <div className="umschalter" role="group" aria-label="Was verglichen wird">
@@ -127,14 +127,14 @@ export function HistorieReiter() {
   useEffect(() => { void allesSichern() }, [])
   // Beim Tippen nicht nach jedem Speichern alles neu vergleichen.
   useEffect(() => { const t = setTimeout(() => void laden(), 600); return () => clearTimeout(t) }, [gespeichert, baum])
-  if (!u) return <div className="leer"><p>{fehler || 'Die Historie wird gelesen …'}</p></div>
+  if (!u) return <div className="leer"><p>{fehler || 'Die Historie wird gelesen'}</p></div>
   const erste = u.jetzt.length ? JETZT : u.kopf
   const id = gewaehlt === JETZT ? (u.jetzt.length ? JETZT : u.kopf) : u.staende.some((s) => s.id === gewaehlt) ? gewaehlt! : erste
   const weggelassen = Object.entries(u.ausgelassen)
   return (
     <section className="historie" aria-label="Historie">
       <div className="staende">
-        <div className="oben"><button className="knopf zweit" onClick={standSichern}><Symbol name="fahne" />Jetzigen Stand benennen …</button></div>
+        <div className="oben"><button className="knopf zweit" onClick={standSichern}><Symbol name="fahne" />Jetzigen Stand benennen</button></div>
         {fehler && <p className="schlecht" role="alert">{fehler}</p>}
         {u.staende.length ? <Zeitleiste u={u} gewaehlt={id ?? JETZT} waehlen={(id) => useHistorie.setState({ gewaehlt: id })} /> : <p className="nichts">Der erste Stand entsteht gleich von selbst.</p>}
         <small className="hinweis">Texwell sichert nach jeder längeren Schreibpause und vor jeder Nachricht an Claude. Die letzten 50 Stände bleiben, benannte für immer. Hilfsdateien von LaTeX sind nicht dabei.</small>

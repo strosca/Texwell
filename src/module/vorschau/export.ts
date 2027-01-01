@@ -45,7 +45,7 @@ async function pdfSeite(pfad: string, ziel: string, art: Art, rahmen?: Rahmen) {
 /** Einträge fürs Menü. `text` liefert die Zeichnung, wie sie gerade aussieht, `rahmen` den Ausschnitt. */
 export const exporte = (pfad: string, wie: { text?: () => string; rahmen?: Rahmen } = {}): Eintrag[] =>
   (['pdf', 'svg'] as const).map((art) => ({
-    name: `${seitenstand(pfad).seiten > 1 ? `Seite ${seitenstand(pfad).seite} als` : 'Als'} ${art.toUpperCase()} exportieren …`,
+    name: `${seitenstand(pfad).seiten > 1 ? `Seite ${seitenstand(pfad).seite} als` : 'Als'} ${art.toUpperCase()} exportieren`,
     tun: () => void exportieren(pfad, art, async (ziel) => {
       if (wie.text || !/\.pdf$/i.test(pfad)) return zeichnung(pfad, wie.text?.() ?? dokument(pfad)?.text ?? (await rust.lesen(projektPfad(), pfad)).text, ziel, art)
       return pdfSeite(pfad, ziel, art, wie.rahmen)

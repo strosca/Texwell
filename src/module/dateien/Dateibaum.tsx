@@ -177,7 +177,7 @@ export function Dateibaum() {
             <span>{e.name}</span>
           </button>
           <button
-            className="knopf punkte" tabIndex={-1} aria-label={`Aktionen für ${e.name}`} title="Bearbeiten, duplizieren, löschen …" aria-haspopup="menu" aria-expanded={menue?.eintrag?.pfad === e.pfad}
+            className="knopf punkte" tabIndex={-1} aria-label={`Aktionen für ${e.name}`} title="Bearbeiten, duplizieren, löschen" aria-haspopup="menu" aria-expanded={menue?.eintrag?.pfad === e.pfad}
             onClick={(ev) => { ev.stopPropagation(); const r = ev.currentTarget.getBoundingClientRect(); setMenue(menue?.eintrag?.pfad === e.pfad ? null : { x: Math.min(r.left, innerWidth - 200), y: Math.min(r.bottom + 2, innerHeight - 190), eintrag: e, kurz: !e.kinder }) }}
           ><Symbol name="punkte" /></button>
           </div>

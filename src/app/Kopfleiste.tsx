@@ -5,7 +5,7 @@ import { ClaudeKnopf } from '../module/claude/ClaudeEbene'
 import { formatieren } from '../module/formatieren/formatieren'
 import { anzahl, useGit } from '../module/git/git'
 import { vorlageAusProjekt } from '../module/layout/geruest'
-import { alsZipExportieren } from '../module/vorlagen/vorlagen'
+import { alsVorlageSpeichern, alsZipExportieren } from '../module/vorlagen/vorlagen'
 import { abbrechen, kompilieren, projektEinstellen, useKompilieren } from '../module/kompilieren/kompilieren'
 import { andocken } from '../module/pdf/fenster'
 import { projekteinstellungen, projektOeffnen, projektSchliessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
@@ -74,10 +74,11 @@ export function Kopfleiste() {
           {zuletzt.filter((p) => p !== projekt.pfad).slice(0, 6).map((p) => (
             <button key={p} role="menuitem" title={p} onClick={() => void projektOeffnen(p).catch(melden)}>{ordnername(p)} <small>{p}</small></button>
           ))}
-          <button role="menuitem" onClick={() => void projektWaehlen()}>Anderen Ordner öffnen …</button>
+          <button role="menuitem" onClick={() => void projektWaehlen()}>Anderen Ordner öffnen</button>
           <button role="menuitem" onClick={formatieren}>Datei formatieren <small>Strg+Alt+F</small></button>
-          <button role="menuitem" onClick={alsZipExportieren}>Als ZIP exportieren …</button>
-          <button role="menuitem" onClick={() => void vorlageAusProjekt().catch(melden)}>Vorlage daraus erstellen …</button>
+          <button role="menuitem" onClick={alsZipExportieren}>Als ZIP exportieren</button>
+          <button role="menuitem" onClick={alsVorlageSpeichern}>Als Vorlage speichern</button>
+          <button role="menuitem" title="Ohne Text und Namen, mit Auswahl der Kapitel" onClick={() => void vorlageAusProjekt().catch(melden)}>Vorlage ohne Inhalt ableiten</button>
           <button role="menuitem" onClick={() => { andocken(); anordnungZuruecksetzen() }}>Anordnung zurücksetzen</button>
           <button role="menuitem" onClick={() => void projektSchliessen().catch(melden)}>Zur Startseite</button>
         </div>

@@ -1,16 +1,19 @@
 // Ein Gerüst ist eine Vorlage aus richtigen LaTeX-Dateien. Es entsteht aus einem Projekt (ableiten.ts),
 // der Nutzer sieht es durch, und Claude kann es danach ändern. Claude bekommt nur das Gerüst, nie das Projekt.
-import { rust, type Beilagen } from '../../gemeinsam/rust'
+import { rust, type Beilagen, type Layoutdateien } from '../../gemeinsam/rust'
 import { hauptdateiRaten } from '../projekt/index'
 import { projektSchliessen, useProjekt } from '../projekt/projekt'
-import { ableiten } from './ableiten'
+import { ableiten, type Kapitel } from './ableiten'
 
-export type Geruest = { haupt: string; dateien: Record<string, string>; beilagen: Beilagen; hinweise: string[] }
+export type Geruest = { haupt: string; dateien: Record<string, string>; beilagen: Beilagen; hinweise: string[]; /** Nur nach dem Ableiten: Überschriften des Projekts und welche davon dabei sind. Bleibt auf dem PC. */ kapitel?: Kapitel[]; auswahl?: number[] }
 
-export async function ausProjekt(pfad: string): Promise<Geruest> {
-  const { texte, andere } = await rust.layoutQuelle(pfad)
-  const { haupt, dateien, beilagen, hinweise } = ableiten(texte, andere, useProjekt.getState().einstellungen.projekte[pfad]?.haupt ?? null)
-  return { haupt, dateien, hinweise, beilagen: { projekt: pfad, dateien: beilagen } }
+// Beim Wählen der Kapitel zählt der Stand, mit dem begonnen wurde.
+let gelesen: { pfad: string; inhalt: Layoutdateien } | null = null
+export async function ausProjekt(pfad: string, auswahl?: number[]): Promise<Geruest> {
+  if (!auswahl || gelesen?.pfad !== pfad) gelesen = { pfad, inhalt: await rust.layoutQuelle(pfad) }
+  const { texte, andere } = gelesen.inhalt
+  const { haupt, dateien, beilagen, hinweise, kapitel, auswahl: gewaehlt } = ableiten(texte, andere, useProjekt.getState().einstellungen.projekte[pfad]?.haupt ?? null, auswahl)
+  return { haupt, dateien, hinweise, kapitel, auswahl: gewaehlt, beilagen: { projekt: pfad, dateien: beilagen } }
 }
 
 /** Eine gespeicherte Vorlage aus fertigen Dateien, zum Bearbeiten. */

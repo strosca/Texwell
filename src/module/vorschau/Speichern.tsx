@@ -58,10 +58,10 @@ export function Speichern({ dok, zusatz = 'kopie', titel = 'In die Datei speiche
   const los = () => { setLaeuft(true); void speichern().catch(melden).finally(() => setLaeuft(false)) }
   return (
     <span className={`speichern-gruppe ${offen ? 'offen' : ''}`}>
-      <button className="knopf speichern" disabled={!dok || !offen || laeuft} title={titel} onClick={los}>{laeuft ? 'Speichert …' : 'Speichern'}</button>
+      <button className="knopf speichern" disabled={!dok || !offen || laeuft} title={titel} onClick={los}>{laeuft ? 'Speichert' : 'Speichern'}</button>
       <Klappmenue
         className="knopf mehr" title="Als Kopie speichern oder exportieren" aria-label="Weitere Arten zu speichern"
-        eintraege={dok ? [{ name: 'Als Kopie speichern …', tun: () => { vorher?.(); void kopieren(dok, zusatz).catch(melden) } }, ...exporte] : []}
+        eintraege={dok ? [{ name: 'Als Kopie speichern', tun: () => { vorher?.(); void kopieren(dok, zusatz).catch(melden) } }, ...exporte] : []}
       ><Symbol name="klappe" groesse={11} /></Klappmenue>
     </span>
   )

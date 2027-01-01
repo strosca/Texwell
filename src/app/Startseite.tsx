@@ -59,10 +59,10 @@ export function Startseite() {
             <Logo groesse={40} /><h1>Texwell</h1>
             {!einstellen && <div className="wege">
               <button className="knopf haupt" onClick={() => neu()}><Symbol name="neu" />Neues Projekt</button>
-              <button className="knopf zweit" onClick={() => void projektWaehlen()}><Symbol name="ordner" />Ordner öffnen …</button>
+              <button className="knopf zweit" onClick={() => void projektWaehlen()}><Symbol name="ordner" />Ordner öffnen</button>
               <Klappmenue className="knopf zweit" title="Aus einer vorhandenen Datei ein Projekt machen" eintraege={[
-                { name: 'ZIP-Datei …', hinweis: 'Zum Beispiel ein Export aus Overleaf', tun: () => void zipOeffnen().catch(melden) },
-                { name: 'Word-Datei …', hinweis: 'Wird zu einem LaTeX-Projekt mit Bildern', tun: () => void wordOeffnen().catch(melden) },
+                { name: 'ZIP-Datei', hinweis: 'Zum Beispiel ein Export aus Overleaf', tun: () => void zipOeffnen().catch(melden) },
+                { name: 'Word-Datei', hinweis: 'Wird zu einem LaTeX-Projekt mit Bildern', tun: () => void wordOeffnen().catch(melden) },
               ]}><Symbol name="laden" />Importieren<Symbol name="klappe" groesse={11} /></Klappmenue>
               <button className="knopf zweit" title="Aussehen neuer Projekte" onClick={() => setAnsicht({ art: 'layouts' })}><Symbol name="gliederung" />Vorlagen</button>
             </div>}

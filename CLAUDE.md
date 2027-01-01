@@ -27,7 +27,7 @@ Version 0.7.0 ist noch nicht die endgültige: Der Nutzer bringt weitere Wünsche
 | Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]`, ebenso `claude.mjs`, `zeichnen.mjs`, `historie.mjs`, `sprache.mjs`, `git.mjs`, `start.mjs`, `fenster.mjs` und `editor.mjs`, auch gleichzeitig, mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
 
 `tests/fenster/windows.mjs` prüft die installierte App. Er ersetzt die Einstellungen von Texwell und läuft deshalb nur auf GitHub.
-Bei jedem Push auf `main` und `claude/**` baut GitHub die App unter Windows, testet sie und legt den Installer unter Actions als „Texwell-Installer“ ab.
+Bei jedem Push auf `main`, der die App ändert, baut GitHub den Installer und ersetzt damit die Datei unter Releases (`installer.yml`). Die Tests auf GitHub sind ausgesetzt und starten nur von Hand, deshalb vor jedem Push alles lokal testen.
 
 ## Aufbau
 
@@ -151,6 +151,7 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Verlauf, Eingabe und Terminal stecken immer in `huelle` (`ClaudeSlot.tsx`). Beim An- und Abdocken zieht sie im Ganzen um, nie neu zeichnen.
 - Was „an Claude“ geht, landet nur im Eingabefeld. Abschicken muss immer der Nutzer.
 - Ein neues Feld für Layouts steht nur in `angaben.ts` und `erzeugen.ts`. Formular, Prüfung und Anleitung für Claude richten sich danach. Danach mit echtem LaTeX prüfen.
+- Keine Auslassungspunkte am Ende von Knöpfen, Menüs und Meldungen.
 - „Layout“ im Code heißt in der Oberfläche „Vorlage“.
 - `ableiten.ts` nimmt nur auf, was es kennt: Im Zweifel fällt Text weg. Das Original wird nur gelesen. Claude bekommt nur das Gerüst und erst nach der Rückfrage. Nach Änderungen an echten Projekten setzen und das Deckblatt vergleichen.
 - `PERSOENLICH` in `layout/claude.ts` geht nie an Claude. Ein neues Feld für Namen oder Nummern gehört dort hinein.

@@ -79,7 +79,7 @@ export function EinstellungenReiter() {
       <Spracheinstellungen />
       <section>
         <h2>LaTeX</h2>
-        <p>{tex ? <>Texwell benutzt TeX Live unter <code>{tex}</code>. Fehlende Pakete kommen dort hinein.</> : tex === null ? 'LaTeX ist noch nicht eingerichtet. Den Knopf dafür findest du im Reiter „PDF“.' : 'Texwell sucht TeX Live …'}</p>
+        <p>{tex ? <>Texwell benutzt TeX Live unter <code>{tex}</code>. Fehlende Pakete kommen dort hinein.</> : tex === null ? 'LaTeX ist noch nicht eingerichtet. Den Knopf dafür findest du im Reiter „PDF“.' : 'Texwell sucht TeX Live'}</p>
       </section>
     </div>
   )

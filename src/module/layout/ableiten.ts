@@ -13,9 +13,38 @@ export type Abgeleitet = {
   /** Bilder, Schriften und Ähnliches, die unverändert mitkommen: neuer Pfad zu Pfad im Projekt. */
   beilagen: Record<string, string>
   hinweise: string[]
+  kapitel: Kapitel[]
+  auswahl: number[]
 }
 
 const EBENEN = ['part', 'chapter', 'addchap', 'section', 'addsec', 'subsection', 'subsubsection', 'paragraph', 'subparagraph']
+/** Eine Überschrift des Projekts, zum Auswählen. Ihr Titel bleibt auf dem PC. `rang`: 1 ist ein Kapitel, 2 ein Abschnitt. */
+export type Kapitel = { titel: string; rang: number; /** Gehört in jede Arbeit, etwa eine Zusammenfassung. */ ueblich: boolean; anhang: boolean }
+const RANG: Record<string, number> = { part: 0, chapter: 1, addchap: 1, section: 2, addsec: 2, subsection: 3, subsubsection: 4, paragraph: 5, subparagraph: 5 }
+
+/** Alles, was unter einer Überschrift hängt. */
+export function darunter(kapitel: Kapitel[], nr: number) {
+  const liste: number[] = []
+  for (let i = nr + 1; i < kapitel.length && kapitel[i].rang > kapitel[nr].rang; i++) liste.push(i)
+  return liste
+}
+export function darueber(kapitel: Kapitel[], nr: number) {
+  const liste: number[] = []
+  for (let i = nr - 1, rang = kapitel[nr].rang; i >= 0; i--) if (kapitel[i].rang < rang) { liste.push(i); rang = kapitel[i].rang }
+  return liste
+}
+
+/** Übliches wie die Zusammenfassung und ein Kapitel, an dem möglichst alle Ebenen zu sehen sind. */
+export function vorauswahl(kapitel: Kapitel[]): number[] {
+  const eigene = kapitel.filter((k) => !k.ueblich && k.rang > 0), oben = Math.min(...(eigene.length ? eigene : kapitel).map((k) => k.rang))
+  const ebenen = (i: number) => new Set(darunter(kapitel, i).map((n) => kapitel[n].rang)).size
+  const bestes = kapitel.map((_, i) => i).filter((i) => kapitel[i].rang === oben && !kapitel[i].ueblich)
+    .sort((a, b) => Number(kapitel[a].anhang) - Number(kapitel[b].anhang) || Math.min(2, ebenen(b)) - Math.min(2, ebenen(a)) || a - b)[0]
+  const wahl = new Set(kapitel.flatMap((k, i) => (k.ueblich && k.rang <= oben ? [i] : [])))
+  if (bestes !== undefined) for (const i of [bestes, ...darunter(kapitel, bestes), ...darueber(kapitel, bestes)]) wahl.add(i)
+  return [...wahl].sort((a, b) => a - b)
+}
+
 /** Welches Argument eines Befehls die Überschrift ist. */
 type Kopf = { ebene: string; zahl: number; titel: number }
 const NAMEN: Record<Sprache, Record<string, string>> = {
@@ -32,6 +61,8 @@ const ENDE = /^(appendix|tableofcontents|listof\w+|print(bibliography|glossar\w*
 /** Bleibt auch mitten im Text, sonst passt das Aussehen danach nicht mehr. */
 const FORM = /^(pagestyle|thispagestyle|fancy\w+|[ico](head|foot)|lhead|rhead|lfoot|rfoot|KOMAoptions?|(new|restore)geometry|geometry|onecolumn|twocolumn|begingroup|endgroup|(re)?newcommand|let|(add|set)tocontents|setcounter|counterwithin|counterwithout|(one|single|double)half?spacing|onehalfspacing|setstretch|selectlanguage)\*?$/
 const WOERTLICH = /^(verbatim|Verbatim|lstlisting|minted|comment|filecontents)\*?$/
+/** Im Text nie Teil des Gerüsts, auch wenn sie eine Datei einbinden. */
+const INHALT = /^(figure|table|sidewaysfigure|sidewaystable|wrapfigure|wraptable|SCfigure|subfigure|longtable|tabular[xy]?|tikzpicture|equation|align|gather|itemize|enumerate|description)\*?$/
 const DEFINITION = /^((re|provide)?new|renew|provide)command\*?$|^(DeclareRobustCommand|DeclareMathOperator|newenvironment|renewenvironment|NewDocumentCommand|RenewDocumentCommand)\*?$/
 /** Dateien, die LaTeX selbst findet und die zum Aussehen gehören. */
 const STILDATEI = /\.(cls|sty|bst|bbx|cbx|lbx|clo|def|ist|otf|ttf|cfg|lco)$/i
@@ -39,7 +70,9 @@ const STILDATEI = /\.(cls|sty|bst|bbx|cbx|lbx|clo|def|ist|otf|ttf|cfg|lco)$/i
 const ohneBefehle = (t: string) => t.replace(/\\[a-zA-Z]+\*?\s*|[{}]/g, ' ').replace(/~|\s+/g, ' ').trim()
 const ordnerVon = (p: string) => p.slice(0, p.lastIndexOf('/') + 1)
 
-export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string | null = null): Abgeleitet {
+export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string | null = null, auswahl?: number[] | 'alle'): Abgeleitet {
+  if (!auswahl) return ableiten(texte, andere, gemerkt, vorauswahl(ableiten(texte, andere, gemerkt, 'alle').kapitel))
+  const kapitel: Kapitel[] = []
   const haupt = gemerkt && texte.some((t) => t.pfad === gemerkt) ? gemerkt : hauptdateiRaten(texte)
   if (!haupt) throw 'In diesem Ordner gibt es keine Datei mit \\documentclass.'
   const nachPfad = new Map(texte.map((t) => [t.pfad.toLowerCase(), t])), alle = new Map([...andere, ...texte.map((t) => t.pfad)].map((p) => [p.toLowerCase(), p]))
@@ -62,7 +95,7 @@ export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string
   /** `form`: Deckblatt oder Erklärung, dort bleibt auch langer Text. `null` am Anfang, solange beides noch offen ist. */
   let nummer = 0
   const imVorspann = new Set<string>()
-  const lage: { inhalt: boolean; gekuerzt: boolean; form: boolean | null } = { inhalt: false, gekuerzt: false, form: null }
+  const lage: { inhalt: boolean; gekuerzt: boolean; form: boolean | null; /** Unter einer Überschrift, die nicht gewählt ist. */ weg: boolean; anhang: boolean } = { inhalt: false, gekuerzt: false, form: null, weg: false, anhang: false }
 
   function koerper(t: string, datei: string, weg: string[]): string {
     let aus = '', i = 0
@@ -80,7 +113,8 @@ export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string
       if (c === '{' && lage.inhalt) {
         const a = argument(t, i)
         if (!a) { i++; continue }
-        if (traegt(a.text)) { aus += '{'; aus += koerper(a.text, datei, weg); aus += '}' }
+        const kern = traegt(a.text) ? koerper(a.text, datei, weg) : ''
+        if (kern.replace(/[{}\s]/g, '')) aus += `{${kern}}`
         i = a.bis
         continue
       }
@@ -112,6 +146,12 @@ export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string
         lage.inhalt = !form
         lage.form = form
         lage.gekuerzt ||= !bleibt
+        lage.weg = false
+        if (!form) {
+          const nr = kapitel.push({ titel, rang: RANG[ebene.ebene], ueblich: bleibt, anhang: lage.anhang }) - 1
+          lage.weg = auswahl !== 'alle' && !auswahl!.includes(nr)
+          if (lage.weg) { i = args[args.length - 1].bis; continue }
+        }
         // Weitere Argumente sind meist Labels, sie müssen verschieden bleiben.
         const werte = args.map((x, n) => (n === ebene.titel - 1 ? (bleibt ? titel : namen[ebene.ebene]) : !x.text.trim() || form ? x.text : `kapitel-${++nummer}`))
         zeile(`\n\\${b.name}${werte.map((w) => `{${w}}`).join('')}${form ? '' : `\n\n${namen.text}\n`}`, form)
@@ -126,12 +166,12 @@ export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string
         if (WOERTLICH.test(name)) { if (lage.inhalt || name === 'comment') i = ende.bis; else nimm(ende.bis); continue }
         if (/^(abstract|zusammenfassung|kurzfassung)$/i.test(name)) { zeile(`\\begin{${name}}\n  ${namen.text}\n\\end{${name}}`); i = ende.bis; continue }
         const titelseite = name === 'titlepage'
-        if (lage.inhalt && !titelseite && !traegt(innen)) { i = ende.bis; continue }
+        if (lage.inhalt && !titelseite && (INHALT.test(name) || !traegt(innen))) { i = ende.bis; continue }
         const vorher = lage.inhalt
         if (titelseite) { lage.inhalt = false; lage.form = true }
-        aus += t.slice(i, a.bis)
-        aus += koerper(innen, datei, weg)
-        aus += t.slice(ende.von, ende.bis)
+        const kern = koerper(innen, datei, weg)
+        // Nichts darin ist gewählt, dann fällt auch die Hülle weg.
+        if (!vorher || titelseite || kern.replace(/[{}\s]/g, '')) aus += t.slice(i, a.bis) + kern + t.slice(ende.von, ende.bis)
         if (titelseite) { lage.inhalt = vorher; lage.form = false }
         i = ende.bis
         continue
@@ -145,15 +185,19 @@ export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string
           if (!lage.inhalt) { nimm(bis); hinweise.add(`„${ziel}“ wird eingebunden, liegt aber nicht im Projekt.`) } else i = bis
           continue
         }
+        // Mitten im Text eingebunden und ohne Überschrift, etwa eine Zeichnung.
+        if (lage.inhalt && !traegt(quelle.text)) { i = bis; continue }
         const vorher = { ...lage }
         lage.gekuerzt = false
         const text = datei_(quelle.text, pfad, [...weg, pfad]), gekuerzt = lage.gekuerzt
         // Nach der Datei geht es weiter wie davor, außer mitten im Text.
         lage.inhalt = vorher.inhalt
         lage.form = vorher.form
+        lage.weg = vorher.weg
         lage.gekuerzt = vorher.gekuerzt || gekuerzt
         i = bis
-        if (!text.trim()) continue
+        // Nur noch Kommentare: Das Kapitel ist nicht gewählt.
+        if (!text.replace(/^\s*%.*$/gm, '').trim()) continue
         if (gekuerzt && !gekuerzte.includes(pfad)) gekuerzte.push(pfad)
         dateien[pfad] = text
         // Zuerst der ganze Pfad, aufraeumen setzt am Ende den neuen ein.
@@ -162,10 +206,12 @@ export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string
       }
       if (b.name === 'maketitle') { zeile('\\maketitle'); lage.inhalt = true; i = b.bis; continue }
       if (ENDE.test(b.name.replace('*', '')) || (lage.inhalt && FORM.test(b.name))) {
+        if (lage.weg && b.name === 'thispagestyle') { i = schwanz(t, b.bis); continue }
+        lage.anhang ||= b.name === 'appendix'
         const mitten = lage.inhalt, bis = b.name === 'let' ? /^(\s*\\[a-zA-Z@]+\s*=?\s*(\\[a-zA-Z@]+|.))?/.exec(t.slice(b.bis))![0].length + b.bis : schwanz(t, b.bis, DEFINITION.test(b.name))
         if (mitten) zeile(`\n${t.slice(i, bis)}`)
         else aus += t.slice(i, bis)
-        if (ENDE.test(b.name.replace('*', ''))) lage.inhalt = lage.form = false
+        if (ENDE.test(b.name.replace('*', ''))) lage.inhalt = lage.form = lage.weg = false
         i = bis
         continue
       }
@@ -262,7 +308,7 @@ export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string
       .replace(/(\\(?:usepackage|RequirePackage|documentclass|LoadClass|bibliographystyle)\s*(?:\[[^\]]*\]\s*)?\{)([^{}]*)\}/g, (_, davor: string, wert: string) => `${davor}${vorne ? wert.split(',').map((w) => (w.trim().startsWith(vorne) ? w.trim().slice(vorne.length) : w)).join(',') : wert}}`)
   }
   if (literatur) neu['literatur.bib'] = QUELLE
-  return { haupt: 'main.tex', dateien: ersetzen(neu, 'main.tex', sprache), beilagen, hinweise: [...hinweise] }
+  return { haupt: 'main.tex', dateien: ersetzen(neu, 'main.tex', sprache), beilagen, hinweise: [...hinweise], kapitel, auswahl: auswahl === 'alle' ? kapitel.map((_, i) => i) : auswahl }
 }
 
 const woerter = (t: string) => (t.split(/\n[ \t]*\n|\\(?:begin|end|item|\\)/)[0].replace(/\\[a-zA-Z]+\*?/g, ' ').match(/\p{L}{2,}/gu) ?? []).length

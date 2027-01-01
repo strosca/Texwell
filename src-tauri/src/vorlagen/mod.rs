@@ -205,6 +205,12 @@ pub fn vorlagen_lesen(app: AppHandle) -> Ergebnis<Vec<Vorlage>> {
     Ok(auflisten(&ordner(&app)?))
 }
 
+/// Sichert den jetzigen Stand des offenen Projekts als Vorlage.
+#[tauri::command(async)]
+pub fn vorlage_speichern(app: AppHandle, offen: State<Offen>, projekt: String, name: String) -> Ergebnis<()> {
+    uebernehmen(&offen.projekt(&projekt)?, &ordner(&app)?.join(einfacher_name(&name)?))
+}
+
 /// Übernimmt einen Ordner oder eine ZIP-Datei als Vorlage.
 #[tauri::command(async)]
 pub fn vorlage_importieren(app: AppHandle, quelle: String, name: String) -> Ergebnis<()> {

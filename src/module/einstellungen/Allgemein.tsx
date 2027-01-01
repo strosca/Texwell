@@ -63,7 +63,7 @@ export function Allgemein() {
         <h2>Allgemein</h2>
         <div className="regel">
           <span>Ordner für neue Projekte<small>{ordner}</small></span>
-          <button className="knopf zweit" onClick={() => void waehlen().catch(melden)}>Ändern …</button>
+          <button className="knopf zweit" onClick={() => void waehlen().catch(melden)}>Ändern</button>
         </div>
         <label>
           <span>Formatieren in der Statusleiste<small>Zeigt, ob die offene Datei ordentlich ist. Ein Klick räumt auf. Strg+Alt+F geht immer.</small></span>

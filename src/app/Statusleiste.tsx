@@ -30,7 +30,7 @@ function Kompilierstand() {
   }
   if (einrichten || laeuft) return (
     <span className="teil" title={schritt}>
-      <i className="kreis" /><Balken anteil={anteil} />{laeuft && anteil !== null && <b>{Math.round(anteil * 100)} %</b>}<span role="status">{schritt} …</span>
+      <i className="kreis" /><Balken anteil={anteil} />{laeuft && anteil !== null && <b>{Math.round(anteil * 100)} %</b>}<span role="status">{schritt}</span>
     </span>
   )
   if (tex === null) return <button className="teil" onClick={() => bereichZeigen('pdf')}>LaTeX fehlt noch</button>

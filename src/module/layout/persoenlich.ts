@@ -14,12 +14,17 @@ export const PLATZHALTER: Record<Sprache, Record<Art, string>> = {
 const BEFEHLE: [RegExp, Art][] = [
   [/^(unter|sub)(titel|title)$/i, 'untertitel'],
   [/^(my|mein|the|thesis)?(kurz|short|haupt|arbeits)?(titel|title|thema|topic)(der|of)?(arbeit|thesis|de|en)?$|^(ge|eng)(title|titel)$/i, 'titel'],
-  [/matrikel|^matr?nr$|student(id|number|no)$/i, 'matrikel'],
-  [/^(my|mein|the|thesis)?(vor|nach|first|last|sur|full|student|autoren)?(name|namen)$|^(my|mein|the|thesis)?(autor(in|en)?|authors?|verfasser(in)?|student(in)?|bearbeiter(in)?)(name)?$/i, 'name'],
+  [/matrikel|^matr?(nr)?$|student(id|number|no)$/i, 'matrikel'],
+  [/^(my|mein|the|thesis)?(vor|nach|first|last|sur|full|student|autoren)?(name|namen)$|^(my|mein|the|thesis)?(autor(in|en)?|authors?|verfasser(in)?|student(in)?|bearbeiter(in)?|(gruppen)?mitglied|teilnehmer(in)?)(name)?$/i, 'name'],
   [/datum$|^date$|abgabe(termin|tag)?$|submission(date)?$|deadline|geburt|birth/i, 'datum'],
   [/e?mail$|adresse|address|anschrift|telefon|phone|wohnort|strasse/i, 'kontakt'],
 ]
-const artVon = (name: string) => BEFEHLE.find(([r]) => r.test(name.replace('*', '')))?.[1]
+/** Bei mehreren Personen hängt oft eine Zahl daran: `\AutorEins`, `\matrB`. */
+const ZAHL = /(eins|zwei|drei|vier|fuenf|sechs|one|two|three|four|five|six|(?<=[a-z])([A-H]|I{1,3}|IV|VI?))$/
+const artVon = (name: string) => {
+  const rein = name.replace('*', ''), ohne = rein.replace(/(Eins|Zwei|Drei|Vier|Fuenf|Sechs|One|Two|Three|Four|Five|Six)$/, (z) => z.toLowerCase()).replace(ZAHL, '')
+  return BEFEHLE.find(([r]) => r.test(rein) || r.test(ohne))?.[1]
+}
 const SCHLUESSEL: Record<string, Art> = { pdftitle: 'titel', pdfauthor: 'name', pdfsubject: 'untertitel', pdfkeywords: 'stichworte', pdfcreator: 'name' }
 
 const MONAT = 'Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|January|February|March|May|June|July|October|December|Jan|Feb|Aug|Sept?|Okt|Oct|Nov|Dez|Dec'
@@ -48,16 +53,16 @@ const ERST_MASS = /^(raisebox|makebox|parbox|textcolor|resizebox|scalebox|colorb
 const GROESSEN = ['tiny', 'scriptsize', 'footnotesize', 'small', 'normalsize', 'large', 'Large', 'LARGE', 'huge', 'Huge']
 const MASS = /^[-+\d.,\s*]*(cm|mm|pt|em|ex|in|bp)?$/
 
-type Fragment = { von: number; bis: number; text: string; groesse: number; /** Davor stand ein eigener Befehl. */ makro: boolean }
+type Fragment = { von: number; bis: number; text: string; groesse: number; /** Davor stand ein eigener Befehl. */ makro: boolean; /** Platz in einer Tabelle. */ tafel: number; reihe: number; spalte: number }
 
 /** Alle Textstücke, zerlegt an Befehlen, Klammern, Spalten und Zeilenumbrüchen. */
 export function fragmente(t: string, ab = 0): Fragment[] {
   const liste: Fragment[] = [], stapel: number[] = []
-  let groesse = 4, von = -1, makro = false, i = ab
+  let groesse = 4, von = -1, makro = false, i = ab, tafel = 0, reihe = 0, spalte = 0
   const schluss = (bis: number) => {
     if (von >= 0) {
       const roh = t.slice(von, bis), links = roh.length - roh.trimStart().length, text = roh.trim()
-      if (/[\p{L}\d]/u.test(text) && !MASS.test(text)) { liste.push({ von: von + links, bis: von + links + text.length, text, groesse, makro }); makro = false }
+      if (/[\p{L}\d]/u.test(text) && (!MASS.test(text) || /^\d{4,}$/.test(text))) { liste.push({ von: von + links, bis: von + links + text.length, text, groesse, makro, tafel, reihe, spalte }); makro = false }
     }
     von = -1
   }
@@ -69,6 +74,7 @@ export function fragmente(t: string, ab = 0): Fragment[] {
     if (c === '}') { schluss(i++); groesse = stapel.pop() ?? groesse; continue }
     if (c === '&' || c === '$') {
       schluss(i++)
+      if (c === '&') spalte++
       if (c === '$') { const e = t.indexOf('$', i); i = e < 0 ? t.length : e + 1 }
       continue
     }
@@ -80,6 +86,8 @@ export function fragmente(t: string, ab = 0): Fragment[] {
     schluss(i)
     i = b.bis
     const name = b.name
+    if (name === '\\' || name === 'tabularnewline') { reihe++; spalte = 0 }
+    if (name === 'begin' || name === 'end') { tafel++; spalte = 0 }
     if (GROESSEN.includes(name)) groesse = GROESSEN.indexOf(name)
     if (!NUR_FORM.test(name) && !OHNE_TEXT.test(name)) makro = true
     for (let o = option(t, i); o; o = option(t, i)) i = o.bis
@@ -164,6 +172,8 @@ export function ersetzen(dateien: Record<string, string>, haupt: string, sprache
     const deckblatt = /\\begin\s*\{titlepage\}/.test(t) || (pfad !== haupt && !/\\(chapter|section)\b/.test(t))
     const gross = deckblatt ? Math.max(4, ...teile.filter((f) => !KEIN_TITEL.test(f.text) && !beschriftung(f.text)).map((f) => f.groesse)) : 99
     let offen: Art | undefined, titel = '', nachTitel = false, untertitel = false
+    // Kopf einer Tabelle wie „Name & Matrikelnummer“: Was darunter steht, gehört zur Spalte.
+    let tafel = { nr: -1, reihe: -1, arten: new Map<number, Art | 'bleibt'>() }
     for (const f of teile) {
       const setze = (text: string, art: Art, von = f.von) => { merken(t.slice(von, f.bis), art); liste.push({ von, bis: f.bis, text }) }
       if (f.makro) offen = undefined
@@ -175,7 +185,13 @@ export function ersetzen(dateien: Record<string, string>, haupt: string, sprache
       const von = /^(.*\b(?:vorgelegt|eingereicht|erstellt|verfasst|angefertigt|submitted|presented|written)\b.*?\b(?:von|by))\s+(\p{Lu}[^]*)$/u.exec(f.text)
       if (von && f.text.length < 120) { setze(P.name, 'name', f.bis - von[2].length); continue }
       const eigene = beschriftung(f.text)
+      if (tafel.nr !== f.tafel) tafel = { nr: f.tafel, reihe: f.reihe, arten: new Map() }
+      if (eigene && f.reihe === tafel.reihe) tafel.arten.set(f.spalte, eigene)
+      const spalte = tafel.arten.size > 1 && f.reihe > tafel.reihe ? tafel.arten.get(f.spalte) : undefined
+      if (spalte && !eigene) { if (spalte !== 'bleibt') setze(P[spalte], spalte); offen = undefined; continue }
       if (eigene) { offen = eigene === 'bleibt' ? undefined : eigene; continue }
+      // Andere Spalten im Kopf der Tabelle, etwa „Fach“.
+      if (tafel.arten.size > 1 && f.reihe === tafel.reihe) { offen = undefined; continue }
       if (offen && f.text.length < 160) {
         setze(P[offen], offen)
         offen = undefined

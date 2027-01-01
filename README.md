@@ -2,6 +2,12 @@
 
 Lokale Windows-App zum Schreiben von LaTeX. In Entwicklung, siehe [Anforderungen](docs/ANFORDERUNGEN.md) und [Testliste](docs/TESTLISTE.md).
 
+## Installieren
+
+[Texwell-Setup.exe herunterladen](https://github.com/strosca/Texwell/releases/latest/download/Texwell-Setup.exe), für Windows 10 und 11 mit 64 Bit. Administratorrechte sind nicht nötig.
+
+Der Installer ist nicht signiert, deshalb warnt Windows: „Weitere Informationen“, dann „Trotzdem ausführen“. LaTeX richtet Texwell beim ersten Projekt auf Wunsch selbst ein.
+
 ## In VS Code weiterbauen
 
 Einmalig in PowerShell einrichten:

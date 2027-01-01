@@ -128,7 +128,7 @@ function Fuss() {
   return (
     <div className="fuss">
       <Klappmenue lage="oben links" className="knopf" title="Anhängen, neue Unterhaltung, Terminal" aria-label="Mehr" eintraege={[
-        { name: 'Bild oder Dokument anhängen …', tun: () => document.querySelector<HTMLInputElement>('.claude-ebene .eingabe input[type=file]')?.click() },
+        { name: 'Bild oder Dokument anhängen', tun: () => document.querySelector<HTMLInputElement>('.claude-ebene .eingabe input[type=file]')?.click() },
         { name: 'Neue Unterhaltung', tun: neueUnterhaltung },
         { name: 'Im Terminal weitermachen', tun: zumTerminal },
       ]}><Symbol name="neu" /></Klappmenue>

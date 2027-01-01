@@ -1,11 +1,18 @@
 # Testliste
 
+## Installer und Ansicht
+
+- [ ] Den Installer von GitHub auf einem anderen PC ausprobieren, am besten ohne LaTeX.
+- [ ] Startseite und Vorlagen: Ist alles groß genug und mittig?
+
 ## Vorlagen aus einem Projekt
 
 - [ ] „Vorlagen“, „Neue Vorlage“ und deine Bachelorarbeit wählen. Sieht das Deckblatt aus wie vorher, mit Platzhaltern für Name, Titel, Datum und Matrikelnummer?
+- [ ] Unter „Kapitel“ andere auswählen. Passt die Vorgabe mit einem Kapitel?
+- [ ] Aus dem Mesys-Bericht ableiten: Sind alle drei Namen und Matrikelnummern ersetzt?
 - [ ] Ist unter „Das steht noch darin“ noch etwas, das weg soll? Fehlt etwas, das bleiben sollte?
 - [ ] Claude etwas ändern lassen, mit „Rückgängig“ zurücknehmen, dann speichern.
-- [ ] „Neues Projekt“, „Konfigurieren“: Oben stehen leeres Projekt und eigene Angaben, darunter deine Vorlagen. Dort „Neue Vorlage …“ ausprobieren.
+- [ ] „Neues Projekt“, „Konfigurieren“: Oben stehen leeres Projekt und eigene Angaben, darunter deine Vorlagen. Dort „Neue Vorlage“ ausprobieren.
 - [ ] Startseite, „Importieren“: ZIP-Datei und Word-Datei.
 
 ## Startseite, neues Projekt und Vorlagen
@@ -32,7 +39,7 @@
 
 ## Word-Dateien
 
-- [ ] Auf der Startseite „Importieren“, „Word-Datei …“ und eine eigene Arbeit wählen. Beim ersten Mal fragt Texwell und lädt Pandoc, danach öffnet sich das Projekt und das PDF erscheint. Geprüft ist das bisher nur mit selbst erzeugten und öffentlichen Beispieldateien.
+- [ ] Auf der Startseite „Importieren“, „Word-Datei“ und eine eigene Arbeit wählen. Beim ersten Mal fragt Texwell und lädt Pandoc, danach öffnet sich das Projekt und das PDF erscheint. Geprüft ist das bisher nur mit selbst erzeugten und öffentlichen Beispieldateien.
 - [ ] Mit Word vergleichen: Titel, Überschriften, Bilder mit Beschriftung, Tabellen, Formeln, Fußnoten, „Abbildung 3“ im Text. Was fehlt, steht oben in der `main.tex`. Fehlt etwas, das dort nicht steht?
 - [ ] Eine Datei mit Vektorgrafiken aus Word, Excel oder Visio: Sind die Bilder scharf genug?
 - [ ] Dieselbe Datei öffnen, während sie in Word offen ist.
@@ -71,11 +78,11 @@
 
 ## Git, ZIP und Formatieren
 
-- [ ] Oben „Git“, „Git einrichten“, eine Nachricht schreiben, „Commit“. „Auf GitHub anlegen …“ öffnet den Browser. Die Adresse eintragen, dann „Push“. **Klappt die Anmeldung bei GitHub?** Das konnte nur gegen ein lokales Repository geprüft werden.
+- [ ] Oben „Git“, „Git einrichten“, eine Nachricht schreiben, „Commit“. „Auf GitHub anlegen“ öffnet den Browser. Die Adresse eintragen, dann „Push“. **Klappt die Anmeldung bei GitHub?** Das konnte nur gegen ein lokales Repository geprüft werden.
 - [ ] Im Git-Reiter steht rechts der Graph der Commits. Ein Klick auf eine Datei zeigt ihre Änderung, ein zweiter Klick wieder den Graphen.
 - [ ] Auf GitHub eine Datei ändern, in Texwell „Pull“: Die Änderung ist da.
 - [ ] Dieselbe Zeile auf GitHub und in Texwell ändern, Commit, dann „Pull“: Texwell zeigt beide Fassungen zur Wahl.
-- [ ] Startseite, „Importieren“, „ZIP-Datei …“ mit einem Export aus Overleaf. Danach im Menü am Projektnamen „Als ZIP exportieren …“.
+- [ ] Startseite, „Importieren“, „ZIP-Datei“ mit einem Export aus Overleaf. Danach im Menü am Projektnamen „Als ZIP exportieren“.
 - [ ] Projekt öffnen, dessen Hauptdatei in einem Unterordner liegt. Es kompiliert, auch wenn Pfade mit dem Namen dieses Ordners anfangen.
 - [ ] Strg+Alt+F in einem Kapitel: Ist es übersichtlicher, und sieht das PDF aus wie vorher? Strg+Z nimmt es zurück.
 - [ ] Ein `\end{…}` löschen, dann Strg+Alt+F: Der Cursor steht an der Stelle, unten rechts steht der Grund.
@@ -141,7 +148,7 @@
 # Testliste Claude und Vorlagen aus Dateien
 
 - [ ] In den Einstellungen der Startseite den Ordner für neue Projekte ändern.
-- [ ] Im Menü am Projektnamen „Vorlage daraus erstellen …“ wählen, speichern und daraus ein Projekt anlegen.
+- [ ] Im Menü am Projektnamen „Als Vorlage speichern“ wählen und daraus ein Projekt anlegen.
 - [ ] Unter „Vorlagen“ eine fertige aus einem Ordner und aus einer ZIP-Datei übernehmen, etwa einem Export aus Overleaf.
 - [ ] Dein großes Projekt öffnen: Stehen alle Kapitel in der Gliederung? Springt ein Klick in die richtige Datei?
 - [ ] Oben rechts auf „Claude“ klicken oder Strg+K: Eine schmale Leiste erscheint. Nach der ersten Frage klappt sie auf.

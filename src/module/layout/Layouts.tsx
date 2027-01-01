@@ -15,8 +15,8 @@ export function Uebernehmen({ fertig }: { fertig: (name: string) => void }) {
   return (
     <div className="zeile-knoepfe unten">
       <span>Fertige Vorlage übernehmen:</span>
-      <button type="button" className="knopf zweit" onClick={() => void importieren('ordner', fertig).catch(melden)}>Ordner …</button>
-      <button type="button" className="knopf zweit" onClick={() => void importieren('zip', fertig).catch(melden)}>ZIP-Datei …</button>
+      <button type="button" className="knopf zweit" onClick={() => void importieren('ordner', fertig).catch(melden)}>Ordner</button>
+      <button type="button" className="knopf zweit" onClick={() => void importieren('zip', fertig).catch(melden)}>ZIP-Datei</button>
     </div>
   )
 }
@@ -58,7 +58,7 @@ export function Layouts({ zurueck, projektDamit }: { zurueck: () => void; projek
         {!layouts.length && <p className="leise">Noch keine Vorlagen. Eine Vorlage legt fest, wie neue Projekte aussehen. Am schnellsten entsteht sie aus einem Projekt, das du schon hast.</p>}
         {gewaehlt && (
           <div className="zeile-knoepfe">
-            <button type="button" className="knopf zweit" onClick={() => projektDamit(wahl)}>Neues Projekt damit …</button>
+            <button type="button" className="knopf zweit" onClick={() => projektDamit(wahl)}>Neues Projekt damit</button>
             <button type="button" className="knopf zweit" disabled={!muster} onClick={() => void bearbeiten().catch(melden)}><Symbol name="stift" />Bearbeiten</button>
             <button type="button" className="knopf zweit" onClick={() => vorlageLoeschen(wahl, () => void laden().catch(melden))}><Symbol name="weg" />Löschen</button>
           </div>

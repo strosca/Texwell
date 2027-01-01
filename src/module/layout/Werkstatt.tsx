@@ -45,6 +45,8 @@ export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: s
   const [antwort, setAntwort] = useState<{ text: string; vorher?: Angaben } | null>(null)
   const [verlauf, setVerlauf] = useState<Zug[]>([])
   const freigegeben = useRef(false)
+  /** Das Gerüst, wie es aus dem Projekt kam. Weicht es ab, hat der Nutzer oder Claude etwas geändert. */
+  const abgeleitet = useRef<Geruest | null>(null)
   const zuletzt = useProjekt((s) => s.einstellungen.zuletzt)
   const start = useRef(JSON.stringify([anfang.name, anfang.angaben, anfang.geruest ?? null]))
   const geaendert = JSON.stringify([name, angaben, geruest]) !== start.current || !anfang.alt
@@ -59,9 +61,21 @@ export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: s
     setFehler('')
     try {
       const neu = await ausProjekt(pfad)
-      if (da.current) setGeruest(neu)
+      if (da.current) { abgeleitet.current = neu; setGeruest(neu) }
     } catch (e) { if (da.current) setFehler(String(e)) }
     if (da.current) setLiest(false)
+  }
+  const kapitelWaehlen = (auswahl: number[]) => {
+    if (!geruest?.beilagen.projekt) return
+    const tun = async () => {
+      const neu = await ausProjekt(geruest.beilagen.projekt!, auswahl)
+      if (!da.current) return
+      abgeleitet.current = neu
+      setGeruest(neu)
+      setVerlauf([])
+    }
+    if (abgeleitet.current === geruest) return void tun().catch((e) => setFehler(String(e)))
+    fragen({ titel: 'Kapitel neu zusammenstellen?', text: 'Texwell leitet die Vorlage dafür noch einmal aus dem Projekt ab. Deine Änderungen daran und die von Claude gehen verloren.', ja: 'Neu zusammenstellen', tun })
   }
   const begonnen = useRef(false)
   useEffect(() => { if (projekt && !begonnen.current) { begonnen.current = true; void ableiten(projekt) } }, [])
@@ -134,11 +148,11 @@ export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: s
         <button type="button" className="knopf haupt" title={name.trim() ? '' : 'Gib der Vorlage erst einen Namen'} disabled={!name.trim() || !geaendert || denkt || liest} onClick={() => void speichern()}>Speichern</button>
       </div>
       <section className="karte einrichten" aria-label="Vorlage einrichten">
-        {liest ? <p className="leise" role="status"><i className="kreis" />Texwell liest das Projekt und entfernt Text und Namen …</p>
+        {liest ? <p className="leise" role="status"><i className="kreis" />Texwell liest das Projekt und entfernt Text und Namen</p>
           : geruest ? (
-            <GeruestTeil geruest={geruest} setGeruest={setGeruest} verlauf={verlauf} denkt={denkt} zurueckZu={(i) => { setGeruest({ ...geruest, dateien: verlauf[i].vorher! }); setVerlauf(verlauf.slice(0, i)) }}>
+            <GeruestTeil geruest={geruest} setGeruest={setGeruest} verlauf={verlauf} denkt={denkt} kapitelWaehlen={kapitelWaehlen} zurueckZu={(i) => { setGeruest({ ...geruest, dateien: verlauf[i].vorher! }); setVerlauf(verlauf.slice(0, i)) }}>
               <Wunschfeld titel="Was soll Claude ändern?" beispiel="Zum Beispiel: Kapitelüberschriften kleiner, Seitenzahl unten rechts" {...feld}>
-                {denkt && <p className="leise" role="status"><i className="kreis" />Claude ändert die Vorlage …</p>}
+                {denkt && <p className="leise" role="status"><i className="kreis" />Claude ändert die Vorlage</p>}
               </Wunschfeld>
             </GeruestTeil>
           ) : (
@@ -149,12 +163,12 @@ export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: s
                   <p className="leise">Aussehen, eigene Befehle und Deckblatt bleiben, auch Uni und Betreuende. Text und Überschriften fallen weg, dein Name, Titel, Datum und Matrikelnummer werden zu Platzhaltern. Das Projekt selbst bleibt unverändert, und alles passiert auf deinem PC.</p>
                   <div className="zeile-knoepfe">
                     {zuletzt.slice(0, 5).map((p) => <button key={p} type="button" className="knopf zweit" title={p} onClick={() => void ableiten(p)}>{ordnername(p)}</button>)}
-                    <button type="button" className="knopf zweit" onClick={() => void anderer().catch(melden)}><Symbol name="ordner" />Anderer Ordner …</button>
+                    <button type="button" className="knopf zweit" onClick={() => void anderer().catch(melden)}><Symbol name="ordner" />Anderer Ordner</button>
                   </div>
                 </div>
               )}
               <Wunschfeld titel={etwasDa ? 'Was soll Claude ändern?' : 'Oder mit Claude nach einer Beschreibung'} beispiel={etwasDa ? 'Zum Beispiel: Überschriften etwas kleiner und dunkelblau' : 'Zum Beispiel: Bachelorarbeit, Times 12 pt, Zeilenabstand 1,5, links 3 cm Rand, Seitenzahl unten rechts'} {...feld}>
-                {denkt ? <p className="leise" role="status"><i className="kreis" />Claude stellt die Vorlage zusammen …</p>
+                {denkt ? <p className="leise" role="status"><i className="kreis" />Claude stellt die Vorlage zusammen</p>
                   : antwort ? <p role="status">{antwort.text}{antwort.vorher && <button type="button" className="knopf" onClick={() => { setAngaben(antwort.vorher!); setAntwort(null) }}>Rückgängig</button>}</p>
                   : <p className="leise">Claude bekommt nur diese Beschreibung und die Einstellungen unten. Die Felder mit Titel, Namen und Matrikelnummer bleiben auf deinem PC.</p>}
               </Wunschfeld>
