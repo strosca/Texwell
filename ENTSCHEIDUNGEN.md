@@ -2,6 +2,14 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Projekt „Erste Schritte“ (01.01.2027)
+
+Wunsch des Nutzers: Die Startseite soll nie leer sein.
+
+- **Texwell bringt eine kurze Anleitung als Projekt mit**, samt fertigem PDF. So zeigt die Vorschau auch ohne LaTeX etwas, und ausprobieren lässt es sich gleich.
+- **Sie liegt im Arbeitsordner** wie jedes andere Projekt. Vorhandenes wird nie überschrieben.
+- **Sie erscheint einmal bei jedem**, ganz unten in der Liste, danach nur, wenn die Liste sonst leer wäre. Wer sie entfernt, sieht sie also nicht wieder, solange es andere Projekte gibt.
+
 ## Installer, Kapitelwahl und größere Startseite (01.01.2027)
 
 Wünsche des Nutzers.

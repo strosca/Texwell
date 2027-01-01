@@ -78,7 +78,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     pdf_lesen: () => bild, pdf_uebernehmen: () => { bild = pdf('mit Fehlern') },
     zum_pdf: ({ zeile }) => { window.gefragt = zeile; return { seite: 2, x: 72, y: 100, breite: 300, hoehe: 20 } },
     zum_text: (a) => { window.geklickt = a; return { pfad: 'kapitel/03-theorie.tex', zeile: 7 } },
-    einstellungen_lesen: () => einst, projekt_merken: () => einst, thema_merken: ({ thema }) => { einst.thema = thema },
+    einstellungen_lesen: () => einst, projekt_merken: () => einst, projekt_vergessen: ({ pfad }) => { einst.zuletzt = einst.zuletzt.filter((p) => p !== pfad); return einst }, thema_merken: ({ thema }) => { einst.thema = thema },
     layout_merken: ({ pfad, layout }) => { einst.layouts[pfad] = layout },
     projekt_oeffnen: ({ pfad }) => ({ pfad, name: pfad.split('\\').pop(), beobachtet: true }), projekt_schliessen: () => null, baum_lesen: () => baum(),
     datei_lesen: ({ pfad }) => { if (!(pfad in f)) throw 'Die Datei ist nicht lesbar'; if (f[pfad] === '\0') throw 'Das ist keine Textdatei.'; return { text: f[pfad], stand: stand(pfad), format } },

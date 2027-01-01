@@ -3,6 +3,7 @@
 ## Installer und Ansicht
 
 - [ ] Den Installer von GitHub auf einem anderen PC ausprobieren, am besten ohne LaTeX.
+- [ ] „Erste Schritte“ unten in der Projektliste öffnen und durchgehen. Ist die Anleitung verständlich, fehlt etwas?
 - [ ] Startseite und Vorlagen: Ist alles groß genug und mittig?
 
 ## Vorlagen aus einem Projekt

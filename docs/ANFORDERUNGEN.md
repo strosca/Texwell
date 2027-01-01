@@ -20,6 +20,7 @@ Ziel ist der Ablauf eines Online-LaTeX-Editors, aber lokal, schnell und mit eige
 
 - Alles sind Reiter, die sich frei zusammenlegen, teilen (nebeneinander und untereinander) und in der Größe ändern lassen. Dateien, Gliederung und PDF sind immer da. Die Anordnung wird pro Projekt gemerkt.
 - Nach dem Start erscheint die Startseite: links die zuletzt geöffneten Projekte, rechts Vorschau und Daten des gewählten, oben „Neues Projekt“, „Ordner öffnen“, „Importieren“ (ZIP, Word) und „Vorlagen“.
+- Die Startseite ist nie leer: Das mitgelieferte Projekt „Erste Schritte“ ist eine kurze Anleitung zum Ausprobieren.
 - Startanordnung: Dateien mit Gliederung, Editor, PDF.
 - Oben eine schmale Leiste, sie ersetzt die Titelleiste von Windows: links das Projekt mit einem Zeichen, ob alles gespeichert ist, in der Mitte Kompilieren und Auto-Kompilieren, rechts Historie, Git, Claude und Einstellungen.
 - Unten eine dünne Statusleiste: links Kompilierstand, Fehler und Standort im Dokument, daneben, ob die Datei formatiert ist (abschaltbar), rechts Cursor, Wörter, Hauptdatei. Links steht auch die Rechtschreibprüfung: drehender Kreis, solange sie rechnet, danach grüner Haken oder Zahl der Funde.

@@ -1,0 +1,25 @@
+\section{Ausprobieren}
+
+\subsection{Text ändern}
+
+Ändere diesen Satz und drücke \taste{Strg+S}. Kurz darauf steht er neu im PDF. Ohne Tastendruck geht es auch: Texwell kompiliert von selbst, sobald du eine Pause machst.
+
+Ein Doppelklick im PDF springt zur passenden Stelle im Text, ein Doppelklick im Text zeigt die Stelle im PDF.
+
+\subsection{Formeln und Verweise}
+
+Formeln stehen im Satz, etwa $a^2 + b^2 = c^2$, oder in einer eigenen Zeile:
+\begin{equation}
+	\int_{-\infty}^{\infty} e^{-x^2} \,\mathrm{d}x = \sqrt{\pi}
+	\label{eq:gauss}
+\end{equation}
+
+Auf Gleichung~\eqref{eq:gauss} verweist du mit ihrem Namen, die Nummer setzt LaTeX ein. Tippe \verb|\ref{| und Texwell schlägt dir alle Namen vor.
+
+\subsection{Bilder}
+
+Lege ein Bild in den Ordner \texttt{bilder} im Projekt. Tippe \verb|\includegraphics{| und Texwell schlägt dir die Datei vor. Zeigst du mit der Maus auf den Pfad, erscheint eine Vorschau.
+
+\subsection{Fehler}
+
+Schreib in eine neue Zeile \verb|\gibtsnicht| und drücke \taste{Strg+S}. Unten in der Leiste steht dann ein Fehler. Klick ihn an und danach die Meldung: Texwell springt zur richtigen Stelle. Mit \taste{Strg+Z} ist alles wie vorher.

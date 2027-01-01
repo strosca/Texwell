@@ -19,6 +19,8 @@ const ordnerDavor = (pfad: string) => pfad.replace(/[\\/][^\\/]+[\\/]?$/, '')
 
 function Zuletzt({ wahl, waehlen }: { wahl: string; waehlen: (pfad: string) => void }) {
   const zuletzt = useProjekt((s) => s.einstellungen.zuletzt)
+  // Allein kommt die Anleitung sofort wieder, sonst wäre die Liste leer.
+  const anleitung = useProjekt((s) => s.einstellungen.anleitung)
   const loeschen = (p: string) => fragen({ titel: 'Aus der Liste entfernen?', text: `„${ordnername(p)}“ verschwindet nur aus dieser Liste. Der Ordner bleibt, wo er ist.`, ja: 'Entfernen', tun: () => projektVergessen(p) })
   return (
     <section className="karte zuletzt" aria-label="Zuletzt geöffnet">
@@ -27,7 +29,7 @@ function Zuletzt({ wahl, waehlen }: { wahl: string; waehlen: (pfad: string) => v
         {zuletzt.map((p) => (
           <div className="eintrag" key={p}>
             <button title={`${p}\nDoppelklick öffnet`} aria-pressed={p === wahl} onClick={() => waehlen(p)} onDoubleClick={() => void projektOeffnen(p).catch(melden)}><b>{ordnername(p)}</b><small>{ordnerDavor(p)}</small></button>
-            <button className="knopf" title="Aus der Liste entfernen" aria-label={`${ordnername(p)} aus der Liste entfernen`} onClick={() => loeschen(p)}><Symbol name="zu" groesse={12} /></button>
+            {(zuletzt.length > 1 || p !== anleitung) && <button className="knopf" title="Aus der Liste entfernen" aria-label={`${ordnername(p)} aus der Liste entfernen`} onClick={() => loeschen(p)}><Symbol name="zu" groesse={12} /></button>}
           </div>
         ))}
       </div>

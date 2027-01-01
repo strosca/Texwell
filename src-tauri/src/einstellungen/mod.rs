@@ -1,6 +1,7 @@
 //! Einstellungen der App: Arbeitsordner, zuletzt geöffnete Projekte, Anordnung pro Projekt, Hell oder Dunkel.
 
 use crate::{
+    anleitung,
     dateien::{Ergebnis, atomar, fehler},
     pdf::Lage,
 };
@@ -8,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
     fs,
-    path::Path,
+    path::{Path, PathBuf},
     sync::Mutex,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -41,6 +42,8 @@ pub struct Einstellungen {
     arbeitsordner: Option<String>,
     /// Gilt für alle Projekte.
     sprache: Spracheinstellungen,
+    /// Pfad des mitgelieferten Projekts „Erste Schritte“. Leer heißt: war noch nie in der Liste.
+    anleitung: Option<String>,
     layouts: BTreeMap<String, serde_json::Value>,
     projekte: BTreeMap<String, Projekteinstellungen>,
 }
@@ -129,6 +132,18 @@ impl Einstellungen {
         }
     }
 
+    fn braucht_anleitung(&self) -> bool {
+        self.anleitung.is_none() || self.zuletzt.is_empty()
+    }
+
+    /// Ans Ende, damit die eigenen Projekte vorn bleiben. Keines fällt dafür aus der Liste.
+    fn anleitung_aufnehmen(&mut self, pfad: &str) {
+        if !self.zuletzt.iter().any(|p| p == pfad) {
+            self.zuletzt.push(pfad.into());
+        }
+        self.anleitung = Some(pfad.into());
+    }
+
     fn merken(&mut self, pfad: &str) {
         self.zuletzt.retain(|p| p != pfad);
         self.zuletzt.insert(0, pfad.into());
@@ -166,18 +181,31 @@ pub fn claude_erlaubt(app: &AppHandle, sperre: &State<Sperre>, projekt: &str) ->
     aendern(app, sperre, |_| {})?.claude_erlaubt(projekt)
 }
 
+fn arbeitsordner(app: &AppHandle, e: &Einstellungen) -> Ergebnis<PathBuf> {
+    if let Some(ordner) = &e.arbeitsordner {
+        return Ok(ordner.into());
+    }
+    app.path().document_dir().map(|d| d.join("Texwell")).map_err(|e| fehler("Kein Ordner für Dokumente", e))
+}
+
+/// Nimmt die Anleitung in die Liste auf: einmal für jeden, danach nur, wenn die Liste sonst leer wäre.
+fn nie_leer(app: &AppHandle, sperre: &State<Sperre>, e: Einstellungen) -> Einstellungen {
+    if !e.braucht_anleitung() {
+        return e;
+    }
+    // Ohne Anleitung geht es auch. Ein gesperrter Ordner darf den Start nicht verhindern.
+    let pfad = arbeitsordner(app, &e).and_then(|o| anleitung::anlegen(&o));
+    pfad.and_then(|p| aendern(app, sperre, |e| e.anleitung_aufnehmen(&p.to_string_lossy()))).unwrap_or(e)
+}
+
 #[tauri::command(async)]
 pub fn einstellungen_lesen(app: AppHandle, sperre: State<Sperre>) -> Ergebnis<Einstellungen> {
-    aendern(&app, &sperre, |_| {})
+    Ok(nie_leer(&app, &sperre, aendern(&app, &sperre, |_| {})?))
 }
 
 #[tauri::command(async)]
 pub fn arbeitsordner_lesen(app: AppHandle, sperre: State<Sperre>) -> Ergebnis<String> {
-    if let Some(ordner) = aendern(&app, &sperre, |_| {})?.arbeitsordner {
-        return Ok(ordner);
-    }
-    let dokumente = app.path().document_dir().map_err(|e| fehler("Kein Ordner für Dokumente", e))?;
-    Ok(dokumente.join("Texwell").to_string_lossy().into_owned())
+    Ok(arbeitsordner(&app, &aendern(&app, &sperre, |_| {})?)?.to_string_lossy().into_owned())
 }
 
 #[tauri::command(async)]
@@ -192,7 +220,7 @@ pub fn projekt_merken(app: AppHandle, sperre: State<Sperre>, pfad: String) -> Er
 
 #[tauri::command(async)]
 pub fn projekt_vergessen(app: AppHandle, sperre: State<Sperre>, pfad: String) -> Ergebnis<Einstellungen> {
-    aendern(&app, &sperre, |e| e.zuletzt.retain(|p| *p != pfad))
+    Ok(nie_leer(&app, &sperre, aendern(&app, &sperre, |e| e.zuletzt.retain(|p| *p != pfad))?))
 }
 
 #[tauri::command(async)]
@@ -260,6 +288,19 @@ mod tests {
         e.merken("C:\\P15");
         assert_eq!(e.zuletzt.len(), HOECHSTENS);
         assert_eq!(e.zuletzt[..2], ["C:\\P15", "C:\\P19"]);
+    }
+
+    #[test]
+    fn anleitung_einmal_und_wenn_die_liste_leer_ist() {
+        let mut e = Einstellungen::default();
+        e.merken("C:\\Eigenes");
+        assert!(e.braucht_anleitung());
+        e.anleitung_aufnehmen("C:\\A");
+        assert_eq!(e.zuletzt, ["C:\\Eigenes", "C:\\A"]);
+        e.zuletzt.retain(|p| p != "C:\\A");
+        assert!(!e.braucht_anleitung(), "entfernt bleibt entfernt");
+        e.zuletzt.clear();
+        assert!(e.braucht_anleitung());
     }
 
     #[test]

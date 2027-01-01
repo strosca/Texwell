@@ -424,3 +424,13 @@ fn balken_zeigt_echte_seiten() {
     println!("{zweites:?}");
     assert!(zweites.len() >= 9 && zweites[0] == Some(0.0) && zweites.iter().any(|w| w.is_some_and(|w| w > 0.65)), "{zweites:?}");
 }
+
+#[test]
+fn anleitung_laeuft_ohne_fehler() {
+    let Some(tex) = tex() else { return };
+    let t = tempfile::tempdir().unwrap();
+    let p = crate::anleitung::anlegen(&t.path().join("Prüfung ß")).unwrap();
+    let r = lauf(&tex, &p, &auftrag("main.tex"), &Werkstatt::default());
+    assert!(matches!(r.art, Art::Gut) && !r.log.contains("Undefined control"), "{}", r.log);
+    assert!(!r.log.contains("undefined references") && !r.log.contains("Overfull"), "{}", r.log);
+}

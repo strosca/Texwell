@@ -74,6 +74,7 @@ src/                      Oberfläche (React, TypeScript)
                           Zurücksetzen), groesse.ts (Tiefe nach Inhalt, Ränder zum Ziehen), ClaudeSlot.tsx (Claude als Reiter), einfuegen.ts (Auswahl und Fehler an Claude), anhang.ts, Markdown, Terminal
 src-tauri/src/            Windows-Teil (Rust)
   dateien/                lesen, atomar schreiben, Papierkorb, beobachten, Entwürfe
+  anleitung/              das Projekt „Erste Schritte“, damit die Startseite nie leer ist (Quellen in vorlagen/anleitung)
   einstellungen/          zuletzt geöffnet, Anordnung pro Projekt, Hell/Dunkel
   historie/               Stände des Projekts: sichern, ausdünnen, wiederherstellen
   kompilieren/            latexmk, TeX Live finden und einrichten, Pakete, SyncTeX,
@@ -92,7 +93,7 @@ src-tauri/src/            Windows-Teil (Rust)
                           zeichen.rs (Sonderzeichen, Formeln), bilder.rs (EMF und WMF zu PNG), probe/ (Word-Datei für die Tests)
   herunterladen.rs        Programme laden und Prüfsumme vergleichen (LTeX+, Pandoc)
   claude/                 chat.rs (Claude Code mit JSON-Zeilen), mod.rs (Terminal über ConPTY)
-src-tauri/vorlagen/       das leere Projekt
+src-tauri/vorlagen/       das leere Projekt und die Anleitung
 tests/fenster/            Bedientests, attrappe.js ersetzt Rust und Claude im Browser
 versuche/                 Risikotests für TeX Live und LTeX+
 ```
@@ -151,6 +152,7 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Verlauf, Eingabe und Terminal stecken immer in `huelle` (`ClaudeSlot.tsx`). Beim An- und Abdocken zieht sie im Ganzen um, nie neu zeichnen.
 - Was „an Claude“ geht, landet nur im Eingabefeld. Abschicken muss immer der Nutzer.
 - Ein neues Feld für Layouts steht nur in `angaben.ts` und `erzeugen.ts`. Formular, Prüfung und Anleitung für Claude richten sich danach. Danach mit echtem LaTeX prüfen.
+- Ändert sich die Bedienung, `vorlagen/anleitung` mit anpassen und das PDF in `src/anleitung/` neu setzen. Dort nur nennen, was es wirklich gibt.
 - Keine Auslassungspunkte am Ende von Knöpfen, Menüs und Meldungen.
 - „Layout“ im Code heißt in der Oberfläche „Vorlage“.
 - `ableiten.ts` nimmt nur auf, was es kennt: Im Zweifel fällt Text weg. Das Original wird nur gelesen. Claude bekommt nur das Gerüst und erst nach der Rückfrage. Nach Änderungen an echten Projekten setzen und das Deckblatt vergleichen.
