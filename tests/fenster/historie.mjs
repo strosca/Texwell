@@ -75,10 +75,22 @@ await pruefen(async () => {
     assert.equal(await seite.locator('.zeitleiste path[d*="C"]').count(), 1, 'eine Abzweigung')
     await bild('historie-schmal')
   })
+  await schritt('Trennwand ziehen, Doppelklick stellt zurück', async () => {
+    const e = seite.locator('.historie > .teiler'), hoch = () => seite.locator('.historie > .staende').evaluate((x) => x.offsetHeight), vorher = await hoch()
+    const k = await e.boundingBox(), x = k.x + k.width / 2
+    await seite.mouse.move(x, k.y)
+    await seite.mouse.down()
+    await seite.mouse.move(x, k.y + 50, { steps: 4 })
+    await seite.mouse.up()
+    assert(Math.abs((await hoch()) - vorher - 50) < 3, `${vorher} → ${await hoch()}`)
+    await seite.mouse.dblclick(x, k.y + 50)
+    assert(Math.abs((await hoch()) - vorher) < 2)
+  })
   await schritt('Eine einzelne Datei zurückholen', async () => {
     await stand('Abgabe').click()
+    await seite.getByRole('tab', { name: 'Vergleich mit jetzt', selected: false }).waitFor()
     await seite.getByText('Vergleich mit jetzt').click()
-    await seite.getByText('Nur „03-theorie.tex“ zurückholen').click()
+    await seite.getByRole('button', { name: '„03-theorie.tex“ zurückholen' }).click()
     await hinweis('ist wieder wie „Abgabe“')
     assert((await datei(T)).startsWith('% eins'))
     await seite.locator('.dv-active-tab', { hasText: '03-theorie.tex' }).waitFor()

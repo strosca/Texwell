@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { melden } from '../../gemeinsam/meldung'
 import { rust, type GitAenderung, type GitUebersicht } from '../../gemeinsam/rust'
+import { Teiler } from '../../gemeinsam/Teiler'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { allesSichern, useDokumente } from '../editor/dokumente'
 import { Vergleich } from '../historie/Vergleich'
@@ -119,12 +120,16 @@ export function GitReiter() {
           <Auswahl u={u} aktiv={datei} />
         </div>
       </div>
+      <Teiler spalte="--teilung-links" quer="--teilung-oben" was="Breite der Änderungen" />
       <div className="einzelheiten">
         {!datei && <Commits u={u} />}
-        {datei && (
-          <div className="commitkopf">
-            <h2 className="dateiname">{datei.pfad}</h2>
-            {datei.art !== 'konflikt' && <button className="knopf" onClick={() => useGit.setState({ gewaehlt: '' })}>Zurück zu den Commits</button>}
+        {datei?.art === 'konflikt' && <div className="commitkopf"><h2 className="dateiname">{datei.pfad}</h2></div>}
+        {datei && datei.art !== 'konflikt' && (
+          <div className="wahlreiter" role="tablist" aria-label="Commits oder Datei">
+            <button role="tab" aria-selected={false} onClick={() => useGit.setState({ gewaehlt: '' })}><Symbol name="zweig" />Commits</button>
+            <div className="offen" role="tab" aria-selected title={datei.pfad}><span>{datei.pfad.split('/').pop()}</span>
+              <button className="zu" title="Schließen" aria-label={`„${datei.pfad}“ schließen`} onClick={() => useGit.setState({ gewaehlt: '' })}><Symbol name="zu" groesse={11} /></button>
+            </div>
           </div>
         )}
         {datei && (datei.art === 'konflikt' ? <Konflikt key={datei.pfad} pfad={datei.pfad} /> : <Geaendert key={datei.pfad} a={datei} frisch={gespeichert ?? u} />)}

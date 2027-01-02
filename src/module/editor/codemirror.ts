@@ -10,6 +10,7 @@ import { auswahl } from '../claude/einfuegen'
 import { rechtschreibung } from '../sprache/karte'
 import { pfade } from './pfade'
 import { suchfeld } from './suchfeld'
+import { privatzeichen } from './privatzeichen'
 import { uebersicht } from './uebersicht'
 import { vorschlaege } from './vorschlaege'
 
@@ -75,7 +76,7 @@ export function editorZustand(text: string, datei: () => string, melden: { geaen
     extensions: [
       lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), history(), drawSelection(),
       bracketMatching(), highlightSelectionMatches(), search({ top: true, createPanel: suchfeld }), EditorView.lineWrapping,
-      /\.(tex|sty|cls|ltx|def|tikz)$/i.test(pfad) ? [latex, uebersicht, autocompletion({ override: [vorschlaege], icons: false }), pfade(datei), imPdfZeigen(melden.imPdf)] : [],
+      /\.(tex|sty|cls|ltx|def|tikz)$/i.test(pfad) ? [latex, uebersicht, privatzeichen, autocompletion({ override: [vorschlaege], icons: false }), pfade(datei), imPdfZeigen(melden.imPdf)] : [],
       // Am Fenster statt im Slot, sonst schneidet dessen Rand die Vorschau ab.
       tooltips({ parent: document.body }),
       auswahl(datei),

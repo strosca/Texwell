@@ -80,9 +80,9 @@ pub fn pdf_uebernehmen(offen: State<Offen>, projekt: String, haupt: String) -> E
 }
 
 #[tauri::command(async)]
-pub fn zum_pdf(offen: State<Offen>, projekt: String, haupt: String, pfad: String, zeile: u32) -> Ergebnis<Option<synctex::Stelle>> {
+pub fn zum_pdf(offen: State<Offen>, projekt: String, haupt: String, pfad: String, zeile: u32, titel: bool) -> Ergebnis<Option<synctex::Stelle>> {
     let ordner = offen.projekt(&projekt)?;
-    synctex::zum_pdf(&texlive::finden().ok_or(KEIN_TEX)?, &ordner, &haupt, &pfad, zeile)
+    synctex::zum_pdf(&texlive::finden().ok_or(KEIN_TEX)?, &ordner, &haupt, &pfad, zeile, titel)
 }
 
 #[tauri::command(async)]

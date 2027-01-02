@@ -25,6 +25,8 @@ sha2 = "0.11.3"
 # Dieselben Versionen wie in Tauri, sonst passen die Typen nicht zusammen.
 webview2-com = "0.39"
 windows-core = "0.62"
+# Das Wörterbuch von Windows. Steckt ohnehin in Tauri.
+windows = { version = "0.62", features = ["Win32_Globalization", "Win32_System_Com"] }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_GdiPlus", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [dev-dependencies]

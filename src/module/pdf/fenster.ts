@@ -22,7 +22,7 @@ export const useStand = create<Blattstand>(() => ({ seite: 0, seiten: 0, prozent
 export const blatt: { ansicht: Ansicht | null; ort: Ort | null } = { ansicht: null, ort: null }
 
 type Lauf = Pick<ReturnType<typeof useKompilieren.getState>, 'tex' | 'einrichten' | 'laeuft' | 'schritt' | 'fehler' | 'haupt' | 'pdfNr'>
-export type Spiegel = { projekt: Projekt; thema: string | null; zoom: number; lauf: Lauf; ort: Ort | null }
+export type Spiegel = { projekt: Projekt; thema: string | null; akzent?: string | null; zoom: number; lauf: Lauf; ort: Ort | null }
 type Wunsch =
   | { art: 'bereit' | 'andocken' | 'kompilieren' | 'einrichten' }
   | { art: 'zoom'; richtung: number }
@@ -36,7 +36,7 @@ const projektPfad = () => useProjekt.getState().projekt?.pfad
 function spiegel(): Spiegel | null {
   const { projekt, einstellungen: e } = useProjekt.getState()
   const { tex, einrichten, laeuft, schritt, fehler, haupt, pdfNr } = useKompilieren.getState()
-  return projekt && { projekt, thema: e.thema, zoom: e.zoom ?? 100, lauf: { tex, einrichten, laeuft, schritt, fehler, haupt, pdfNr }, ort: blatt.ansicht?.ort() ?? blatt.ort }
+  return projekt && { projekt, thema: e.thema, akzent: e.akzent, zoom: e.zoom ?? 100, lauf: { tex, einrichten, laeuft, schritt, fehler, haupt, pdfNr }, ort: blatt.ansicht?.ort() ?? blatt.ort }
 }
 let geschickt = ''
 function spiegeln(immer = false) {

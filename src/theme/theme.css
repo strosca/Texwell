@@ -1,7 +1,9 @@
 /* Zentrale Theme-Datei. Farben, Abstände, Rundungen und Schriften der ganzen App
    werden nur hier festgelegt. Komponenten benutzen ausschließlich diese Variablen.
    Ein neues Theme: hier einen Block [data-thema='…'] anlegen und in themen.ts eintragen.
-   Die Auswahl zeigt jedes Theme an einem eigenen Element, deshalb nicht nur für :root. */
+   Die Auswahl zeigt jedes Theme an einem eigenen Element, deshalb nicht nur für :root.
+   Ein Theme nennt nur Fläche, Schrift, Akzent und Code. Alle Abstufungen entstehen daraus,
+   damit der Kontrast in jedem Theme gleich ist. */
 
 :root {
   --schrift: 'Figtree Variable', 'Segoe UI', sans-serif;
@@ -32,6 +34,20 @@
   --ebene-chat: 93%; /* als Chat, zum Lesen fast deckend */
   --ebene-dauer: 0.32s;
 
+  --logo-gruen: #2b8a69; /* das Logo sieht immer gleich aus */
+  --logo-gold: #d99a1c;
+
+  --blatt: #ffffff; /* unter Bildern, wie Papier */
+  --schleier: #000000; /* dimmt das PDF */
+  --abgedeckt: #00000073; /* was beim Zuschneiden wegfällt */
+  --griff: #1a73e8; /* Rahmen und Griffe beim Zeichnen, liegen immer auf dem weißen Blatt */
+}
+
+/* Aus den Farben darunter berechnet, deshalb für jedes Theme neu. */
+:root,
+[data-thema] {
+  --akzent-fuell: var(--akzent); /* Flächen wie der Knopf „Kompilieren“, mit --auf-akzent darauf */
+
   /* Äste in der Historie, der erste ist die Linie, auf der man gerade arbeitet */
   --ast-0: var(--akzent);
   --ast-1: var(--akzent-zwei);
@@ -52,11 +68,6 @@
   /* Unterstreichungen im Editor */
   --fund-schreibung: var(--fehler);
   --fund-grammatik: var(--akzent-zwei);
-
-  --blatt: #ffffff; /* unter Bildern, wie Papier */
-  --schleier: #000000; /* dimmt das PDF */
-  --abgedeckt: #00000073; /* was beim Zuschneiden wegfällt */
-  --griff: #1a73e8; /* Rahmen und Griffe beim Zeichnen, liegen immer auf dem weißen Blatt */
 }
 
 :root,
@@ -112,18 +123,11 @@
 
 [data-thema='neutral-hell'] {
   color-scheme: light;
-  --grund: #f3f3f3;
   --flaeche: #ffffff;
-  --flaeche-pdf: #e8e8e8;
-  --flaeche-chat: #fafafa;
   --tinte: #1f1f1f;
-  --leise: #5f5f5f;
-  --linie: #d6d6d6;
   --akzent: #0f5fb8;
   --auf-akzent: #ffffff;
   --akzent-zwei: #b87400;
-  --gewaehlt: #e8eef5;
-  --zeile-aktiv: #f5f5f5;
   --auswahl: #b9d6f5;
   --fehler: #b3261e;
   --hinweis: #fbf0cc;
@@ -137,18 +141,11 @@
 
 [data-thema='neutral-dunkel'] {
   color-scheme: dark;
-  --grund: #181818;
   --flaeche: #222222;
-  --flaeche-pdf: #121212;
-  --flaeche-chat: #262626;
   --tinte: #e4e4e4;
-  --leise: #a3a3a3;
-  --linie: #3d3d3d;
   --akzent: #7ab8f5;
   --auf-akzent: #0b1c2e;
   --akzent-zwei: #e0a84a;
-  --gewaehlt: #333a42;
-  --zeile-aktiv: #2a2a2a;
   --auswahl: #2f4f70;
   --fehler: #ff9a94;
   --hinweis: #42381e;
@@ -162,18 +159,11 @@
 
 [data-thema='github-hell'] {
   color-scheme: light;
-  --grund: #f6f8fa;
   --flaeche: #ffffff;
-  --flaeche-pdf: #eaeef2;
-  --flaeche-chat: #f6f8fa;
   --tinte: #1f2328;
-  --leise: #59636e;
-  --linie: #d1d9e0;
   --akzent: #0969da;
   --auf-akzent: #ffffff;
   --akzent-zwei: #9a6700;
-  --gewaehlt: #ddf4ff;
-  --zeile-aktiv: #f6f8fa;
   --auswahl: #b6e3ff;
   --fehler: #cf222e;
   --hinweis: #fff8c5;
@@ -187,18 +177,11 @@
 
 [data-thema='github-dunkel'] {
   color-scheme: dark;
-  --grund: #010409;
-  --flaeche: #0d1117;
-  --flaeche-pdf: #010409;
-  --flaeche-chat: #151b23;
+  --flaeche: #151b23;
   --tinte: #f0f6fc;
-  --leise: #9198a1;
-  --linie: #3d444d;
   --akzent: #4493f8;
   --auf-akzent: #010409;
   --akzent-zwei: #d29922;
-  --gewaehlt: #1c2a3f;
-  --zeile-aktiv: #151b23;
   --auswahl: #1f4a80;
   --fehler: #f85149;
   --hinweis: #3b2e0a;
@@ -212,18 +195,11 @@
 
 [data-thema='solarized-hell'] {
   color-scheme: light;
-  --grund: #eee8d5;
   --flaeche: #fdf6e3;
-  --flaeche-pdf: #e4ddc8;
-  --flaeche-chat: #f7f0dc;
-  --tinte: #3c5057;
-  --leise: #54696f;
-  --linie: #d5cdb6;
+  --tinte: #2b3d44;
   --akzent: #1f6fa8;
   --auf-akzent: #fdf6e3;
   --akzent-zwei: #b58900;
-  --gewaehlt: #e9e2cc;
-  --zeile-aktiv: #f5eed9;
   --auswahl: #cfdfd9;
   --fehler: #dc322f;
   --hinweis: #f3e3ae;
@@ -237,18 +213,11 @@
 
 [data-thema='solarized-dunkel'] {
   color-scheme: dark;
-  --grund: #00212b;
   --flaeche: #002b36;
-  --flaeche-pdf: #001a22;
-  --flaeche-chat: #073642;
-  --tinte: #a9b7b8;
-  --leise: #839496;
-  --linie: #1d4a56;
+  --tinte: #c9d3d3;
   --akzent: #4aa3df;
   --auf-akzent: #00212b;
   --akzent-zwei: #b58900;
-  --gewaehlt: #0f4350;
-  --zeile-aktiv: #073642;
   --auswahl: #1a5564;
   --fehler: #ff7b72;
   --hinweis: #4a3d0a;
@@ -262,18 +231,11 @@
 
 [data-thema='nord'] {
   color-scheme: dark;
-  --grund: #292e39;
   --flaeche: #2e3440;
-  --flaeche-pdf: #242933;
-  --flaeche-chat: #353c4a;
   --tinte: #eceff4;
-  --leise: #aeb8c9;
-  --linie: #4c566a;
   --akzent: #88c0d0;
   --auf-akzent: #242933;
   --akzent-zwei: #ebcb8b;
-  --gewaehlt: #434c5e;
-  --zeile-aktiv: #363d4b;
   --auswahl: #4b6076;
   --fehler: #e8909a;
   --hinweis: #5a5038;
@@ -287,18 +249,11 @@
 
 [data-thema='dracula'] {
   color-scheme: dark;
-  --grund: #21222c;
   --flaeche: #282a36;
-  --flaeche-pdf: #191a21;
-  --flaeche-chat: #2f3140;
   --tinte: #f8f8f2;
-  --leise: #a9b0cc;
-  --linie: #44475a;
   --akzent: #bd93f9;
   --auf-akzent: #21222c;
   --akzent-zwei: #ffb86c;
-  --gewaehlt: #44475a;
-  --zeile-aktiv: #313342;
   --auswahl: #565a78;
   --fehler: #ff7b7b;
   --hinweis: #5a4a2e;
@@ -312,18 +267,11 @@
 
 [data-thema='gruvbox'] {
   color-scheme: dark;
-  --grund: #1d2021;
   --flaeche: #282828;
-  --flaeche-pdf: #161819;
-  --flaeche-chat: #32302f;
   --tinte: #ebdbb2;
-  --leise: #b8a994;
-  --linie: #504945;
   --akzent: #fabd2f;
   --auf-akzent: #1d2021;
   --akzent-zwei: #fe8019;
-  --gewaehlt: #45403c;
-  --zeile-aktiv: #32302f;
   --auswahl: #5a5348;
   --fehler: #fb6a5a;
   --hinweis: #54461f;
@@ -337,18 +285,11 @@
 
 [data-thema='one-dark'] {
   color-scheme: dark;
-  --grund: #21252b;
   --flaeche: #282c34;
-  --flaeche-pdf: #1b1e23;
-  --flaeche-chat: #2c313a;
   --tinte: #d0d5de;
-  --leise: #969eac;
-  --linie: #3e4451;
   --akzent: #61afef;
   --auf-akzent: #1b1e23;
   --akzent-zwei: #e5c07b;
-  --gewaehlt: #3a4150;
-  --zeile-aktiv: #2f343e;
   --auswahl: #435066;
   --fehler: #ef8b93;
   --hinweis: #4d4430;
@@ -358,4 +299,46 @@
   --code-pfad: var(--code-mathe);
   --code-kommentar: #8b93a1;
   --schatten: 0 12px 36px #00000080;
+}
+
+/* Abstufungen der übrigen Themes, im selben Verhältnis wie bei Texwell hell und dunkel. */
+:is([data-thema='neutral-hell'], [data-thema='github-hell'], [data-thema='solarized-hell']) {
+  --grund: color-mix(in srgb, var(--tinte) 6%, var(--flaeche));
+  --flaeche-pdf: color-mix(in srgb, var(--tinte) 11%, var(--flaeche));
+  --flaeche-chat: color-mix(in srgb, var(--tinte) 3%, var(--flaeche));
+  --leise: color-mix(in srgb, var(--tinte) 78%, var(--flaeche));
+  --linie: color-mix(in srgb, var(--tinte) 19%, var(--flaeche));
+  --gewaehlt: color-mix(in srgb, var(--akzent) 12%, var(--flaeche));
+  --zeile-aktiv: color-mix(in srgb, var(--tinte) 5%, var(--flaeche));
+}
+
+:is([data-thema='neutral-dunkel'], [data-thema='github-dunkel'], [data-thema='solarized-dunkel'], [data-thema='nord'], [data-thema='dracula'], [data-thema='gruvbox'], [data-thema='one-dark']) {
+  --grund: color-mix(in srgb, #000000 28%, var(--flaeche));
+  --flaeche-pdf: color-mix(in srgb, #000000 43%, var(--flaeche));
+  --flaeche-chat: color-mix(in srgb, var(--tinte) 2%, var(--flaeche));
+  --leise: color-mix(in srgb, var(--tinte) 70%, var(--flaeche));
+  --linie: color-mix(in srgb, var(--tinte) 15%, var(--flaeche));
+  --gewaehlt: color-mix(in srgb, var(--tinte) 10%, var(--flaeche));
+  --zeile-aktiv: color-mix(in srgb, var(--tinte) 5%, var(--flaeche));
+}
+
+/* Akzentfarbe der App, unabhängig vom Theme. --ton ist auf Weiß gut lesbar, --pastell füllt Flächen. */
+[data-akzent='salbei'] { --ton: #4b6a51; --pastell: #bcd8c0; }
+[data-akzent='minze'] { --ton: #1f6e65; --pastell: #aee0d6; }
+[data-akzent='himmel'] { --ton: #2f6390; --pastell: #b5d6f2; }
+[data-akzent='flieder'] { --ton: #6a52a0; --pastell: #d0c3f1; }
+[data-akzent='rose'] { --ton: #9a3f66; --pastell: #f3c1d3; }
+[data-akzent='koralle'] { --ton: #a3423b; --pastell: #f6bdb6; }
+[data-akzent='pfirsich'] { --ton: #955029; --pastell: #f8cdb0; }
+[data-akzent='honig'] { --ton: #7a5a10; --pastell: #f2dd9c; }
+:root[data-akzent] { --akzent-fuell: var(--pastell); --auf-akzent: #1d2623; }
+:root[data-akzent][data-art='hell'] {
+  --akzent: var(--ton);
+  --gewaehlt: color-mix(in srgb, var(--pastell) 40%, var(--flaeche));
+  --auswahl: color-mix(in srgb, var(--pastell) 75%, var(--flaeche));
+}
+:root[data-akzent][data-art='dunkel'] {
+  --akzent: var(--pastell);
+  --gewaehlt: color-mix(in srgb, var(--pastell) 16%, var(--flaeche));
+  --auswahl: color-mix(in srgb, var(--pastell) 32%, var(--flaeche));
 }

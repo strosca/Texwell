@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useState } from 'react'
 import { melden } from '../../gemeinsam/meldung'
 import { useKompilieren, zielBestimmen } from '../kompilieren/kompilieren'
+import { zeileImPdf } from '../pdf/PdfReiter'
 import { useProjekt } from '../projekt/projekt'
 import { texte } from '../projekt/texte'
 import { useDokumente } from './dokumente'
@@ -36,7 +37,11 @@ export function GliederungReiter() {
     <nav className="baum" aria-label="Gliederung">
       <div className="liste">
         {punkte.map((p, i) => (
-          <button key={i} className={`zeile ${p.pfad === aktiv ? '' : 'woanders'}`} style={{ paddingLeft: 10 + p.tiefe * 14 }} title={`${p.nummer} ${p.titel}`.trim() + `\n${p.pfad}`} onClick={() => void springen(p.pfad, p.zeile).catch(melden)}>
+          <button key={i} className={`zeile ${p.pfad === aktiv ? '' : 'woanders'}`} style={{ paddingLeft: 10 + p.tiefe * 14 }} title={`${p.nummer} ${p.titel}`.trim() + `\n${p.pfad}`} onClick={() => {
+            void springen(p.pfad, p.zeile).catch(melden)
+            // Neue Überschriften stehen noch nicht im PDF, dann bleibt es, wo es ist.
+            void zeileImPdf(p.pfad, p.zeile, true, true).catch(() => {})
+          }}>
             <span>{p.nummer && <i className="nummer">{p.nummer}</i>}{p.titel}</span>
           </button>
         ))}

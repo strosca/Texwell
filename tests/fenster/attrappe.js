@@ -76,7 +76,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
       }
     },
     pdf_lesen: () => bild, pdf_uebernehmen: () => { bild = pdf('mit Fehlern') },
-    zum_pdf: ({ zeile }) => { window.gefragt = zeile; return { seite: 2, x: 72, y: 100, breite: 300, hoehe: 20 } },
+    zum_pdf: ({ zeile, titel }) => { window.gefragt = zeile; window.titelGefragt = titel; return { seite: 2, x: 72, y: 100, breite: 300, hoehe: 20 } },
     zum_text: (a) => { window.geklickt = a; return { pfad: 'kapitel/03-theorie.tex', zeile: 7 } },
     einstellungen_lesen: () => einst, projekt_merken: () => einst, projekt_vergessen: ({ pfad }) => { einst.zuletzt = einst.zuletzt.filter((p) => p !== pfad); return einst }, thema_merken: ({ thema }) => { einst.thema = thema },
     layout_merken: ({ pfad, layout }) => { einst.layouts[pfad] = layout },
@@ -101,6 +101,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     datei_duplizieren: ({ pfad }) => { const [, ordner, stamm, endung] = /^(.*\/)?([^/]*)(\.[^.]*)$/.exec(pfad); const name = stamm + '-kopie' + endung; f[(ordner ?? '') + name] = f[pfad]; return name },
     claude_fenster_merken: ({ groesse }) => { einst.claudeFenster = groesse },
     formatier_hinweis_merken: ({ an }) => { einst.formatierHinweis = an },
+    akzent_merken: ({ akzent }) => { einst.akzent = akzent },
     autosave_merken: ({ werte }) => { einst.autosave = werte }, neues_fenster: () => { window.neueFenster = (window.neueFenster ?? 0) + 1 },
     zoom_merken: ({ zoom }) => { einst.zoom = zoom },
     'plugin:window|is_maximized': () => !!window.gross, 'plugin:window|minimize': () => { window.fensterwunsch = 'minimieren' }, 'plugin:window|close': () => { window.fensterwunsch = 'schliessen' },
@@ -308,6 +309,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     sprache_einrichten: async () => { for (const n of [0.3, 0.7]) { melden('sprache-stand', ['Rechtschreibprüfung wird geladen', n]); await new Promise((ok) => setTimeout(ok, 200)) } window.ltex.da = true; sessionStorage.ltex = '' },
     sprache_merken: ({ werte }) => { einst.sprache = werte },
     sprache_starten: ({ ausgabe }) => { ltexId = ausgabe.id; ltexNr = 0; return ++window.ltex.starts },
+    sprache_unbekannt: ({ woerter }) => woerter.filter((w) => !/Ruhe|^Phasen$/.test(w)),
     sprache_beenden: () => { window.ltex.beendet++ },
     sprache_senden: ({ zeile }) => {
       const n = JSON.parse(zeile), p = n.params

@@ -7,7 +7,7 @@ import { Fensterknoepfe, ziehbar } from '../../app/Fensterleiste'
 import { Hinweis } from '../../gemeinsam/Hinweis'
 import { melden } from '../../gemeinsam/meldung'
 import { rust, type Stelle } from '../../gemeinsam/rust'
-import { themaAnwenden } from '../../theme/themen'
+import { akzentAnwenden, themaAnwenden } from '../../theme/themen'
 import { useKompilieren } from '../kompilieren/kompilieren'
 import { useProjekt } from '../projekt/projekt'
 import { blatt, wuenschen, type Spiegel } from './fenster'
@@ -16,6 +16,7 @@ import { PdfReiter, PdfSeite, PdfWerkzeuge, sucheOeffnen } from './PdfReiter'
 let zoom = 100
 function uebernehmen(s: Spiegel) {
   themaAnwenden(s.thema)
+  akzentAnwenden(s.akzent)
   if (s.zoom !== zoom) void getCurrentWebview().setZoom((zoom = s.zoom) / 100).catch(melden)
   // Nur beim ersten Mal: Danach weiß dieses Fenster selbst, wo gelesen wird.
   if (!useProjekt.getState().projekt) blatt.ort = s.ort

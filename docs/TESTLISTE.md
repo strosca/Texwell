@@ -11,8 +11,20 @@
 - [ ] Während Claude arbeitet, selbst in derselben Datei weiterschreiben, erst an anderer, dann an derselben Stelle.
 - [ ] Abgemeldet „Anmelden“ im Chat anklicken: Ein eigenes Fenster führt durch die Anmeldung, danach geht es im Chat weiter.
 
+## Sprachprüfung, Farben, Historie und Git
+
+- [ ] Einen deiner Berichte öffnen: Unten stehen nur noch echte Fehler. Fehlt einer, der dir aufgefallen war?
+- [ ] Ein paar Seiten normal schreiben: Meldet Texwell noch richtige Wörter?
+- [ ] Das PDF stark dimmen und schnell scrollen: Blitzt noch etwas auf? Auch im eigenen PDF-Fenster.
+- [ ] Einstellungen: jede Akzentfarbe einmal ansehen, hell und dunkel. Dann ein paar Themes: Alles färbt sich mit, das Logo bleibt.
+- [ ] In Git und Historie die Trennwand ziehen, mit schmalem und breitem Reiter.
+- [ ] Im Git-Reiter eine Datei anklicken und über „Commits“ zurück. In der Historie eine Datei mit dem Pfeil zurückholen.
+
 ## Liste vom 02.01.2027
 
+- [ ] In der Gliederung eine Überschrift anklicken: Springt auch das PDF zur richtigen Stelle?
+- [ ] Einen Namen markieren, Rechtsklick, „Vor Claude verbergen“: Gefallen dir Farbe und Schloss?
+- [ ] Ein älteres Projekt öffnen: Die Zeile für `\private` ist da, und es kompiliert.
 - [ ] Texwell startet maximiert, die Taskleiste bleibt zu sehen.
 - [ ] Etwas tippen: Unten steht „Noch nicht kompiliert“, bis das PDF neu ist.
 - [ ] Einstellungen, „Von selbst speichern“: Passt dir die Zeit von 5 s?
@@ -34,7 +46,7 @@
 
 - [ ] „Vorlagen“, „Neue Vorlage“ und deine Bachelorarbeit wählen. Sieht das Deckblatt aus wie vorher, mit Platzhaltern für Name, Titel, Datum und Matrikelnummer?
 - [ ] Unter „Kapitel“ etwas anhaken: Die Überschrift kommt mit ihrem Titel in die Vorlage, ohne Text. Passt das so?
-- [ ] Aus dem Mesys-Bericht ableiten: Sind alle drei Namen und Matrikelnummern ersetzt?
+- [ ] Aus einem Bericht mit mehreren Verfassern ableiten: Sind alle drei Namen und Matrikelnummern ersetzt?
 - [ ] Ist unter „Das steht noch darin“ noch etwas, das weg soll? Fehlt etwas, das bleiben sollte?
 - [ ] Claude etwas ändern lassen, mit „Rückgängig“ zurücknehmen, dann speichern.
 - [ ] „Neues Projekt“, „Konfigurieren“: Oben stehen leeres Projekt und eigene Angaben, darunter deine Vorlagen. Dort „Neue Vorlage“ ausprobieren.
@@ -104,7 +116,7 @@
 ## Git, ZIP und Formatieren
 
 - [ ] Oben „Git“, „Git einrichten“, eine Nachricht schreiben, „Commit“. „Auf GitHub anlegen“ öffnet den Browser. Die Adresse eintragen, dann „Push“. **Klappt die Anmeldung bei GitHub?** Das konnte nur gegen ein lokales Repository geprüft werden.
-- [ ] Im Git-Reiter steht rechts der Graph der Commits. Ein Klick auf eine Datei zeigt ihre Änderung, ein zweiter Klick wieder den Graphen.
+- [ ] Im Git-Reiter steht rechts der Graph der Commits. Ein Klick auf eine Datei zeigt ihre Änderung, der Reiter „Commits“ wieder den Graphen.
 - [ ] Auf GitHub eine Datei ändern, in Texwell „Pull“: Die Änderung ist da.
 - [ ] Dieselbe Zeile auf GitHub und in Texwell ändern, Commit, dann „Pull“: Texwell zeigt beide Fassungen zur Wahl.
 - [ ] Startseite, „Importieren“, „ZIP-Datei“ mit einem Export aus Overleaf. Danach im Menü am Projektnamen „Als ZIP exportieren“.

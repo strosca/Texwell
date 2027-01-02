@@ -10,7 +10,7 @@ Lagrange Laguerre Landau Langevin Laplace Laurent Lebesgue Legendre Leibniz Lenn
 Mathieu Maxwell Menger Mercator Michelson Mie Miller Minkowski Möbius Monte Moore Morse Navier Nernst Neumann Newton Nicolson Noether Nyquist Ohm Onsager Padé Parseval Pascal Pauli Peano Péclet
 Peltier Penrose Perot Petrov Pearson Planck Plancherel Poincaré Poiseuille Poisson Prandtl Rabi Raman Raphson Rayleigh Reynolds Riccati Riemann Ritz Runge Rutherford Rydberg Sankey Schmidt Schottky
 Schrödinger Schur Schwarz Schwarzschild Seebeck Seidel Shannon Sierpinski Sierpiński Simpson Snellius Sobolev Sommerfeld Stefan Stirling Stokes Strouhal Student Sturm Taylor Tesla Thévenin Tikhonov Toeplitz Torricelli
-Townsend Tucker Turing Vandermonde Venn Verlet Volta Volterra Vries Waals Weber Weierstraß Welch Wentzel Weyl Wheatstone Wien Wiener Wronski Young Zeeman Zener`
+Townsend Tucker Turing Vandermonde Venn Verlet Volta Volterra Vries Waals Weber Weierstraß Welch Linnik Blackman Savitzky Golay Mirau Kaiser Parzen Gabor Lissajous Nipkow Gouy Sagnac Hilbert Daubechies Simulink Thorlabs Zeiss Keysight Tektronix Arduino Siemens Bosch Wentzel Weyl Wheatstone Wien Wiener Wronski Young Zeeman Zener`
 
 const WOERTER = `adiabatisch affin Allpass anharmonisch anisotrop Anisotropie antisymmetrisch aperiodisch äquidistant äquipotential Attraktor bifurkieren Bifurkation Bifurkationsdiagramm biharmonisch bijektiv bilinear Bilinearform
 Box-Counting chaotisch charakteristisch deterministisch diagonalisierbar Diagonalisierbarkeit Diffeomorphismus differenzierbar Differenzierbarkeit diffusiv Dimensionslosigkeit Diskretisierung Diskretisierungsfehler dispersiv dissipativ
@@ -25,8 +25,11 @@ Quantisierung Rauschterm Rekursion rekursiv Relaxationszeit renormieren Renormie
 selbstähnlich Separatrix singulär Singularität Singulärwertzerlegung Skalarprodukt skalieren Skyrmion Soliton Spektraldichte Spinnwebdiagramm Spinor Standardabweichung stetig Steifigkeit stochastisch strukturstabil Substitution superdiffusiv
 surjektiv symplektisch Tiefpass Tensorprodukt Topologie topologisch Trajektorie transient Transversalwelle Trennungsansatz trigonometrisch triklin Turbulenz überabzählbar überdämpft Übertragungsfunktion überbestimmt unitär Unitarität unterbestimmt unterdämpft Variationsprinzip
 Vektorraum Verzweigungspunkt Viskosität wegunabhängig Wellenpaket Wellenvektor Wellenzahl Wirkungsquantum wohldefiniert Zeitentwicklungsoperator Zeitinvarianz zeitinvariant Zeitskala Zentraldifferenz zustandsabhängig Zustandsraum Zustandssumme zyklisch
+Kollimierung kollimieren Kosinusterm Sinusterm feinschrittig grobschrittig Piezo Piezos Piezoaktor Piezoaktuator Aktuator Jitter Fit Fits Unwrapping Aliasing Dithering Speckle Chirp Peak Peaks
+Interferogramm Anti-Windup Windup Simulink Simscape Stateflow Matlab Workspace Script Toolbox Plugin Feedforward Feedback Setup Setpoint Offset Overshoot Sampling Trigger Testbench Firmware Dashboard Backend Frontend
+ausregeln einregeln nachregeln Ausregelzeit überschwingen Überschwingweite Anregelzeit Sollwertsprung Lastsprung Momentenquelle Stellgröße Regelstrecke
 Backpropagation Datensatz Datensätze Embedding Encoder Decoder Framework Hyperparameter Kreuzvalidierung Overfitting Python Regularisierung Tokenizer Trainingsdaten Transformer vortrainiert
-rad rel min max arg sgn grad rot div Abb Tab Gl Kap ca bzw ggf vgl`
+soll ist arctan arcsin arccos tanh sinh cosh nm µm mm cm km kg mg ms µs ns Hz kHz MHz GHz kW MW mV kV mA kN Nm kPa MPa dB dBm bit kbit Mbit kB MB GB Sa kSa MSa GSa rad rel min max arg sgn grad rot div Abb Tab Gl Kap ca bzw ggf vgl`
 
 const teile = (t: string) => t.split(/\s+/).filter(Boolean)
 const namen = new Set(teile(NAMEN).flatMap((n) => [n, `${n}s`]))

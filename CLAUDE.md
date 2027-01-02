@@ -42,10 +42,12 @@ src/                      Oberfläche (React, TypeScript)
     Fensterleiste.tsx     Ersatz für die Titelleiste von Windows, Fläche zum Ziehen des Fensters
     zoom.ts               Größe der ganzen Oberfläche (Strg und Plus oder Minus)
   gemeinsam/rust.ts       einzige Verbindung zum Rust-Teil
+  gemeinsam/Teiler.tsx    ziehbare Trennwand zwischen zwei Bereichen
   module/dateien/         Dateibaum
   module/editor/          CodeMirror, struktur.ts und uebersicht.ts (Linien, Klammerfarben, Einklappen), suchfeld.ts (Strg+F), gliederung.ts (Überschriften mit Nummern wie im PDF), dokumente.ts (Autosave, Konflikte),
                           pfade.ts (Dateipfade im Text: Farbe, Vorschau, Strg+Klick),
                           verweise.ts (eigene Befehle, wohin Strg+Klick führt),
+                          privatzeichen.ts (Schloss und Farbe für \private),
                           vorschlaege.ts (eigene Befehle, \ref, Dateien, \cite nach Autor, Titel und Jahr)
   module/formatieren/     Strg+Alt+F: ordnen.ts (Einzüge, Umbrüche, bündige Tabellen), formatieren.ts, Formatierstand.tsx (in der Statusleiste)
   module/git/             git.ts (Commit, Push, Pull), GitReiter, Commits.tsx (Graph), Konflikt, stellen.ts (Konfliktzeichen zerlegen)
@@ -57,6 +59,7 @@ src/                      Oberfläche (React, TypeScript)
   module/historie/        historie.ts (wann ein Stand entsteht, Zurückgehen), graph.ts und Aeste.tsx (Äste, auch für Git), Vergleich
   module/sprache/         Rechtschreibung und Grammatik: sprache.ts (wann geprüft wird, lebt außerhalb von React),
                           ltex.ts (Gespräch mit LTeX+), text.ts (Sprache erkennen, falsche Funde verwerfen),
+                          regeln.ts (eigene Regeln für Kommas, das/dass, Einzahl und Mehrzahl), zweitmeinung.ts (Wörterbuch von Windows),
                           fachwoerter.ts (Namen und Fachwörter, die LTeX+ nicht kennt),
                           unterstreichen.ts, karte.ts (Vorschläge per Klick), Funde.tsx (Liste, Statusleiste)
   module/zeichnen/        Vektorgrafiken: flaeche.ts (Maus, Auswahl, Formen), geometrie.ts,
@@ -89,7 +92,7 @@ src-tauri/src/            Windows-Teil (Rust)
                           vorspann.rs und .tex (geladene Pakete als TeX-Format wiederverwenden),
                           abgeschottet.rs (PDF für Claude, prüft jede gelesene Datei)
   git/                    ruft das installierte git.exe auf, Fehler auf Deutsch
-  sprache/                LTeX+ laden, starten, Nachrichten durchreichen
+  sprache/                LTeX+ laden, starten, Nachrichten durchreichen; windows_buch.rs (Wörterbuch von Windows)
   pdf/                    eigenes Fenster für das PDF: öffnen, Lage merken, passenden Bildschirm finden
   zeichnen/               PDF-Seite zu SVG (pdftocairo), SVG zu PDF (unsichtbares WebView2-Fenster)
   zuschneiden/            Seiten eines PDFs weglassen, zuschneiden, ersetzen (lopdf)
@@ -131,6 +134,8 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Die Historie löscht Inhalte erst, wenn die neue Liste geschrieben ist, und fasst nichts an, was sie nicht sichern konnte. Vor jedem Wiederherstellen entsteht ein Stand mit `zwang`.
 - LTeX+ bekommt den Text aus `vorbereiten`. Dabei darf sich keine Stelle verschieben, also nur gleich lang ersetzen.
 - Falsche Funde gehören in `stimmt` (`text.ts`), mit Test. Wörterbuch und abgeschaltete Regeln filtert Texwell selbst, LTeX+ weiß davon nichts.
+- `regeln.ts` meldet nur Eindeutiges. Jede neue Regel braucht Sätze, bei denen sie still bleibt, und eine Messung an echten Texten.
+- Ein Theme nennt nur Fläche, Schrift, Akzent und Codefarben. Abstufungen stehen einmal für alle in `theme.css`. Ob es hell oder dunkel ist, steht in `data-art`. Das Logo hat feste Farben.
 - LTeX+ bekommt den Text jedes Mal neu geöffnet, nie als Änderung (`didChange`). Sonst verschweigt es Fehler am zuletzt getippten Wort.
 - Der Formatierer ändert nur Leerraum, der im PDF nichts ausmacht. `leerraumAenderungen` prüft das und bricht sonst ab. Im Zweifel eine Stelle in Ruhe lassen. Zweimal formatieren muss dasselbe ergeben wie einmal.
 - Git läuft ohne Job-Objekt, weil die Anmeldung einen Browser öffnen kann. Pfade gehen über die Standardeingabe, nie in die Befehlszeile.

@@ -6,9 +6,9 @@ import { zoomen } from '../../app/zoom'
 import { melden } from '../../gemeinsam/meldung'
 import { rust } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
-import { THEMEN } from '../../theme/themen'
+import { AKZENTE, THEMEN } from '../../theme/themen'
 import { AUTOSAVE } from '../editor/dokumente'
-import { autosaveWaehlen, themaWaehlen, useProjekt } from '../projekt/projekt'
+import { akzentWaehlen, autosaveWaehlen, themaWaehlen, useProjekt } from '../projekt/projekt'
 import { dauer } from '../../app/speicherstand'
 
 const ZEITEN = [1, 3, 5, 10, 30, 60, 120, 300]
@@ -25,6 +25,17 @@ function Themen() {
           <span className="probe" data-thema={t.id}><i><b className="befehl" /><b className="argument" /><b className="mathe" /><b className="text" /></i></span>
           {t.name}
         </button>
+      ))}
+    </div>
+  )
+}
+
+function Akzente() {
+  const akzent = useProjekt((s) => s.einstellungen.akzent) ?? null
+  return (
+    <div className="akzente" role="radiogroup" aria-label="Akzentfarbe">
+      {[{ id: null, name: 'Vom Theme' }, ...AKZENTE].map((a) => (
+        <button key={a.name} role="radio" aria-checked={akzent === a.id} title={a.name} className="akzentwahl" onClick={() => akzentWaehlen(a.id)}><i data-akzent={a.id ?? undefined} />{a.name}</button>
       ))}
     </div>
   )
@@ -54,6 +65,9 @@ export function Allgemein() {
     <>
       <section>
         <h2>Aussehen</h2>
+        <h3>Akzentfarbe der App</h3>
+        <Akzente />
+        <h3>Theme</h3>
         <Themen />
         <div className="regel">
           <span>Größe der Oberfläche<small>Auch mit Strg und Plus oder Minus.</small></span>

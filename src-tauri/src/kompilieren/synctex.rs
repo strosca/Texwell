@@ -39,20 +39,21 @@ fn entziffern(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-/// Führt synctex aus und liefert die Angaben des ersten Treffers.
-fn fragen(tex: &Tex, orte: &Orte, args: &[String]) -> Ergebnis<Option<HashMap<String, String>>> {
+/// Führt synctex aus und liefert die Angaben aller Treffer.
+fn fragen(tex: &Tex, orte: &Orte, args: &[String]) -> Ergebnis<Vec<HashMap<String, String>>> {
     let mut befehl = tex.befehl("synctex.exe");
     befehl.args(args).current_dir(&orte.ordner);
     let roh = roh_ausfuehren(&mut befehl).map_err(|e| fehler("SyncTeX ließ sich nicht starten", e))?;
-    let mut werte = HashMap::new();
+    let mut alle = vec![HashMap::<String, String>::new()];
     for zeile in entziffern(&roh).lines() {
         let Some((name, wert)) = zeile.split_once(':') else { continue };
-        if name == "Output" && werte.contains_key("Page") {
-            break; // ab hier der nächste Treffer
+        if name == "Output" && alle.last().is_some_and(|w| w.contains_key("Page")) {
+            alle.push(HashMap::new());
         }
-        werte.entry(name.to_owned()).or_insert_with(|| wert.trim().to_owned());
+        alle.last_mut().unwrap().entry(name.to_owned()).or_insert_with(|| wert.trim().to_owned());
     }
-    Ok((werte.contains_key("Page") || werte.contains_key("Line")).then_some(werte))
+    alle.retain(|w| w.contains_key("Page") || w.contains_key("Line"));
+    Ok(alle)
 }
 
 fn roh_ausfuehren(befehl: &mut std::process::Command) -> std::io::Result<Vec<u8>> {
@@ -70,21 +71,25 @@ fn roh_ausfuehren(befehl: &mut std::process::Command) -> std::io::Result<Vec<u8>
     Ok(aus)
 }
 
-pub fn zum_pdf(tex: &Tex, projekt: &Path, haupt: &str, pfad: &str, zeile: u32) -> Ergebnis<Option<Stelle>> {
+/// `titel`: In der Zeile steht eine Überschrift. Beginnt sie eine neue Seite, gehört auch der Fuß der
+/// vorigen zu dieser Zeile. Dann zählt die letzte Seite.
+pub fn zum_pdf(tex: &Tex, projekt: &Path, haupt: &str, pfad: &str, zeile: u32, titel: bool) -> Ergebnis<Option<Stelle>> {
     let orte = Orte::neu(projekt, haupt)?;
     let datei = aufloesen(projekt, pfad)?;
     // Was TeX über den Projektordner gefunden hat, heißt im PDF `…/Arbeit/../Arbeit/kapitel.tex`.
     let umweg = orte.hinauf().map(|h| format!("{}/{h}/{pfad}", orte.ordner.display()));
-    let mut antwort = None;
+    let mut antwort = Vec::new();
     for name in std::iter::once(datei.to_string_lossy().into_owned()).chain(umweg) {
         let stelle = format!("{zeile}:1:{}", name.replace('\\', "/"));
         let args = ["view".into(), "-i".into(), stelle, "-o".into(), format!(".texwell/anzeige/{}.pdf", orte.stamm)];
         antwort = fragen(tex, &orte, &args)?;
-        if antwort.is_some() {
+        if !antwort.is_empty() {
             break;
         }
     }
-    let Some(w) = antwort else { return Ok(None) };
+    let seite = |w: &HashMap<String, String>| w.get("Page").and_then(|s| s.parse::<u32>().ok());
+    let letzte = antwort.iter().filter_map(seite).max();
+    let Some(w) = antwort.iter().find(|w| !titel || seite(w) == letzte) else { return Ok(None) };
     let zahl = |n: &str| w.get(n).and_then(|t| t.parse::<f64>().ok());
     Ok((|| {
         let (h, v, breite, hoehe) = (zahl("h")?, zahl("v")?, zahl("W")?, zahl("H")?);
@@ -95,7 +100,7 @@ pub fn zum_pdf(tex: &Tex, projekt: &Path, haupt: &str, pfad: &str, zeile: u32) -
 pub fn zum_text(tex: &Tex, projekt: &Path, haupt: &str, seite: u32, x: f64, y: f64) -> Ergebnis<Option<Zeile>> {
     let orte = Orte::neu(projekt, haupt)?;
     let args = ["edit".into(), "-o".into(), format!("{seite}:{x}:{y}:.texwell/anzeige/{}.pdf", orte.stamm)];
-    let Some(w) = fragen(tex, &orte, &args)? else { return Ok(None) };
+    let Some(w) = fragen(tex, &orte, &args)?.into_iter().next() else { return Ok(None) };
     Ok((|| {
         let zeile = w.get("Line")?.parse().ok()?;
         // Auflösen gleicht `/./`, kurze Windows-Namen und Groß-/Kleinschreibung an.

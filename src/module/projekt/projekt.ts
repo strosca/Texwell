@@ -2,7 +2,7 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { create } from 'zustand'
 import { melden, useMeldung } from '../../gemeinsam/meldung'
 import { rust, type Autosave, type Einstellungen, type Eintrag, type Projekt, type Projekteinstellungen } from '../../gemeinsam/rust'
-import { themaAnwenden } from '../../theme/themen'
+import { akzentAnwenden, themaAnwenden } from '../../theme/themen'
 import { allesSichern, autosaveSetzen, dokumente, useDokumente } from '../editor/dokumente'
 
 type Zustand = { bereit: boolean; projekt: Projekt | null; baum: Eintrag[]; einstellungen: Einstellungen }
@@ -32,6 +32,12 @@ export function themaWaehlen(thema: string | null) {
   void rust.themaMerken(thema).catch(melden)
 }
 
+export function akzentWaehlen(akzent: string | null) {
+  akzentAnwenden(akzent)
+  setzen((s) => ({ einstellungen: { ...s.einstellungen, akzent } }))
+  void rust.akzentMerken(akzent).catch(melden)
+}
+
 useProjekt.subscribe((s, vorher) => { if (s.einstellungen.autosave !== vorher.einstellungen.autosave) autosaveSetzen(s.einstellungen.autosave) })
 export function autosaveWaehlen(autosave: Autosave) {
   setzen((s) => ({ einstellungen: { ...s.einstellungen, autosave } }))
@@ -46,6 +52,7 @@ export async function einstellungenAuffrischen() {
   // Hat der Nutzer inzwischen hier etwas umgestellt, gilt das.
   if (jetzt().einstellungen !== vorher || JSON.stringify(neu) === JSON.stringify(vorher)) return
   if (neu.thema !== vorher.thema) themaAnwenden(neu.thema)
+  akzentAnwenden(neu.akzent)
   setzen({ einstellungen: neu })
 }
 
@@ -54,6 +61,7 @@ export async function starten() {
   try {
     const einstellungen = await rust.einstellungen()
     themaAnwenden(einstellungen.thema)
+    akzentAnwenden(einstellungen.akzent)
     setzen({ einstellungen })
   } catch (e) {
     melden(e)

@@ -12,6 +12,8 @@ import { projekteinstellungen, useProjekt } from '../projekt/projekt'
 import { texte } from '../projekt/texte'
 import { Ltex, type Bereich, type Diagnose } from './ltex'
 import { gleicheStelle, imWoerterbuch, istRechtschreibung, LATEX, spracheErkennen, stimmt, umfeld, vorbereiten, wortteile, zuPruefen, type Sprachwahl } from './text'
+import { eigeneFunde } from './regeln'
+import { inOrdnung, zitierteNamen } from './zweitmeinung'
 import { fundBei, fundeIn, fundeSetzen, type Fund } from './unterstreichen'
 
 const PAUSE = 500
@@ -100,6 +102,51 @@ const auswerten = (doc: Text, text: string, funde: Diagnose[], streng: boolean):
   funde.map((d) => ({ von: stelle(doc, d.range.start), bis: stelle(doc, d.range.end), regel: d.code, meldung: d.message.replace(/^'[^']*': /, ''), diagnose: d }))
     .filter((f) => f.bis > f.von && stimmt(text, f.von, f.bis, f.regel, streng))
 
+/** Texwells eigene Regeln, für Deutsch. Was LTeX+ an derselben Stelle meldet, geht vor. */
+function ergaenzen(doc: Text, text: string, funde: Fund[], sprache: Sprachwahl): Fund[] {
+  if (!sprache.startsWith('de')) return funde
+  const ort = (pos: number) => { const z = doc.lineAt(pos); return { line: z.number - 1, character: pos - z.from } }
+  return [...funde, ...eigeneFunde(text).filter((e) => !funde.some((f) => f.von < e.bis && f.bis > e.von))
+    .map((e) => ({ ...e, diagnose: { range: { start: ort(e.von), end: ort(e.bis) }, code: e.regel, message: e.meldung } }))]
+}
+
+/** Nimmt weg, was das Wörterbuch von Windows kennt. Englische Wörter in einem deutschen Text hat LTeX+ als englisch gemeldet. */
+async function zweitpruefen(text: string, funde: Fund[], sprache: Sprachwahl): Promise<Fund[]> {
+  if (!funde.some((f) => istRechtschreibung(f.regel))) return funde
+  const namen = zitierteNamen((await texte()).filter((t) => /\.bib$/i.test(t.pfad)).map((t) => t.text))
+  funde = funde.filter((f) => !istRechtschreibung(f.regel) || !text.slice(f.von, f.bis).split('-').every((w) => namen.has(w)))
+  const woerter = new Map<string, string[]>(), buch = new Set([...spracheinstellungen().woerterbuch, ...namen])
+  const inSprache = (f: Fund) => (/_EN(_|$)/.test(f.regel) ? (sprache === 'en-GB' ? 'en-GB' : 'en-US') : sprache.startsWith('de') ? sprache : 'de-DE')
+  for (const f of funde) if (istRechtschreibung(f.regel)) woerter.set(inSprache(f), [...(woerter.get(inSprache(f)) ?? []), text.slice(f.von, f.bis)])
+  const gut = new Set<string>()
+  // Fehlt Windows etwas, zählt eben nur LTeX+.
+  for (const [s, w] of woerter) for (const wort of await inOrdnung(w, buch, (x) => rust.spracheUnbekannt(s, x).catch(() => null))) gut.add(`${s} ${wort}`)
+  return funde.filter((f) => !istRechtschreibung(f.regel) || !gut.has(`${inSprache(f)} ${text.slice(f.von, f.bis)}`))
+}
+
+/** Hervorgehobenes wie `\emph{Light Source}` und Teile wie in „Low-Cost-Sensor“ sind oft Englisch. Das sieht sich LTeX+ noch einmal auf Englisch an. */
+async function fremdwoerter(l: Ltex, text: string, funde: Fund[], sprache: Sprachwahl): Promise<Fund[]> {
+  if (!sprache.startsWith('de')) return funde
+  const frage = new Map<Fund, string[]>(), buch = new Set(spracheinstellungen().woerterbuch)
+  for (const f of funde) {
+    if (!istRechtschreibung(f.regel)) continue
+    const wort = text.slice(f.von, f.bis), betont = /\\(emph|textit|textsl|enquote|texttt)\s*\{[^{}]*$/.test(text.slice(Math.max(0, f.von - 120), f.von))
+    const w = wort.includes('-') ? wortteile(wort, buch)?.filter((t) => !teile.get(`${sprache} ${t}`)) : betont && wort.length > 3 ? [wort] : null
+    if (w?.length && w.every((t) => /^[A-Za-z]{2,}$/.test(t))) frage.set(f, w)
+  }
+  const offen = [...new Set([...frage.values()].flat())].filter((w) => !teile.has(`en ${w}`))
+  if (offen.length) {
+    const vorher = auftrag, uri = `file:///texwell/${++dateinummer}.tex`
+    auftrag = { sprache: 'en-US', streng: false }
+    try {
+      const schlecht = new Set((await l.pruefen(uri, offen.join('\n\n'))).filter((d) => istRechtschreibung(d.code)).map((d) => d.range.start.line))
+      offen.forEach((w, i) => teile.set(`en ${w}`, !schlecht.has(i * 2)))
+    } finally { auftrag = vorher }
+    l.schliessen(uri)
+  }
+  return funde.filter((f) => !frage.get(f)?.every((w) => teile.get(`en ${w}`)))
+}
+
 /** Teile zusammengesetzter Wörter, nach denen LTeX+ schon gefragt wurde: Sprache und Wort, bekannt oder nicht. */
 const teile = new Map<string, boolean>()
 /** Verwirft Zusammengesetztes, dessen Teile alle stimmen. LTeX+ kennt „Exponent“, aber nicht „Lyapunov-Exponent“. */
@@ -156,7 +203,9 @@ async function arbeiten() {
       vergessen(d)
       const uri = `file:///texwell/${++dateinummer}.tex`
       staende.set(d, { uri, doc: null, sprache, streng })
-      const funde = await zusammengesetzt(ltex, text, auswerten(doc, text, await ltex.pruefen(uri, vorbereiten(text, sprache)), streng), sprache)
+      const roh = auswerten(doc, text, await ltex.pruefen(uri, vorbereiten(text, sprache)), streng)
+      const bekannt = await zusammengesetzt(ltex, text, await zweitpruefen(text, roh, sprache), sprache)
+      const funde = ergaenzen(doc, text, await fremdwoerter(ltex, text, bekannt, sprache), sprache)
       if (!noch()) return
       abgestuerzt = 0
       if (d.view.state.doc !== doc) {
@@ -212,6 +261,7 @@ export function nochmal() {
 
 export async function vorschlaege(d: Dokument, f: Fund): Promise<{ von: number; bis: number; neu: string }[]> {
   const doc = d.view.state.doc
+  if (f.neu !== undefined) return [{ von: f.von, bis: f.bis, neu: f.neu }]
   // Nur solange LTeX+ genau diesen Text kennt, passen die Stellen.
   if (staende.get(d)?.doc !== doc) await anstossen()
   const s = staende.get(d), frisch = fundBei(d.view.state, f.von)

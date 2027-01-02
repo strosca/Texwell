@@ -2,6 +2,31 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Sprachprüfung, Akzentfarbe, Historie und Git (02.01.2027)
+
+Wünsche des Nutzers.
+
+- **Was LTeX+ nicht kennt, prüft das Wörterbuch von Windows noch einmal.** Gemeldet wird nur, was beide ablehnen. Es ist auf jedem Windows mit dieser Sprache da, läuft auf dem PC und braucht keinen Download. Fehlt die Sprache, zählt nur LTeX+. Aufgerufen wird es über `windows` 0.62 (MIT/Apache), das ohnehin in Tauri steckt.
+- **Dazu gelten** lange Wörter, deren zwei Teile Windows kennt („Ruhephasen“), Namen aus den `.bib`-Dateien und englische Wörter in Hervorhebungen und mit Bindestrich. Die prüft LTeX+ noch einmal auf Englisch, das kostet beim ersten Mal einige Sekunden.
+- **Eigene Regeln für Kommas, „das“ und „dass“, Einzahl und Mehrzahl** (`regeln.ts`). Von 60 Fehlersätzen fand LTeX+ 35, auch mit seinen strengsten Einstellungen. Zusammen sind es 53. Dazu kommen Kleinschreibung nach Überschriften und Verbformen als Nomen („Heiz-Regle“), die jedes Wörterbuch durchlässt. In den 30 LaTeX-Dateien des Nutzers meldeten die eigenen Regeln 4 Stellen, alle zu Recht. Lieber übersehen sie etwas, als Falsches zu melden.
+- **Gemessen an einem Bericht des Nutzers:** vorher rund 30 Meldungen, fast alle falsch, darunter Dateinamen in eigenen Befehlen. Jetzt 2, beide echte Kommafehler.
+- **Ein Theme gilt für die ganze App, das Logo bleibt.** Es nennt nur Fläche, Schrift, Akzent und Codefarben. Die Abstufungen zwischen den Flächen berechnet Texwell für alle gleich, damit der Kontrast nicht vom Theme abhängt.
+- **Akzentfarbe der App in acht Pastelltönen**, sonst gilt die Farbe des Themes. Flächen sind pastellfarben mit dunkler Schrift, Linien und Schrift auf hellem Grund eine dunklere Stufe davon, sonst wären sie nicht zu lesen.
+- **Statusleiste ohne Bläschen**, ein Strich am Ende jedes Eintrags. Ersetzt die festen Breiten.
+- **Trennwände in Git und Historie lassen sich ziehen**, Doppelklick stellt zurück. Gemerkt wird das für alle Projekte.
+- **Git: „Commits“ und die offene Datei sind zwei Reiter** statt eines Knopfs zum Zurückgehen.
+- **Historie: „Änderung“ und „Vergleich mit jetzt“ sind Reiter** mit einer Linie unter dem gewählten und einem Satz dazu. Der Schleifenpfeil in der Zeile holt nur diese Datei zurück.
+- **Der Dimmer liegt über der ganzen PDF-Ansicht** statt auf jeder Seite. Vorher blitzte beim schnellen Scrollen das helle Blatt durch.
+
+## \private ohne Einrichten, Gliederung springt im PDF (02.01.2027)
+
+Wünsche des Nutzers.
+
+- **Texwell trägt die Zeile für `\private` beim Öffnen selbst in die Hauptdatei ein**, wenn sie im Projekt fehlt. Neue Projekte haben sie schon. Sie steht in der Datei und wird nicht nur beim Kompilieren ergänzt, damit das Dokument auch ohne Texwell funktioniert. Wer sie löscht, bekommt sie beim nächsten Öffnen wieder.
+- **Der Preis:** Ändert sich der Vorspann, zeichnet Texwell gemerkte Diagramme einmal neu.
+- **`\private{…}` ist im Editor farbig und hat ein Schloss davor**, in derselben Farbe wie die echten Angaben im Chat.
+- **Ein Klick in der Gliederung zeigt die Stelle auch im PDF.** Beginnt die Überschrift eine neue Seite, zählt die letzte Seite, die zu dieser Zeile gehört. Sonst landete man in der Fußzeile davor.
+
 ## Speichern, Fenster, Vorschläge und Vorlagen (02.01.2027)
 
 Wünsche des Nutzers.

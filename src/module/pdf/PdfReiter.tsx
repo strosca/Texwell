@@ -18,15 +18,18 @@ import { PdfSuche, suchtaste } from './PdfSuche'
 
 const projektPfad = () => useProjekt.getState().projekt!.pfad
 
-/** Zeigt die Zeile mit dem Cursor im PDF. `leise` nach einem Doppelklick: ohne Meldung, und nur wenn das PDF zu sehen ist. */
+/** Zeigt die Zeile mit dem Cursor im PDF. */
 export async function cursorImPdf(leise = false) {
-  const { aktiv } = useDokumente.getState()
+  const { aktiv } = useDokumente.getState(), state = dokument(aktiv)?.view.state
+  await zeileImPdf(aktiv, state ? state.doc.lineAt(state.selection.main.head).number : 0, leise)
+}
+
+/** `leise` nach einem Doppelklick oder aus der Gliederung: ohne Meldung, und nur wenn das PDF zu sehen ist. */
+export async function zeileImPdf(pfad: string, zeile: number, leise = false, titel = false) {
   const { haupt } = useKompilieren.getState()
-  const view = dokument(aktiv)?.view
   if (leise && !useSichtbar.getState().pdf) return
-  if (!view || !haupt || !useStand.getState().seiten) return leise ? undefined : melden('Dafür braucht es eine geöffnete LaTeX-Datei und ein fertiges PDF.')
-  const zeile = view.state.doc.lineAt(view.state.selection.main.head).number
-  const stelle = await rust.zumPdf(projektPfad(), haupt, aktiv, zeile)
+  if (!zeile || !haupt || !useStand.getState().seiten) return leise ? undefined : melden('Dafür braucht es eine geöffnete LaTeX-Datei und ein fertiges PDF.')
+  const stelle = await rust.zumPdf(projektPfad(), haupt, pfad, zeile, titel)
   if (!stelle) return leise ? undefined : melden('Zu dieser Zeile gibt es keine Stelle im PDF. Kompiliere noch mal, falls sie neu ist.')
   // Ein Doppelklick im Text soll kein Fenster über den Text holen.
   if (!leise || !useAbgedockt.getState().pdf) bereichZeigen('pdf')

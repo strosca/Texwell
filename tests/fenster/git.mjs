@@ -120,7 +120,7 @@ await pruefen(async () => {
     await posten(T).getByRole('button').click()
     await git.locator('.vergleich').getByText('% neu hier').waitFor()
     await bild('git')
-    await knopf('Zurück zu den Commits').click()
+    await seite.getByRole('tab', { name: 'Commits' }).click()
     await git.locator('li', { hasText: 'Erster Stand' }).waitFor()
     assert.equal(await git.locator('.vergleich').count(), 0)
     await posten(T).getByRole('button').click()

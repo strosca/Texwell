@@ -55,8 +55,8 @@ export const Symbol = ({ name, groesse = 15, className = '' }: { name: SymbolNam
 
 export const Logo = ({ groesse = 24 }: { groesse?: number }) => (
   <svg width={groesse} height={groesse} viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="9" cy="12" r="8" fill="var(--akzent)" />
-    <circle cx="17" cy="12" r="6" fill="var(--akzent-zwei)" />
+    <circle cx="9" cy="12" r="8" fill="var(--logo-gruen)" />
+    <circle cx="17" cy="12" r="6" fill="var(--logo-gold)" />
   </svg>
 )
 

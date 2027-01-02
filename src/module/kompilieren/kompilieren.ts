@@ -6,6 +6,7 @@ import { completionStatus } from '@codemirror/autocomplete'
 import { allesSichern, dokument, tasten, useDokumente } from '../editor/dokumente'
 import { engineRaten, hauptdateiRaten } from '../projekt/index'
 import { projekteinstellungen, projekteinstellungenMerken, useProjekt } from '../projekt/projekt'
+import { definitionSichern } from '../privat/privat'
 import { texte, texteVeraltet } from '../projekt/texte'
 import { auswerten, type Problem } from './log'
 import { halbfertig, pause } from './pausen'
@@ -213,6 +214,8 @@ async function projektGeoeffnet() {
   texteVeraltet()
   const projekt = projektPfad()
   if (!projekt) return
+  // Vor dem ersten Lauf, sonst folgte gleich ein zweiter. Lässt sich nicht schreiben, geht alles andere trotzdem.
+  await definitionSichern().catch(() => {})
   const { haupt, engine } = await zielBestimmen()
   if (projektPfad() !== projekt || jetzt().haupt) return
   setzen((s) => ({ haupt, engine, pdfNr: s.pdfNr + 1 }))

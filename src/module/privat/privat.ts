@@ -11,7 +11,7 @@ import { useKompilieren, zielBestimmen } from '../kompilieren/kompilieren'
 import { argument, option } from '../layout/latex'
 import { baumLaden, useProjekt } from '../projekt/projekt'
 import { texte, texteVeraltet } from '../projekt/texte'
-import { finden, marken, unentschieden, type Fund } from './finden'
+import { finden, marken, PRIVAT, unentschieden, type Fund } from './finden'
 import { verschmelzen } from './verschmelzen'
 
 export type Anlass = 'zugriff' | 'neu' | 'ansehen'
@@ -133,17 +133,17 @@ export function setzenBald() {
 }
 
 const DEFINIERT = /\\(?:(?:provide|(?:re)?new)command|DeclareRobustCommand)\*?\s*\{?\s*\\private\b|\\def\s*\\private\b/
-/** LaTeX kennt `\private` nicht von selbst. Fehlt die Zeile, kommt sie in die Hauptdatei. */
+/** LaTeX kennt `\private` nicht von selbst. Fehlt die Zeile, kommt sie in die Hauptdatei, beim Öffnen des Projekts und wenn jemand etwas verbirgt. */
 export async function definitionSichern() {
   const projekt = projektPfad(), alle = await texte()
   if (!projekt || alle.some((t) => DEFINIERT.test(t.text))) return
   const { haupt } = await zielBestimmen(), text = alle.find((t) => t.pfad === haupt)?.text
   const klasse = text && /\\documentclass\b/.exec(text)
-  if (!haupt || !text || !klasse) return melden('Damit LaTeX \\private kennt, braucht die Hauptdatei diese Zeile: \\providecommand{\\private}[1]{#1}')
+  if (!haupt || !text || !klasse) return
   const nach = klasse.index + klasse[0].length, ende = argument(text, option(text, nach)?.bis ?? nach)?.bis
   if (!ende) return
   const zeilenende = text.indexOf('\n', ende), ab = zeilenende < 0 || text.slice(ende, zeilenende).trim().replace(/^%.*/, '') ? ende : zeilenende
-  const insert = '\n\\providecommand{\\private}[1]{#1} % verbirgt den Inhalt vor Claude'
+  const insert = `\n${PRIVAT}`
   const d = dokument(haupt)
   if (d) d.view.dispatch({ changes: { from: ab, insert } })
   else {
@@ -151,7 +151,7 @@ export async function definitionSichern() {
     if (t.text === text) await rust.schreiben(projekt, haupt, text.slice(0, ab) + insert + text.slice(ab), t.format, t.stand)
     texteVeraltet()
   }
-  melden(`„${haupt}“ hat dafür eine Zeile bekommen, damit LaTeX \\private kennt. Im PDF ändert sich nichts.`)
+  melden(`Texwell hat in „${haupt}“ eine Zeile für \\private ergänzt. Damit verbirgst du Text vor Claude, im PDF ändert sich nichts.`)
 }
 
 /** Setzt `\private{…}` um die Auswahl. */

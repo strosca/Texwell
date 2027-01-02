@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { melden } from '../../gemeinsam/meldung'
 import { rust, type Aenderung, type Stand, type Uebersicht } from '../../gemeinsam/rust'
+import { Teiler } from '../../gemeinsam/Teiler'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { allesSichern, useDokumente } from '../editor/dokumente'
 import { useProjekt } from '../projekt/projekt'
@@ -83,7 +84,7 @@ function Einzelheiten({ u, stand }: { u: Uebersicht; stand: Stand | null }) {
   const kopf = u.staende.find((s) => s.id === u.kopf)
   // Aus welchem Stand sich die Datei zurückholen lässt. Gelöschtes gibt es nur noch im Stand davor.
   const davor = !stand ? kopf : jetzt ? stand : vorgaenger
-  const quelle = !datei || hier ? null : !stand || jetzt ? (datei.art === 'neu' ? null : davor) : datei.art === 'weg' ? vorgaenger : stand
+  const quelle = (a: Aenderung) => hier ? null : !stand || jetzt ? (a.art === 'neu' ? null : davor) : a.art === 'weg' ? vorgaenger : stand
   return (
     <div className="einzelheiten">
       <div className="titel">
@@ -98,22 +99,22 @@ function Einzelheiten({ u, stand }: { u: Uebersicht; stand: Stand | null }) {
           : <button className="knopf haupt" onClick={standSichern}>Benennen</button>}
       </div>
       {stand && !hier && (
-        <div className="umschalter" role="group" aria-label="Was verglichen wird">
-          <button className="knopf" aria-pressed={!mitJetzt} onClick={() => setMitJetzt(false)}>Was sich hier änderte</button>
-          <button className="knopf" aria-pressed={mitJetzt} onClick={() => setMitJetzt(true)}>Vergleich mit jetzt</button>
+        <div className="wahlreiter" role="tablist" aria-label="Was verglichen wird">
+          <button role="tab" aria-selected={!mitJetzt} onClick={() => setMitJetzt(false)}>Änderung</button>
+          <button role="tab" aria-selected={mitJetzt} onClick={() => setMitJetzt(true)}>Vergleich mit jetzt</button>
         </div>
       )}
+      {stand && !hier && <p className="erklaerung">{mitJetzt ? 'Was seitdem bis heute anders geworden ist.' : 'Was in diesem Stand neu war.'}</p>}
       {!liste.length && (!jetzt || bisJetzt) && <p className="nichts">{jetzt ? 'Das Projekt sieht gerade genauso aus.' : 'Keine Änderungen.'}</p>}
       <div className="dateiliste">
-        {liste.map((a) => (
+        {liste.map((a) => { const aus = quelle(a); return (
           <div key={a.pfad} className="zeilenhalter">
             <button className={`zeile ${a === datei ? 'aktiv' : ''}`} title={a.pfad} onClick={() => setPfad(a.pfad)}><span>{a.pfad}</span><small className={a.art}>{ART[a.art]}</small></button>
+            {aus && <button className="knopf holen" disabled={laeuft} title={`Nur diese Datei zurückholen, so wie ${heisst(aus)}`} aria-label={`„${a.pfad.split('/').pop()}“ zurückholen`} onClick={() => los(() => dateiZurueck(aus, a.pfad))}><Symbol name="rueck" /></button>}
           </div>
-        ))}
+        ) })}
       </div>
-      {datei && quelle && (
-        <div className="einzeln"><button className="knopf" disabled={laeuft} title={`So wie ${heisst(quelle)}`} onClick={() => los(() => dateiZurueck(quelle, datei.pfad))}>Nur „{datei.pfad.split('/').pop()}“ zurückholen</button></div>
-      )}
+      {datei && paar && <Teiler quer="--teilung-liste" was="Höhe der Dateiliste" />}
       {datei && paar && <Vergleich key={datei.pfad} pfad={datei.pfad} alt={fassung(davor, paar.alt)} neu={fassung(bis === null ? null : stand, paar.neu)} />}
     </div>
   )
@@ -140,6 +141,7 @@ export function HistorieReiter() {
         <small className="hinweis">Texwell sichert nach jeder längeren Schreibpause und vor jeder Nachricht an Claude. Die letzten 50 Stände bleiben, benannte für immer. Hilfsdateien von LaTeX sind nicht dabei.</small>
         {weggelassen.length > 0 && <small className="hinweis">Nicht gesichert: {weggelassen.map(([p, grund]) => `${p} (${grund})`).join(', ')}</small>}
       </div>
+      <Teiler spalte="--teilung-links" quer="--teilung-oben" was="Breite der Stände" />
       {id !== null && <Einzelheiten key={id} u={u} stand={id === JETZT ? null : u.staende.find((s) => s.id === id)!} />}
     </section>
   )

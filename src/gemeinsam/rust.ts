@@ -17,7 +17,7 @@ export type Spracheinstellungen = { an: boolean; /** Auch Stilregeln. */ streng:
 /** `thema` ist ein Name aus theme/themen.ts, leer heißt: wie Windows. */
 /** `pause`: so lange nach dem letzten Tippen. `takt`: spätestens so lange nach der ersten Änderung. */
 export type Autosave = { art: 'pause' | 'takt'; sekunden: number }
-export type Einstellungen = { zuletzt: string[]; /** Wann zuletzt, in Millisekunden. */ geoeffnet?: Record<string, number>; thema: string | null; /** Größe der Oberfläche in Prozent. */ zoom?: number | null; autosave?: Autosave | null; /** Knopf „Formatieren“ in der Statusleiste. Fehlt es, ist er an. */ formatierHinweis?: boolean | null; claudeFenster?: { breite: number; tiefe: number | null } | null; /** Projekte, deren PDF schon einmal ein eigenes Fenster hatte. */ pdfFenster?: Record<string, { offen: boolean }>; /** Pfad des mitgelieferten Projekts „Erste Schritte“. */ anleitung?: string | null; sprache?: Spracheinstellungen; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
+export type Einstellungen = { zuletzt: string[]; /** Wann zuletzt, in Millisekunden. */ geoeffnet?: Record<string, number>; thema: string | null; /** Akzentfarbe der App. */ akzent?: string | null; /** Größe der Oberfläche in Prozent. */ zoom?: number | null; autosave?: Autosave | null; /** Knopf „Formatieren“ in der Statusleiste. Fehlt es, ist er an. */ formatierHinweis?: boolean | null; claudeFenster?: { breite: number; tiefe: number | null } | null; /** Projekte, deren PDF schon einmal ein eigenes Fenster hatte. */ pdfFenster?: Record<string, { offen: boolean }>; /** Pfad des mitgelieferten Projekts „Erste Schritte“. */ anleitung?: string | null; sprache?: Spracheinstellungen; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
 export type Vorlage = { name: string; beschreibung: string; eigene: boolean; /** Aus Angaben entstanden, lässt sich also anpassen. */ angaben: boolean }
 /** Was die Startseite über ein Projekt zeigt. Zeiten in Millisekunden. */
 export type Ueberblick = { geaendert: number | null; dateien: number; groesse: number; texte: Projekttext[] }
@@ -105,7 +105,7 @@ export const rust = {
   pdf: async (projekt: string, haupt: string) => new Uint8Array(await invoke<ArrayBuffer>('pdf_lesen', { projekt, haupt })),
   pdfUebernehmen: (projekt: string, haupt: string) => invoke<void>('pdf_uebernehmen', { projekt, haupt }),
   pdfExportieren: (projekt: string, haupt: string, ziel: string) => invoke<void>('pdf_exportieren', { projekt, haupt, ziel }),
-  zumPdf: (projekt: string, haupt: string, pfad: string, zeile: number) => invoke<Stelle | null>('zum_pdf', { projekt, haupt, pfad, zeile }),
+  zumPdf: (projekt: string, haupt: string, pfad: string, zeile: number, titel = false) => invoke<Stelle | null>('zum_pdf', { projekt, haupt, pfad, zeile, titel }),
   zumText: (projekt: string, haupt: string, seite: number, x: number, y: number) =>
     invoke<{ pfad: string; zeile: number } | null>('zum_text', { projekt, haupt, seite, x, y }),
   /** Eine PDF-Seite als SVG. */
@@ -133,6 +133,8 @@ export const rust = {
   },
   spracheSenden: (nr: number, zeile: string) => invoke<void>('sprache_senden', { nr, zeile }),
   spracheBeenden: (nr: number) => invoke<void>('sprache_beenden', { nr }),
+  /** Welche Wörter das Wörterbuch von Windows nicht kennt. `null`, wenn es die Sprache nicht hat. */
+  spracheUnbekannt: (sprache: string, woerter: string[]) => invoke<string[] | null>('sprache_unbekannt', { sprache, woerter }),
   spracheMerken: (werte: Spracheinstellungen) => invoke<void>('sprache_merken', { werte }),
   themaMerken: (thema: string | null) => invoke<void>('thema_merken', { thema }),
   /** Ist es schon offen, kommt es nur nach vorn. */
@@ -143,6 +145,7 @@ export const rust = {
   pdfFensterZeigen: () => invoke<void>('pdf_fenster_zeigen'),
   claudeFensterMerken: (groesse: { breite: number; tiefe: number | null }) => invoke<void>('claude_fenster_merken', { groesse }),
   formatierHinweisMerken: (an: boolean) => invoke<void>('formatier_hinweis_merken', { an }),
+  akzentMerken: (akzent: string | null) => invoke<void>('akzent_merken', { akzent }),
   autosaveMerken: (werte: Autosave) => invoke<void>('autosave_merken', { werte }),
   neuesFenster: () => invoke<void>('neues_fenster'),
   zoomMerken: (zoom: number) => invoke<void>('zoom_merken', { zoom }),

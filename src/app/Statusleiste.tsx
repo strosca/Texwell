@@ -91,19 +91,17 @@ export function Statusleiste() {
   const { woerter: zahl, punkte } = useDokument()
   return (
     <footer className="status" aria-label="Status">
-      <span className="kapsel"><Kompilierstand /></span>
-      <span className="kapsel"><Sprachstand /><Sprachwahl /></span>
-      <span className="kapsel"><Formatierstand /></span>
-      <span className="kapsel dehnbar">
+      <span className="abschnitt"><Kompilierstand /></span>
+      <span className="abschnitt"><Sprachstand /><Sprachwahl /></span>
+      <span className="abschnitt"><Formatierstand /></span>
+      <span className="abschnitt dehnbar">
         <Standort punkte={punkte} />
         {cursor.pfad === aktiv && dokument(aktiv) && <span className="teil">{cursor.markiert ? `${cursor.markiert} Zeichen markiert` : `Zeile ${cursor.zeile}, Spalte ${cursor.spalte}`}</span>}
       </span>
       <span className="fuellung" />
-      <span className="kapsel">
-      {zoom !== 100 && <button className="teil" title="Größe der Oberfläche (Strg und Plus oder Minus). Klick stellt 100 % ein." onClick={() => zoomen(0)}>Größe {zoom} %</button>}
-      {haupt && zahl > 0 && <span className="teil" title="Wörter im ganzen Dokument, ungefähr: ohne Befehle, Formeln, Kommentare und Literatur">≈ {zahl.toLocaleString('de-DE')} Wörter</span>}
-      {haupt && <button className="teil" title="Hauptdatei und Engine, ändern in den Einstellungen" onClick={() => werkzeugOeffnen('einstellungen')}>{haupt.split('/').pop()} · {ENGINES[engine]}</button>}
-      </span>
+      {zoom !== 100 && <span className="abschnitt"><button className="teil" title="Größe der Oberfläche (Strg und Plus oder Minus). Klick stellt 100 % ein." onClick={() => zoomen(0)}>Größe {zoom} %</button></span>}
+      {haupt && zahl > 0 && <span className="abschnitt"><span className="teil" title="Wörter im ganzen Dokument, ungefähr: ohne Befehle, Formeln, Kommentare und Literatur">≈ {zahl.toLocaleString('de-DE')} Wörter</span></span>}
+      {haupt && <span className="abschnitt"><button className="teil" title="Hauptdatei und Engine, ändern in den Einstellungen" onClick={() => werkzeugOeffnen('einstellungen')}>{haupt.split('/').pop()} · {ENGINES[engine]}</button></span>}
     </footer>
   )
 }

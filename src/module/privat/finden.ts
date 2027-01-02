@@ -13,11 +13,14 @@ const MATRIKEL = /\bMatr(?:ikel)?[\p{L}.-]*[\s:~{}\\&]*(\d{5,})/giu
 const ist = (t: string) => t.replace(/\\(?:textbf|textit|emph|textsc|large|Large|bfseries|itshape|thanks|newline|quad|qquad)\b/g, ' ').replace(/[{}]/g, '').replace(/~/g, ' ').replace(/\s+/g, ' ').trim().replace(/[,;:.]$/, '')
 const brauchbar = (t: string) => t.length >= 3 && t.length <= 80 && /[\p{L}\d]{3}/u.test(t) && !/[#\\$=]|\b(Vor|Nach)name\b/.test(t) && !Object.values(PLATZHALTER).some((p) => Object.values(p).includes(t))
 
+/** Bringt LaTeX den Befehl bei. Steht so auch in src-tauri/vorlagen. */
+export const PRIVAT = '\\providecommand{\\private}[1]{#1} % Texwell: verbirgt Text vor Claude'
+
 /** Was schon in `\private{…}` steht. */
-export function marken(t: string): { von: number; bis: number; text: string }[] {
+export function marken(t: string): { /** Hier beginnt der Befehl. */ ab: number; von: number; bis: number; text: string }[] {
   return [...t.matchAll(/\\private(?![a-zA-Z@])[ \t]*(?=\{)/g)].flatMap((m) => {
     const a = argument(t, m.index + m[0].length)
-    return a && a.text.trim() && !a.text.trim().startsWith('#') ? [{ von: a.von, bis: a.bis - 1, text: a.text.trim() }] : []
+    return a && a.text.trim() && !a.text.trim().startsWith('#') ? [{ ab: m.index, von: a.von, bis: a.bis - 1, text: a.text.trim() }] : []
   })
 }
 

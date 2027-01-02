@@ -8,8 +8,14 @@ await pruefen(async () => {
     await reiter('main.tex').waitFor()
     for (const n of ['Dateien', 'Gliederung', 'PDF']) assert(await reiter(n).isVisible(), n)
   })
-  await schritt('Gliederung enthält eingebundene Dateien und springt dorthin', async () => {
+  await schritt('Jedes Projekt bekommt beim Öffnen die Zeile für \\private', async () => {
+    await seite.waitForFunction(() => window.dateien['main.tex'].startsWith('\\documentclass{article}\n\\providecommand{\\private}[1]{#1} % Texwell'))
+  })
+  await schritt('Gliederung enthält eingebundene Dateien und springt dorthin, auch im PDF', async () => {
+    await seite.locator('.pdf-huelle canvas').first().waitFor()
     await zeile('Eindringtiefe').click()
+    await seite.locator('.pdf-marke').waitFor()
+    assert.deepEqual(await seite.evaluate(() => [window.dateien['kapitel/03-theorie.tex'].split('\n')[window.gefragt - 1], window.titelGefragt]), ['\\section{Eindringtiefe}', true])
     await seite.locator('.dv-active-tab', { hasText: '03-theorie.tex' }).waitFor()
     await seite.locator('.cm-activeLine:visible', { hasText: 'Eindringtiefe' }).waitFor()
     await zeile('Randbedingungen').waitFor()
@@ -135,7 +141,7 @@ await pruefen(async () => {
     await reiter('03-theorie.tex').click()
   })
   await schritt('Blatt dimmen mit der Sonne, der Wert bleibt', async () => {
-    const schleier = () => seite.evaluate(() => { const s = getComputedStyle(document.querySelector('.pdf-huelle .page'), '::before'); return parseFloat(s.width) > 200 && s.display === 'block' ? s.opacity : 'unsichtbar' })
+    const schleier = () => seite.evaluate(() => { const s = getComputedStyle(document.querySelector('.pdf-reiter .blatt'), '::after'); return parseFloat(s.width) > 200 && s.display === 'block' ? s.opacity : 'unsichtbar' })
     assert.equal(await schleier(), '0')
     const sonne = seite.getByLabel('Blatt dimmen'), regler = seite.getByLabel('Helligkeit des PDFs')
     await sonne.hover()
@@ -639,11 +645,60 @@ await pruefen(async () => {
   })
   await schritt('Jedes Theme lässt sich wählen', async () => {
     await reiter('Einstellungen').click()
+    const logo = () => seite.evaluate(() => [...document.querySelectorAll('.kopf svg circle')].map((c) => getComputedStyle(c).fill).join())
+    const grund = () => seite.evaluate(() => getComputedStyle(document.body).backgroundColor)
+    // Kontrast nach WCAG, gemalt und ausgelesen, weil color-mix keine rgb-Werte liefert.
+    const kontrast = () => seite.evaluate(() => {
+      const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+      const e = document.body.appendChild(document.createElement('i'))
+      const hell = (name) => {
+        e.style.color = `var(--${name})`; c.fillStyle = getComputedStyle(e).color; c.fillRect(0, 0, 1, 1)
+        const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
+      }
+      const k = (a, b) => { const [x, y] = [hell(a), hell(b)]; return +(Math.max(x, y) / Math.min(x, y)).toFixed(2) }
+      const werte = { tinte: k('tinte', 'flaeche'), leise: k('leise', 'flaeche'), leiseGrund: k('leise', 'grund'), grund: k('flaeche', 'grund'), linie: k('linie', 'flaeche'), akzent: k('akzent', 'flaeche'), knopf: k('auf-akzent', 'akzent-fuell') }
+      e.remove()
+      return werte
+    })
+    await seite.getByRole('radio', { name: 'Texwell dunkel' }).click()
+    const vorher = await logo(), grundVorher = await grund()
+    await seite.getByRole('radio', { name: 'Dracula' }).click()
+    assert.equal(await logo(), vorher, 'das Logo bleibt')
+    assert.notEqual(await grund(), grundVorher, 'die ganze App färbt sich mit')
+    await zeile('01-einleitung.tex').click()
+    await seite.waitForTimeout(200)
+    await bild('dracula-editor')
+    await reiter('Einstellungen').click()
+    await seite.getByRole('radio', { name: 'Nord' }).click()
+    await zeile('01-einleitung.tex').click()
+    await seite.waitForTimeout(200)
+    await bild('nord-editor')
+    await reiter('Einstellungen').click()
     for (const name of await seite.locator('.themenwahl').allTextContents()) {
       await seite.getByRole('radio', { name }).click()
       await seite.waitForTimeout(60)
+      const k = await kontrast()
+      if (process.env.KONTRAST) console.log(name, JSON.stringify(k))
+      assert(k.tinte > 7 && k.leise > 4.5 && k.leiseGrund > 4 && k.akzent > 4 && k.knopf > 4, `${name}: ${JSON.stringify(k)}`)
       await bild(`thema-${name.trim().toLowerCase().replaceAll(' ', '-')}`)
     }
+  })
+  await schritt('Akzentfarbe wählen', async () => {
+    const knopf = () => seite.evaluate(() => getComputedStyle(document.querySelector('.knopf.haupt')).backgroundColor)
+    const vorher = await knopf()
+    for (const thema of ['Texwell hell', 'Texwell dunkel']) {
+      await seite.getByRole('radio', { name: thema }).click()
+      for (const name of ['Flieder', 'Honig']) {
+        await seite.getByRole('radio', { name }).click()
+        assert.notEqual(await knopf(), vorher)
+        await seite.waitForTimeout(150)
+        await bild(`akzent-${name.toLowerCase()}-${thema.split(' ')[1]}`)
+      }
+    }
+    assert.equal(await seite.evaluate(() => JSON.parse(sessionStorage.einst).akzent ?? null).catch(() => 'honig'), 'honig')
+    await seite.getByRole('radio', { name: 'Vom Theme' }).click()
+    assert.equal(await seite.evaluate(() => document.documentElement.dataset.akzent), undefined)
   })
   await schritt('Ohne LaTeX: Einrichtung mit Fortschritt', async () => {
     await seite.evaluate(() => { sessionStorage.tex = '' })

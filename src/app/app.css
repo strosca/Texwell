@@ -14,7 +14,7 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .knopf:disabled { opacity: 0.5; cursor: default; }
 .knopf[aria-pressed='true'] { color: var(--akzent); font-weight: 600; }
 .knopf[aria-pressed='false'] { color: var(--leise); }
-.knopf.haupt { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; padding: 0 16px; border-radius: calc(var(--hoehe-knopf) / 2); }
+.knopf.haupt { background: var(--akzent-fuell); color: var(--auf-akzent); font-weight: 600; padding: 0 16px; border-radius: calc(var(--hoehe-knopf) / 2); }
 .knopf.haupt:hover:not(:disabled) { background: var(--akzent); filter: brightness(1.12); }
 .knopf.zweit { background: var(--gewaehlt); padding: 0 14px; border-radius: calc(var(--hoehe-knopf) / 2); }
 
@@ -40,11 +40,13 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 
 /* Statusleiste */
 /* Was zusammengehört, steckt in einer Kapsel. */
-.status .kapsel { flex: none; display: inline-flex; align-items: center; height: 20px; min-width: 0; padding: 0 3px; border: 1px solid var(--linie); border-radius: 10px; background: color-mix(in srgb, var(--flaeche) 55%, transparent); }
-.status .kapsel:empty { display: none; }
-.status .kapsel.dehnbar { flex: 0 1 auto; }
-.status .kapsel > * + * { margin-left: 2px; }
-.status { flex: none; display: flex; align-items: center; gap: 8px; height: var(--hoehe-status); margin-top: -8px; padding: 0 10px 2px; color: var(--leise); font-size: var(--text-winzig); white-space: nowrap; overflow: hidden; }
+/* Ein Strich am Ende jedes Abschnitts zeigt, was zusammengehört. */
+.status .abschnitt { position: relative; flex: none; display: inline-flex; align-items: center; min-width: 0; padding: 0 9px 0 2px; }
+.status .abschnitt:empty { display: none; }
+.status .abschnitt.dehnbar { flex: 0 1 auto; }
+.status .abschnitt::after { content: ''; position: absolute; right: 0; top: 50%; width: 1px; height: 13px; margin-top: -6.5px; background: color-mix(in srgb, var(--leise) 55%, transparent); }
+.status .abschnitt:last-child::after, .status .abschnitt:has(+ .fuellung)::after { display: none; }
+.status { flex: none; display: flex; align-items: center; gap: 4px; height: var(--hoehe-status); margin-top: -8px; padding: 0 10px 2px; color: var(--leise); font-size: var(--text-winzig); white-space: nowrap; overflow: hidden; }
 .status .teil { display: inline-flex; align-items: center; gap: 8px; height: 16px; padding: 0 7px; border-radius: 8px; font-variant-numeric: tabular-nums; min-width: 0; }
 .status button.teil:hover { background: var(--gewaehlt); color: var(--tinte); }
 .status .schlecht { color: var(--fehler); font-weight: 600; }
@@ -54,11 +56,9 @@ svg.symbol { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; st
 .kreis { width: 11px; height: 11px; flex: none; border: 1.5px solid var(--linie); border-top-color: var(--akzent); border-radius: 50%; animation: funke 0.9s linear infinite; }
 .status .gut { color: var(--akzent); stroke-width: 2.2; }
 .status .ampel.rot { background: var(--fehler); border-radius: 0; }
-.status .sprachwahl { flex: none; max-width: 210px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; }
+.status .sprachwahl { field-sizing: content; flex: none; max-width: 210px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; }
 .status .sprachwahl:hover { background: var(--gewaehlt); color: var(--tinte); }
 .status .sprachwahl option { background: var(--flaeche); color: var(--tinte); }
-.status .sprachstand { min-width: 104px; }
-.status .formatierstand { min-width: 124px; }
 .status .ampel.fund { background: var(--fund-grammatik); }
 .status .balken { flex: none; position: relative; width: 150px; height: 5px; border-radius: 3px; background: var(--linie); overflow: hidden; }
 .status .balken i { display: block; height: 100%; border-radius: 3px; background: var(--akzent); transition: width 0.25s ease-out; }
@@ -479,9 +479,8 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .dimmer { display: inline-flex; align-items: center; }
 .dimmer input { width: 0; height: 24px; margin: 0; padding: 0; border: 0; opacity: 0; accent-color: var(--akzent); cursor: pointer; transition: width 0.16s ease-out, opacity 0.16s; }
 .dimmer:hover input, .dimmer:focus-within input { width: 92px; opacity: 1; }
-/* Ein Schleier über jeder Seite. Der Text darunter bleibt markierbar. */
-/* PDF.js nutzt ::after selbst und blendet es aus, deshalb ::before und hier alles ausdrücklich. */
-.pdf-huelle .pdfViewer .page::before { content: ''; display: block; position: absolute; inset: 0; z-index: 5; background: var(--schleier); opacity: var(--blatt-schleier, 0); pointer-events: none; }
+/* Ein Schleier über der ganzen Ansicht. Er scrollt nicht mit, sonst blitzt beim schnellen Scrollen das helle Blatt durch. */
+.pdf-reiter .blatt::after { content: ''; position: absolute; inset: 0; z-index: 5; background: var(--schleier); opacity: var(--blatt-schleier, 0); pointer-events: none; will-change: opacity; }
 .pdf-reiter .blatt { flex: 1; min-height: 0; position: relative; background: var(--flaeche-pdf); }
 .pdf-reiter .halter { position: absolute; inset: 0; }
 .pdf-reiter .blatt > .leer { position: absolute; inset: 0; }
@@ -541,7 +540,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .fundkarte p { margin: 0; user-select: text; }
 .fundkarte .wahl { display: flex; flex-wrap: wrap; gap: 6px; color: var(--leise); }
 .fundkarte .knopf { height: auto; min-height: 28px; padding: 3px 12px; border-radius: 14px; white-space: normal; text-align: left; }
-.fundkarte .vorschlag { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+.fundkarte .vorschlag { background: var(--akzent-fuell); color: var(--auf-akzent); font-weight: 600; }
 .fundkarte .vorschlag:hover:not(:disabled) { background: var(--akzent); filter: brightness(1.12); }
 .pfad-karte { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px; font-family: var(--schrift); }
 .pfad-karte img, .pfad-karte canvas { max-width: 280px; max-height: 220px; margin: 0 auto; background: var(--blatt); border-radius: 4px; }
@@ -588,6 +587,12 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .probe .argument { width: 66%; background: var(--code-argument); }
 .probe .mathe { width: 30%; background: var(--code-mathe); }
 .probe .text { width: 80%; }
+.akzente { display: flex; flex-wrap: wrap; gap: 6px; }
+.akzentwahl { display: grid; justify-items: center; gap: 5px; min-width: 68px; padding: 8px 6px 6px; border: 2px solid transparent; border-radius: 12px; font-size: var(--text-klein); }
+.akzentwahl:hover { background: var(--zeile-aktiv); }
+.akzentwahl[aria-checked='true'] { border-color: var(--akzent); font-weight: 600; }
+.akzentwahl i { width: 30px; height: 30px; border-radius: 50%; background: var(--pastell); }
+.akzentwahl i:not([data-akzent]) { background: linear-gradient(135deg, var(--code-befehl) 50%, var(--code-argument) 50%); }
 .probe.halb { padding: 0; overflow: hidden; }
 .probe.halb i { border-radius: 0; background: var(--grund); }
 
@@ -649,7 +654,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .leiste .speichern-gruppe { display: inline-flex; margin-left: 6px; border-radius: 13px; background: var(--gewaehlt); }
 .leiste .speichern-gruppe .knopf { height: 26px; border-radius: 13px 0 0 13px; padding: 0 8px 0 13px; }
 .leiste .speichern-gruppe .mehr { min-width: 26px; padding: 0 9px 0 6px; border-radius: 0 13px 13px 0; border-left: 1px solid var(--flaeche); }
-.leiste .speichern-gruppe.offen { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+.leiste .speichern-gruppe.offen { background: var(--akzent-fuell); color: var(--auf-akzent); font-weight: 600; }
 .leiste .speichern-gruppe.offen .knopf:hover:not(:disabled) { background: color-mix(in srgb, var(--auf-akzent) 14%, transparent); }
 .leiste .blaettern { display: inline-flex; align-items: center; gap: 2px; }
 .leiste .blaettern .knopf:first-child .symbol { transform: rotate(90deg); }
@@ -677,11 +682,11 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .seiten .fehlt .blatt { opacity: 0.25; }
 .seiten .fehlt small { text-decoration: line-through; }
 .seiten .behalten { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1.5px solid var(--leise); background: var(--flaeche); }
-.seiten .behalten[aria-checked='true'] { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
+.seiten .behalten[aria-checked='true'] { background: var(--akzent-fuell); border-color: var(--akzent); color: var(--auf-akzent); }
 .seiten .behalten .symbol { stroke-width: 2.4; }
 
 /* Historie */
-.historie { height: 100%; display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); }
+.historie { height: 100%; display: grid; grid-template-columns: clamp(180px, var(--teilung-links, clamp(230px, 32%, 300px)), calc(100% - 240px)) 0 minmax(0, 1fr); }
 .historie .staende { display: flex; flex-direction: column; min-height: 0; padding: 0 0 10px; border-right: 1px solid var(--linie); }
 .historie .oben { flex: none; padding: 4px 10px 8px; }
 .historie .oben .knopf { width: 100%; }
@@ -697,7 +702,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .stand b.benannt { font-weight: 700; }
 .stand b span, .stand small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stand small, .historie .hinweis, .einzelheiten .titel small { color: var(--leise); font-size: var(--text-klein); }
-.stand i { position: absolute; right: 8px; bottom: 5px; padding: 0 7px; border-radius: 9px; background: var(--akzent); color: var(--auf-akzent); font-size: 11px; font-style: normal; font-weight: 600; line-height: 17px; }
+.stand i { position: absolute; right: 8px; bottom: 5px; padding: 0 7px; border-radius: 9px; background: var(--akzent-fuell); color: var(--auf-akzent); font-size: 11px; font-style: normal; font-weight: 600; line-height: 17px; }
 .stand:has(i) small { padding-right: 78px; }
 .historie .hinweis { flex: none; padding: 8px 12px 0; overflow-wrap: anywhere; }
 .historie .nichts { margin: 0; padding: 12px 14px; color: var(--leise); }
@@ -707,15 +712,33 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .einzelheiten .titel > div { flex: 1 1 160px; }
 .einzelheiten h2 { margin: 0; font-size: var(--text-gross); overflow-wrap: anywhere; }
 .einzelheiten h2::first-letter { text-transform: uppercase; }
-.einzelheiten .umschalter { flex: none; display: flex; flex-wrap: wrap; gap: 2px; padding: 0 10px 6px; }
+/* Reiter in einem Reiter: Der gewählte hat eine Linie darunter, nicht nur eine andere Farbe. */
+.wahlreiter { flex: none; display: flex; gap: 2px; margin: 0 12px 8px; border-bottom: 1px solid var(--linie); }
+.wahlreiter > button, .wahlreiter > .offen { display: flex; align-items: center; gap: 6px; min-width: 0; height: 32px; margin-bottom: -1px; padding: 0 12px; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; color: var(--leise); }
+.wahlreiter > button:hover { background: var(--zeile-aktiv); color: var(--tinte); }
+.wahlreiter > [aria-selected='true'] { border-bottom-color: var(--akzent); color: var(--tinte); font-weight: 700; }
+.wahlreiter > .offen span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wahlreiter .zu { display: grid; place-items: center; flex: none; width: 20px; height: 20px; margin-right: -6px; padding: 0; border-radius: 5px; color: var(--leise); }
+.wahlreiter .zu:hover { background: var(--linie); color: var(--tinte); }
+.einzelheiten .erklaerung { flex: none; margin: 0; padding: 0 14px 6px; color: var(--leise); font-size: var(--text-klein); }
+/* Breiter zu greifen, als man sieht. */
+.teiler { position: relative; z-index: 2; touch-action: none; outline: none; cursor: col-resize; }
+.teiler::before { content: ''; position: absolute; inset: 0 -5px; }
+.teiler::after { content: ''; position: absolute; inset: 0 -1.5px; border-radius: 2px; background: var(--akzent); opacity: 0; transition: opacity 0.12s; }
+.teiler:hover::after, .teiler:active::after, .teiler:focus-visible::after { opacity: 1; }
+.teiler.quer { flex: none; height: 0; cursor: row-resize; }
+.teiler.quer::before { inset: -5px 0; }
+.teiler.quer::after { inset: -1.5px 0; }
 .dateiliste { flex: none; max-height: 30%; overflow: auto; padding: 0 8px 6px; }
+.einzelheiten[style*='--teilung-liste'] .dateiliste { height: var(--teilung-liste); max-height: calc(100% - 300px); min-height: 34px; }
 .dateiliste .zeile { padding-left: 8px; }
+.dateiliste .zeilenhalter { display: flex; align-items: center; }
+.dateiliste .zeilenhalter .zeile { flex: 1; min-width: 0; }
+.dateiliste .holen { flex: none; width: 28px; height: 26px; padding: 0; justify-content: center; color: var(--akzent); }
 .dateiliste .zeile span { flex: 1; }
 .dateiliste small { flex: none; color: var(--leise); font-weight: 400; }
 .dateiliste .neu { color: var(--akzent); }
 .dateiliste .weg { color: var(--fehler); }
-.einzeln { flex: none; padding: 0 8px 6px; }
-.einzeln .knopf { color: var(--akzent); max-width: 100%; }
 .vergleich { flex: 1 0 200px; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--linie); }
 .vergleich .fassungen { flex: none; display: grid; grid-template-columns: 1fr 1fr; padding: 6px 14px; color: var(--leise); font-size: var(--text-klein); }
 .vergleich .text { flex: 1; min-height: 0; overflow: auto; }
@@ -733,7 +756,10 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .vergleich .bild img { max-width: 100%; max-height: 100%; background: var(--blatt); }
 .dv-render-overlay:has(.historie) { container-type: inline-size; }
 @container (max-width: 640px) {
-  .historie { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(150px, 40%) minmax(0, 1fr); }
+  .historie { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(110px, var(--teilung-oben, 40%), calc(100% - 160px)) 0 minmax(0, 1fr); }
+  .historie > .teiler { cursor: row-resize; }
+  .historie > .teiler::before { inset: -5px 0; }
+  .historie > .teiler::after { inset: -1.5px 0; }
   .historie .staende { border-right: 0; border-bottom: 1px solid var(--linie); }
   .historie .staende .hinweis { display: none; }
 }
@@ -812,3 +838,6 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .kopf .gespeichert.schlecht .symbol { fill: currentColor; }
 @media (max-width: 1000px) { .kopf .gespeichert { min-width: 0; } .kopf .gespeichert > span { display: none; } }
 .fundkarte .unten { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Im Git-Reiter folgt direkt der Vergleich mit eigener Linie. */
+.historie.git .wahlreiter { margin: 4px 0 0; padding: 0 12px; border-bottom: 0; }

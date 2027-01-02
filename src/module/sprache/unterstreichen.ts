@@ -4,7 +4,7 @@ import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
 import { istRechtschreibung } from './text'
 import type { Diagnose } from './ltex'
 
-export type Fund = { von: number; bis: number; regel: string; meldung: string; diagnose: Diagnose }
+export type Fund = { von: number; bis: number; regel: string; meldung: string; diagnose: Diagnose; /** Vorschlag aus Texwells eigenen Regeln, LTeX+ kennt den Fund nicht. */ neu?: string }
 
 export const fundeSetzen = StateEffect.define<Fund[]>()
 

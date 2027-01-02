@@ -1,6 +1,8 @@
 //! Rechtschreibung und Grammatik: lädt LTeX+ einmal herunter und lässt es im Hintergrund laufen.
 //! Hier gehen nur Nachrichten hin und her, verstehen muss sie die Oberfläche. Kein Text verlässt den PC.
 
+pub mod windows_buch;
+
 use crate::{
     dateien::{Ergebnis, fehler},
     herunterladen::{Quelle, herunterladen},

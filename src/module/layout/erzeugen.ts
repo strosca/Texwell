@@ -1,6 +1,7 @@
 // Macht aus Angaben fertige LaTeX-Dateien. Nur was angegeben ist, steht auch darin.
 // Reine Funktionen, ohne Oberfläche.
 import type { Angaben } from './angaben'
+import { PRIVAT } from '../privat/finden'
 import { kapitel as probekapitel, QUELLE } from './probe'
 
 export type Dateien = Record<string, string>
@@ -149,6 +150,6 @@ export function dateien(a: Angaben, probe = false): Dateien {
     aus['literatur.bib'] = QUELLE
     inhalt += '\n\n\\printbibliography'
   }
-  aus['main.tex'] = `${klasse(a)}\n\n\\input{layout}\n\n${titelangaben(a)}\\begin{document}\n\n${[...vorn, inhalt].join('\n\n')}\n\n\\end{document}\n`
+  aus['main.tex'] = `${klasse(a)}\n${PRIVAT}\n\n\\input{layout}\n\n${titelangaben(a)}\\begin{document}\n\n${[...vorn, inhalt].join('\n\n')}\n\n\\end{document}\n`
   return aus
 }

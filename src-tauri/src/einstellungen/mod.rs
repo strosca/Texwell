@@ -33,6 +33,8 @@ pub struct Einstellungen {
     zoom: Option<u32>,
     /// Wann Texwell von selbst speichert. Leer heißt: nach einer kurzen Pause.
     autosave: Option<Autosave>,
+    /// Akzentfarbe der App, leer ist die Farbe des Themes.
+    akzent: Option<String>,
     /// Knopf „Formatieren“ in der Statusleiste. Leer heißt: an.
     #[serde(rename = "formatierHinweis")]
     formatier_hinweis: Option<bool>,
@@ -286,6 +288,11 @@ pub fn thema_merken(app: AppHandle, sperre: State<Sperre>, thema: Option<String>
 #[tauri::command(async)]
 pub fn zoom_merken(app: AppHandle, sperre: State<Sperre>, zoom: u32) -> Ergebnis<()> {
     aendern(&app, &sperre, |e| e.zoom = Some(zoom)).map(drop)
+}
+
+#[tauri::command(async)]
+pub fn akzent_merken(app: AppHandle, sperre: State<Sperre>, akzent: Option<String>) -> Ergebnis<()> {
+    aendern(&app, &sperre, |e| e.akzent = akzent).map(drop)
 }
 
 #[tauri::command(async)]

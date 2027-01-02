@@ -52,7 +52,7 @@ const ignorieren = (...namen: string[]) => Object.fromEntries(namen.map((n) => [
 /** Befehle und Umgebungen, deren Inhalt LTeX+ sonst für Text hält. */
 export const LATEX = {
   commands: {
-    ...Object.fromEntries(['\\qty{}{}', '\\qty[]{}{}', '\\SI{}{}', '\\SI[]{}{}', '\\unit{}', '\\si{}', '\\num{}', '\\ang{}', '\\ce{}', '\\texttt{}', '\\path{}', '\\acrshort{}', '\\acrfull{}', '\\acrlong{}', '\\ac{}', '\\DTMdate{}'].map((n) => [n, 'dummy'])),
+    ...Object.fromEntries(['\\qty{}{}', '\\qty[]{}{}', '\\SI{}{}', '\\SI[]{}{}', '\\unit{}', '\\si{}', '\\num{}', '\\SIlist{}{}', '\\SIlist[]{}{}', '\\qtylist{}{}', '\\qtylist[]{}{}', '\\numlist{}', '\\SIrange{}{}{}', '\\SIrange[]{}{}{}', '\\qtyrange{}{}{}', '\\qtyrange[]{}{}{}', '\\numrange{}{}', '\\ang{}', '\\ce{}', '\\texttt{}', '\\path{}', '\\acrshort{}', '\\acrfull{}', '\\acrlong{}', '\\ac{}', '\\DTMdate{}'].map((n) => [n, 'dummy'])),
     ...ignorieren('\\nocite{}', '\\lstinputlisting{}', '\\lstinputlisting[]{}', '\\lstset{}', '\\includestandalone{}', '\\includestandalone[]{}', '\\newacronym{}{}{}', '\\bibliographystyle{}'),
   },
   environments: ignorieren('axis', 'algorithmic', 'dmath', 'IEEEeqnarray', 'thebibliography', 'filecontents', 'tikzcd', 'forest', 'comment'),
@@ -69,6 +69,11 @@ export function stimmt(text: string, von: number, bis: number, regel: string, st
   // Mehrere Leerzeichen macht LaTeX ohnehin zu einem.
   if (regel === 'WHITESPACE_RULE') return false
   const stelle = text.slice(von, bis), davor = text.slice(Math.max(0, von - 200), von)
+  // Dateinamen und Kennungen in eigenen Befehlen, etwa `\abbildung{skizze_b1.pdf}`.
+  const ganz = /[^\s{}[\],]*$/.exec(davor)![0] + stelle + /^[^\s{}[\],]*/.exec(text.slice(bis, bis + 200))![0]
+  if (/[^\\]_|\.(pdf|png|jpe?g|svg|eps|tex|csv|dat|txt|bib|m|py)$/i.test(ganz) && !/[$^]/.test(ganz)) return false
+  // Im Vorspann stehen nur Bruchstücke wie Kopfzeilen. Dort zählt nur die Rechtschreibung.
+  if (!istRechtschreibung(regel) && text.indexOf('\\begin{document}') > von) return false
   if (istRechtschreibung(regel)) {
     // Ein Befehl mittendrin: LTeX+ hat ihn für einen Teil des Wortes gehalten.
     if (/[\\{}$]/.test(stelle)) return false
@@ -79,6 +84,8 @@ export function stimmt(text: string, von: number, bis: number, regel: string, st
     return !/[_^]\s*\{?\s*\\(text|mathrm|textrm|textnormal)\s*\{[^{}]*$/.test(davor) && !/\$-?$/.test(davor)
   }
   if (/[\\{}$]/.test(stelle)) return false
+  // „FL-Stecker“: Eine Abkürzung mit Bindestrich ist weder Einheit noch fehlendes Leerzeichen.
+  if (/^\p{Lu}{2,}-\p{Lu}\p{Ll}+$/u.test(stelle)) return false
   // Am Anfang von `\subtitle{…}` beginnt etwas Neues, auch wenn LTeX+ den Befehl nicht kennt.
   if (regel === 'DE_CASE' && /\{\s*$/.test(davor)) return false
   // Nach einer Formel oder Umgebung geht der Satz klein weiter.
@@ -89,14 +96,15 @@ export function stimmt(text: string, von: number, bis: number, regel: string, st
 /** Auch gebeugt: Wer „rücktreibend“ einträgt, meint „rücktreibender“ mit. Am Satzanfang darf Kleines groß sein. */
 export const imWoerterbuch = (wort: string, buch: ReadonlySet<string>) => inListe(wort, buch)
 
-const VORSILBE = /^(nicht|rück|quasi|pseudo|anti|mikro|makro|nano|multi|semi|super|sub|inter|selbst)(\p{Ll}{5,})$/iu
+const VORSILBE = /^(nicht|rück|quasi|pseudo|anti|mikro|makro|nano|multi|semi|super|sub|inter|selbst|photo|foto|opto|piezo|elektro|thermo|hydro|aero|mono|poly)(\p{Ll}{5,})$/iu
 /**
  * Zusammengesetztes wie „Menger-Schwamm“ oder „nichtperiodisch“ ist richtig, wenn alle Teile es sind.
  * Nennt die Teile, nach denen man LTeX+ einzeln fragen muss. `null`: Das Wort lässt sich nicht zerlegen.
  */
 export function wortteile(wort: string, buch: ReadonlySet<string>): string[] | null {
   const vor = VORSILBE.exec(wort)
-  const teile = wort.includes('-') ? wort.split('-').filter(Boolean) : vor ? [/^\p{Lu}/u.test(wort) ? vor[2][0].toUpperCase() + vor[2].slice(1) : vor[2]] : []
+  // `"=` ist in LaTeX ein Bindestrich, an dem weiter getrennt werden darf.
+  const teile = /-|"[=~]/.test(wort) ? wort.split(/-|"[=~]/).filter(Boolean) : vor ? [/^\p{Lu}/u.test(wort) ? vor[2][0].toUpperCase() + vor[2].slice(1) : vor[2]] : []
   if (!teile.length || (!vor && teile.length < 2)) return null
   return teile.filter((t) => !/^(\p{L}|\d+|\p{Lu}+)$/u.test(t) && !fachwort(t) && !imWoerterbuch(t, buch))
 }

@@ -74,7 +74,7 @@ fn echter_lauf_mit_umlauten_synctex_und_letztem_guten_pdf() {
     let sichtbar: Vec<_> = fs::read_dir(&t.p).unwrap().flatten().map(|e| e.file_name()).filter(|n| n != ".texwell").collect();
     assert_eq!(sichtbar.len(), 3, "Hilfsdateien gehören in den Unterordner: {sichtbar:?}");
 
-    let s = zum_pdf(&tex, &t.p, &a.haupt, "Kapitel ü/Einführung.tex", 2).unwrap().expect("Stelle im PDF");
+    let s = zum_pdf(&tex, &t.p, &a.haupt, "Kapitel ü/Einführung.tex", 2, false).unwrap().expect("Stelle im PDF");
     assert_eq!(s.seite, 1);
     let z = zum_text(&tex, &t.p, &a.haupt, 1, s.x + 35.0, s.y + s.hoehe / 2.0).unwrap().expect("Zeile im Text");
     assert_eq!(z, Zeile { pfad: "Kapitel ü/Einführung.tex".into(), zeile: 2 });
@@ -168,7 +168,7 @@ fn hauptdatei_im_unterordner_mit_pfaden_ab_projektordner() {
         assert_eq!(r.art, Art::Gut, "{:?}\n{}\n{}", r.hinweis, r.log, r.literatur);
         assert!(!r.log.contains("undefined"), "{}\n{}", r.log, r.literatur);
 
-        let s = zum_pdf(&tex, &t.p, &a.haupt, "Arbeit ü/Kapitel 1/eins.tex", 2).unwrap().expect("Stelle im PDF");
+        let s = zum_pdf(&tex, &t.p, &a.haupt, "Arbeit ü/Kapitel 1/eins.tex", 2, false).unwrap().expect("Stelle im PDF");
         let z = zum_text(&tex, &t.p, &a.haupt, s.seite, s.x + 20.0, s.y + s.hoehe / 2.0).unwrap().expect("Zeile im Text");
         assert_eq!(z.pfad, "Arbeit ü/Kapitel 1/eins.tex");
 
@@ -299,7 +299,7 @@ fn vorspann_wird_wiederverwendet() {
     fs::write(t.p.join("Größe 1.tex"), haupt("", "Zwei")).unwrap();
     gut(los(), true, "Zwei");
     assert_eq!(fs::read(orte.hilfs("fdb_latexmk")).unwrap(), notiz, "ohne latexmk");
-    let s = zum_pdf(&tex, &t.p, &a.haupt, "Kapitel ü/a.tex", 2).unwrap().expect("Stelle im PDF");
+    let s = zum_pdf(&tex, &t.p, &a.haupt, "Kapitel ü/a.tex", 2, false).unwrap().expect("Stelle im PDF");
     assert_eq!(zum_text(&tex, &t.p, &a.haupt, s.seite, s.x + 35.0, s.y + s.hoehe / 2.0).unwrap(), Some(Zeile { pfad: "Kapitel ü/a.tex".into(), zeile: 2 }));
     // Neue Verweise und neue Literatur brauchen mehr als einen Durchgang.
     fs::write(t.p.join("Größe 1.tex"), haupt("", "\\section{Neu}Drei \\ref{a}!")).unwrap();
@@ -433,4 +433,19 @@ fn anleitung_laeuft_ohne_fehler() {
     let r = lauf(&tex, &p, &auftrag("main.tex"), &Werkstatt::default());
     assert!(matches!(r.art, Art::Gut) && !r.log.contains("Undefined control"), "{}", r.log);
     assert!(!r.log.contains("undefined references") && !r.log.contains("Overfull"), "{}", r.log);
+}
+
+/// Ein Klick in der Gliederung führt zur Überschrift, auch wenn davor eine neue Seite beginnt.
+#[test]
+fn ueberschriften_im_pdf() {
+    let Some(tex) = tex() else { return };
+    let kopf = "\\documentclass{scrreprt}\n\\usepackage{scrlayer-scrpage}\\ohead{\\headmark}\n\\providecommand{\\private}[1]{#1}\n\\newcommand{\\mychapter}[1]{\\clearpage\\refstepcounter{chapter}{\\Large #1}\\par}\n\\begin{document}\n\\tableofcontents\n";
+    let haupt = format!("{kopf}\\include{{a}}\n\\chapter{{Zwei}}\nText\n\\section{{Darin}}\nText\n\\mychapter{{Drei}}\nText\n\\section{{Ende}}\n\\private{{Text}}\n\\end{{document}}\n");
+    let t = projekt(&[("main.tex", &haupt), ("a.tex", "\\chapter{Eins}\nText\n\\newpage\nMehr\n\\section{Spaet}\nText\n")]);
+    let (w, a) = (Werkstatt::default(), auftrag("main.tex"));
+    let r = lauf(&tex, &t.p, &a, &w);
+    assert_eq!(r.art, Art::Gut, "{}", r.log);
+    let seite = |pfad: &str, zeile| zum_pdf(&tex, &t.p, "main.tex", pfad, zeile, true).unwrap().map(|s| (s.seite, s.y as i32, s.hoehe as i32));
+    let alle = [seite("a.tex", 1), seite("a.tex", 5), seite("main.tex", 8), seite("main.tex", 10), seite("main.tex", 12), seite("main.tex", 14)];
+    assert_eq!(alle.map(|s| s.map_or(0, |s| s.0)), [2, 3, 4, 4, 5, 5], "{alle:?}");
 }

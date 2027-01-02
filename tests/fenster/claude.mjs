@@ -102,6 +102,8 @@ await pruefen(async () => {
       await seite.waitForTimeout(400)
       return kasten(ebene)
     }
+    // Der Hinweis beim ersten Öffnen liegt sonst über dem Rand.
+    await seite.locator('.meldung').waitFor({ state: 'detached', timeout: 15000 })
     const alt = await kasten(ebene)
     const breiter = await ziehen('.griff.links', -150, 0)
     assert(Math.abs(breiter.width - alt.width - 150) < 2 && Math.abs(breiter.x + breiter.width - alt.x - alt.width) < 1, 'nach links breiter')
@@ -417,7 +419,7 @@ await pruefen(async () => {
     assert.equal((await claude()).zeilen.filter((z) => z.type === 'user').length, vorher)
     await seite.evaluate(() => { window.stellenGehtNicht = false })
   })
-  await schritt('Privat: Auswahl verbergen, die Hauptdatei bekommt die Zeile dazu', async () => {
+  await schritt('Privat: Auswahl verbergen, im Text steht ein Schloss davor', async () => {
     await seite.keyboard.press('Escape')
     await reiter('03-theorie.tex').click()
     const wort = seite.locator('.cm-line:visible', { hasText: 'Die Grundlagen folgen' })
@@ -427,7 +429,10 @@ await pruefen(async () => {
     await wort.click({ button: 'right', position: { x: 8, y: 8 } })
     await seite.getByRole('menuitem', { name: /Vor Claude verbergen/ }).click()
     await seite.waitForFunction((p) => window.dateien[p].includes('\\private{Die} Grundlagen'), T)
-    await seite.waitForFunction(() => window.dateien['main.tex'].startsWith('\\documentclass{article}\n\\providecommand{\\private}[1]{#1}'))
+    const verborgen = seite.locator('.cm-line:visible', { hasText: 'Die} Grundlagen' })
+    await verborgen.locator('.cm-schloss').waitFor()
+    assert.equal(await verborgen.locator('.cm-privat').evaluateAll((l) => l.map((e) => e.textContent).join('')), '\\private{Die}')
+    await bild('privat-schloss')
   })
   await schritt('Claude: Anmelden im eigenen Fenster, neue Unterhaltung, private Angaben im Menü', async () => {
     await auf()
