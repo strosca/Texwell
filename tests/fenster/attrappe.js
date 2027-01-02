@@ -27,7 +27,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     'kapitel/01-einleitung.tex': '\\section{Einleitung}\nText\n', 'kapitel/02-stand.tex': '\\section{Stand}\n', 'kapitel/03-theorie.tex': theorie,
     'bilder/profil.pdf': '\0', 'literatur.bib': '@book{carslaw1959,\n  author = {Carslaw, H. S.},\n  title = {Conduction of Heat in Solids},\n  year = 1959\n}\n', 'bilder/skizze.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" width="200" height="100"><circle cx="50" cy="50" r="40" fill="teal"/><text x="110" y="55">Größe</text></svg>', 'daten/messung.csv': 't;Größe\n1,5;"a;b"\n2;c\n', 'main.tex': '\\documentclass{article}\n\\begin{document}\n\\input{kapitel/03-theorie}\n\\end{document}\n',
   })
-  const einst = JSON.parse(sessionStorage.einst ?? 'null') ?? { zuletzt: [P], thema: 'hell', layouts: {}, projekte: { [P]: { ordner: ['bilder', 'daten', 'kapitel'], claude: true /* alte Zustimmung, zählt nicht mehr */ } } }
+  const einst = JSON.parse(sessionStorage.einst ?? 'null') ?? { zuletzt: [P], thema: 'hell', layouts: {}, projekte: { [P]: { ordner: ['bilder', 'daten', 'kapitel'], claude: true, claudeZugriff: true /* alte Zustimmungen, zählen nicht mehr */ } } }
   const merken = () => { sessionStorage.dateien = JSON.stringify(f); sessionStorage.einst = JSON.stringify(einst) }
   const entwuerfe = (window.entwuerfe = {}), format = { crlf: false, bom: false }, rueckrufe = {}, hoerer = {}
   const stand = (p) => (p in f ? 's' + f[p] : null)
@@ -130,8 +130,30 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
   const fertig = () => claudeSagt({ type: 'result', subtype: 'success', is_error: false, result: '', session_id: 'sitzung-1' })
   const frage = (name, input, id) => { claudeSagt({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } }); claudeSagt({ type: 'control_request', request_id: 'r-' + id, request: { subtype: 'can_use_tool', tool_name: name, input, permission_suggestions: name === 'Edit' ? [{ type: 'setMode', mode: 'acceptEdits', destination: 'session' }] : [] } }) }
   // Wie in Rust: ohne Zustimmung für dieses Projekt kein Start.
-  const claudeErlaubt = (projekt) => { window.claude.versuche++; if (!einst.projekte[projekt]?.claudeZugriff) throw 'Claude hat keinen Zugriff auf dieses Projekt.' }
-  window.claude = { versuche: 0, terminalBeendet: 0, starts: [], zeilen: [], beendet: 0, terminal: [] }
+  const claudeErlaubt = (projekt) => { window.claude.versuche++; if (!einst.projekte[projekt]?.claudeKopie) throw 'Claude hat keinen Zugriff auf dieses Projekt.' }
+  window.claude = { versuche: 0, starts: [], zeilen: [], beendet: 0, angemeldet: 0 }
+  // Die Kopie für Claude. Zensiert wird im Windows-Teil, hier zählt nur der Ablauf.
+  const privat = (window.privat = { zettel: JSON.parse(sessionStorage.privat ?? 'null') ?? { begriffe: [], abgelehnt: [], frei: [] }, kopie: null, gestellt: 0, gesetzt: 0, geloescht: 0 })
+  Object.assign(befehle, {
+    privat_ansehen: () => ({ ...privat.zettel, dateien: Object.keys(f).filter((p) => /\.(pdf|png|jpe?g|svg)$/.test(p)).map((pfad) => ({ pfad, art: pfad.endsWith('pdf') ? 'pdf' : 'bild', groesse: f[pfad].length })) }),
+    privat_merken: ({ begriffe, abgelehnt, frei }) => { privat.zettel = { begriffe, abgelehnt, frei }; sessionStorage.privat = JSON.stringify(privat.zettel) },
+    privat_stellen: ({ projekt }) => { if (!einst.projekte[projekt]?.claudeKopie) throw 'Claude hat keinen Zugriff auf dieses Projekt.'; if (window.stellenGehtNicht) throw 'Die Kopie für Claude ließ sich nicht schreiben: Die Platte ist voll.'; privat.kopie = { ...f }; privat.basis = { ...f }; privat.gestellt++; return true },
+    privat_holen: () => {
+      const g = { geschrieben: [], konflikte: [], abgelehnt: [] }
+      for (const [p, t] of Object.entries(privat.kopie ?? {})) {
+        const basis = privat.basis[p]
+        if (t === basis) continue
+        privat.basis[p] = t
+        if (/\.(pdf|png)$/.test(p)) g.abgelehnt.push(p)
+        else if (f[p] === basis) { window.vonAussen(p, t); g.geschrieben.push(p) }
+        else if (f[p] !== t) g.konflikte.push({ pfad: p, basis: basis ?? '', meins: f[p] ?? null, claudes: t, stand: stand(p), format })
+      }
+      return g
+    },
+    privat_setzen: () => { privat.gesetzt++ },
+    privat_loeschen: () => { privat.kopie = null; privat.geloescht++ },
+    claude_anmelden: () => { window.claude.angemeldet++ },
+  })
   Object.assign(befehle, {
     claude_chat_starten: ({ projekt, ausgabe, fortsetzen }) => { claudeErlaubt(projekt); claude = { id: ausgabe.id, n: 0 }; window.claude.starts.push(fortsetzen) },
     claude_chat_beenden: () => { window.claude.beendet++; claude = 0 },
@@ -148,8 +170,8 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
       if (z.type === 'control_response') {
         const { request_id, response } = z.response
         claudeSagt({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: request_id.slice(2), content: response.behavior, is_error: response.behavior !== 'allow' }] } })
-        // Ändert wie das echte Claude die Dateien auf der Platte.
-        if (response.behavior === 'allow') for (const [p, t] of Object.entries(window.claudeAendert ?? {})) window.vonAussen(p, t)
+        // Ändert wie das echte Claude nur die Kopie.
+        if (response.behavior === 'allow') Object.assign(privat.kopie, window.claudeAendert ?? {})
         satz(response.behavior === 'allow' ? 'Erledigt, siehe `kapitel/03-theorie.tex:7`.' : 'Gut, dann nicht.')
         return fertig()
       }
@@ -159,15 +181,12 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
       const t = z.message.content.map((b) => b.text ?? '').join('')
       if (t.includes('ändere')) return frage('Edit', { file_path: P + '\\kapitel\\03-theorie.tex', old_string: 'eins\nzwei', new_string: 'eins\ndrei' }, 'w' + crypto.randomUUID())
       if (t.includes('frag mich')) return frage('AskUserQuestion', { questions: [{ question: 'Welche Farbe?', options: [{ label: 'Rot' }, { label: 'Blau', description: 'wie der Himmel' }] }] }, 'w2')
+      if (t.includes('wer steht')) { const m = (a, b) => `\uE000${a}\uE001${b}\uE002`; satz(`Zwei Personen:\n\n- ${m('PrivatAC', 'Erika Muster')} (Matrikelnummer ${m('PrivatAD', '4711042')})\n- **${m('PrivatAA', 'Prof. Dr. Otto Probe')}**\n\nSiehe \`kapitel/${m('PrivatAE', '03')}-theorie.tex:7\`.`); return fertig() }
       if (t.includes('ausführlich')) { satz('Ein ganzer Absatz.\n\n'.repeat(40)); return fertig() }
       if (t.includes('lange')) return text('Es war einmal ')
       satz('**Fett** und `code`:\n\n```tex\n\\section{Neu}\n```\n\n- eins\n- zwei\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n<img src=x onerror="window.boese=1"> [weg](javascript:window.boese=1)')
       fertig()
     },
-    claude_eingabe: ({ text }) => { window.claude.getippt = text },
-    claude_anhang: (inhalt, { headers }) => { window.claude.anhang = [decodeURIComponent(headers.name), inhalt.length]; return 'C:\\Anhänge\\' + decodeURIComponent(headers.name) },
-    claude_beenden: () => { window.claude.terminalBeendet++ },
-    claude_starten: ({ projekt, ausgabe, fortsetzen, spalten }) => { claudeErlaubt(projekt); window.claude.terminal.push([fortsetzen, spalten]); rueckrufe[ausgabe.id]({ index: 0, message: [...new TextEncoder().encode('Claude im Terminal')] }) },
     arbeitsordner_lesen: () => einst.arbeitsordner ?? 'C:\\Dokumente\\Texwell', arbeitsordner_merken: ({ pfad }) => { einst.arbeitsordner = pfad },
     vorlagen_lesen: () => [{ name: 'Leeres Projekt', beschreibung: 'Nur eine main.tex', eigene: false, angaben: false }, ...(einst.vorlagen ?? []).map((name) => { const angaben = !!window.layouts[name]; return { name, beschreibung: angaben ? 'Aus eigenen Angaben' : 'Aus fertigen Dateien', eigene: true, angaben } })],
     layout_lesen: ({ name }) => ({ angaben: window.layouts[name]?.angaben ?? null, texte: Object.entries(window.layouts[name]?.dateien ?? { 'main.tex': '\\documentclass{article}' }).map(([pfad, text]) => ({ pfad, text })), andere: window.layouts[name]?.beilagen ? Object.keys(window.layouts[name].beilagen.dateien) : [] }),

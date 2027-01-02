@@ -18,6 +18,7 @@ import { zoomen, zoomStarten } from './zoom'
 import { Probleme } from '../module/kompilieren/Probleme'
 import { sucheZeigen } from '../module/suche/Suche'
 import { Statusleiste } from './Statusleiste'
+import { Durchsicht } from '../module/privat/Durchsicht'
 import { ClaudeEbene } from '../module/claude/ClaudeEbene'
 import { claudeStarten, zeigen } from '../module/claude/chat'
 import { baumLaden, starten, useProjekt } from '../module/projekt/projekt'
@@ -39,7 +40,7 @@ const letzterStand = async () => {
   if (pfad) await rust.historieSichern(pfad, false, null, null)
 }
 
-/** Vor allen anderen, damit es auch im Editor und im Terminal gilt. */
+/** Vor allen anderen, damit es auch im Editor gilt. */
 const zoomtaste = (e: KeyboardEvent) => {
   const richtung = { '+': 1, '=': 1, '-': -1, '0': 0 }[e.key]
   if (!e.ctrlKey || e.altKey || richtung === undefined || (e.shiftKey && e.key === '=')) return
@@ -115,6 +116,7 @@ export function App() {
       {projekt && <Statusleiste />}
       {projekt && <ClaudeEbene key={`claude ${projekt.pfad}`} />}
       <Hinweis />
+      {projekt && <Durchsicht />}
       <FrageDialog />
     </div>
   )

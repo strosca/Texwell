@@ -126,7 +126,8 @@ export function auswerten(log: string, literatur: string, projekt: string, haupt
       let text = deuten(FEHLER, roh) ?? roh
       if (/^Undefined control sequence/.test(roh)) {
         const befehl = /\\(?:[A-Za-z@]+\*?|.)\s*$/.exec(stelle?.[2] ?? '')?.[0].trim()
-        text = befehl ? `Den Befehl ${befehl} gibt es nicht. Tippfehler, oder fehlt ein Paket?` : 'Unbekannter Befehl. Tippfehler, oder fehlt ein Paket?'
+        text = befehl === '\\private' ? 'LaTeX kennt \\private noch nicht. Schreib in die Hauptdatei vor \\begin{document}: \\providecommand{\\private}[1]{#1}'
+          : befehl ? `Den Befehl ${befehl} gibt es nicht. Tippfehler, oder fehlt ein Paket?` : 'Unbekannter Befehl. Tippfehler, oder fehlt ein Paket?'
       }
       const nr = Number(mitOrt?.[2] ?? stelle?.[1])
       const pfad = mitOrt ? ort(mitOrt[1]) : datei()

@@ -35,7 +35,7 @@ export const zielhoehe = (innen: Element) => {
 }
 
 /** Gibt der Klappe die Höhe ihres Inhalts. Die Bewegung dazwischen macht CSS. */
-export function useTiefe(ebene: RefObject<HTMLElement | null>, terminal: boolean, gross: boolean, angedockt: boolean) {
+export function useTiefe(ebene: RefObject<HTMLElement | null>, gross: boolean, angedockt: boolean) {
   const { tiefe } = useGroesse()
   useLayoutEffect(() => {
     const e = ebene.current!, klappe = e.querySelector<HTMLElement>('.klappe')!, inhalt = e.querySelector<HTMLElement>('.beitraege')
@@ -47,7 +47,7 @@ export function useTiefe(ebene: RefObject<HTMLElement | null>, terminal: boolean
     }
     const anpassen = () => {
       const grenze = Math.max(80, Math.min(tiefe ?? Math.min(innerHeight * 0.74, 780), platz(e)))
-      const noetig = terminal ? Infinity : inhalt?.offsetHeight ?? 0
+      const noetig = inhalt?.offsetHeight ?? 0
       const hoehe = gross ? Math.round(Math.min(noetig, grenze)) : 0
       if (klappe.style.height !== `${hoehe}px`) klappe.style.height = `${hoehe}px`
       e.toggleAttribute('data-voll', gross && noetig > grenze)
@@ -58,5 +58,5 @@ export function useTiefe(ebene: RefObject<HTMLElement | null>, terminal: boolean
     for (const k of e.children) if (k !== klappe) o.observe(k) // die Eingabe wächst mit dem Text
     addEventListener('resize', anpassen)
     return () => { o.disconnect(); removeEventListener('resize', anpassen) }
-  }, [ebene, terminal, gross, tiefe, angedockt])
+  }, [ebene, gross, tiefe, angedockt])
 }

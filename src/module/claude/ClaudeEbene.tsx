@@ -5,16 +5,18 @@ import { createPortal } from 'react-dom'
 import { useClaudeSlot } from '../../app/anordnung'
 import { Klappmenue } from '../../gemeinsam/Klappmenue'
 import { ClaudeZeichen, Symbol } from '../../gemeinsam/Symbol'
+import { melden } from '../../gemeinsam/meldung'
+import { hatMarken } from '../privat/marken'
+import { durchsehen } from '../privat/privat'
 import { useProjekt } from '../projekt/projekt'
 import { Geaendert, Gesichert } from './Aenderungen'
 import { Aenderung, Rueckfrage } from './Anfragen'
 import type { Anhang } from './anhang'
-import { andocken, loesen, modellWaehlen, modusWaehlen, neueUnterhaltung, useClaude, zeigen, zumChat, zumTerminal } from './chat'
+import { andocken, loesen, modellWaehlen, modusWaehlen, neueUnterhaltung, anmelden, useClaude, zeigen } from './chat'
 import { huelle } from './ClaudeSlot'
 import { Eingabe } from './Eingabe'
 import { groesse, groesseSetzen, platz, SCHMAL, useGroesse, useTiefe, zielhoehe } from './groesse'
 import { Markdown } from './Markdown'
-import { Terminal } from './Terminal'
 import { Verbrauch } from './Verbrauch'
 import { beschreiben, type Eintrag } from './verlauf'
 
@@ -53,11 +55,11 @@ function Werkzeug({ e }: { e: Eintrag & { art: 'werkzeug' } }) {
   )
 }
 
-function Beitrag({ e }: { e: Eintrag }) {
+function Beitrag({ e, erklaeren }: { e: Eintrag; erklaeren: boolean }) {
   switch (e.art) {
-    case 'text': return <Markdown text={e.text} />
+    case 'text': return <><Markdown text={e.text} />{erklaeren && <p className="nur-du"><Symbol name="verborgen" groesse={12} /> Farbiges siehst nur du. Claude kennt nur den Platzhalter davor.</p>}</>
     case 'werkzeug': return <Werkzeug e={e} />
-    case 'hinweis': return <p className="hinweis">{e.text}{e.anmelden && <button className="knopf zweit" onClick={zumTerminal}>Im Terminal anmelden</button>}</p>
+    case 'hinweis': return <p className="hinweis">{e.text}{e.anmelden && <button className="knopf zweit" onClick={anmelden}>Anmelden</button>}</p>
     case 'gesichert': return <Gesichert stand={e.stand} />
     case 'aenderungen': return <Geaendert a={e} />
     case 'nutzer': return (
@@ -77,6 +79,8 @@ function Verlauf() {
   /** Wer weiter oben liest, bleibt dort, auch wenn Claude an- oder abgedockt wird oder die Breite sich ändert. */
   const anker = useRef<{ beitrag: HTMLElement; versatz: number } | null>(null)
   const letzter = eintraege.at(-1)
+  // Einmal erklären genügt.
+  const erste = eintraege.findIndex((e) => e.art === 'text' && !e.offen && hatMarken(e.text))
   useLayoutEffect(() => {
     const l = liste.current!
     if (letzter?.art === 'nutzer') unten.current = true
@@ -105,7 +109,7 @@ function Verlauf() {
         anker.current = beitrag ? { beitrag, versatz: l.scrollTop - beitrag.offsetTop } : null
       }}>
       <div className="beitraege">
-      {eintraege.map((e, i) => <Beitrag key={i} e={e} />)}
+      {eintraege.map((e, i) => <Beitrag key={i} e={e} erklaeren={i === erste} />)}
       {anfragen.map((a) => <Rueckfrage key={a.id} a={a} />)}
       {laeuft && !anfragen.length && !schreibt && <p className="arbeitet" role="status">Claude arbeitet <i /><i /><i /></p>}
       </div>
@@ -127,10 +131,10 @@ function Fuss() {
   const aktiv = wahl === 'default' ? modellname(modell) || 'Standardmodell' : modelle.find((m) => m.value === wahl)?.displayName ?? wahl
   return (
     <div className="fuss">
-      <Klappmenue lage="oben links" className="knopf" title="Anhängen, neue Unterhaltung, Terminal" aria-label="Mehr" eintraege={[
+      <Klappmenue lage="oben links" className="knopf" title="Anhängen, neue Unterhaltung, private Angaben" aria-label="Mehr" eintraege={[
         { name: 'Bild oder Dokument anhängen', tun: () => document.querySelector<HTMLInputElement>('.claude-ebene .eingabe input[type=file]')?.click() },
         { name: 'Neue Unterhaltung', tun: neueUnterhaltung },
-        { name: 'Im Terminal weitermachen', tun: zumTerminal },
+        { name: 'Was Claude nicht sieht', tun: () => void durchsehen('ansehen').catch(melden) },
       ]}><Symbol name="neu" /></Klappmenue>
       {modelle.length > 0 && (
         <Klappmenue lage="oben links" className="knopf modell" title="Modell wechseln" aria-label={`Modell: ${aktiv}`} eintraege={modelle.map((m) => ({
@@ -175,16 +179,15 @@ function Griff({ wo }: { wo: 'links' | 'unten' | 'ecke' }) {
 
 export function ClaudeEbene() {
   const { breite } = useGroesse()
-  const { offen, ansicht, eintraege, anfragen } = useClaude()
+  const { offen, eintraege, anfragen } = useClaude()
   const [anhaenge, setAnhaenge] = useState<Anhang[]>([])
   const [ziel, setZiel] = useState(false)
   const ebene = useRef<HTMLElement>(null)
   const angedockt = useClaudeSlot((s) => s.da)
   const ablage = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => { if (!angedockt) ablage.current!.append(huelle) }, [angedockt])
-  const terminal = ansicht === 'terminal'
-  const gross = angedockt || terminal || eintraege.length > 0 || anfragen.length > 0
-  useTiefe(ebene, terminal, gross, angedockt)
+  const gross = angedockt || eintraege.length > 0 || anfragen.length > 0
+  useTiefe(ebene, gross, angedockt)
 
   useEffect(() => {
     const dazu = (e: Event) => setAnhaenge((alle) => [...alle, (e as CustomEvent<Anhang>).detail])
@@ -197,31 +200,29 @@ export function ClaudeEbene() {
       const wo = e.target as Element
       if (!ebene.current?.contains(wo) && !wo.closest?.('.claude-knopf, dialog, .menue')) zeigen(false)
     }
-    // Im Terminal gehört Escape Claude Code. Ein offener Dialog schließt sich zuerst selbst.
-    const taste = (e: KeyboardEvent) => e.key === 'Escape' && !terminal && !document.querySelector('dialog[open], .menue') && zeigen(false)
+    // Ein offener Dialog schließt sich zuerst selbst.
+    const taste = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('dialog[open], .menue') && zeigen(false)
     addEventListener('pointerdown', daneben, true)
     addEventListener('keydown', taste)
     return () => {
       removeEventListener('pointerdown', daneben, true)
       removeEventListener('keydown', taste)
     }
-  }, [offen, terminal, angedockt])
+  }, [offen, angedockt])
 
   const mitDateien = (e: React.DragEvent) => e.dataTransfer.types.includes('Files')
   const inhalt = (
     <aside ref={ebene} className={`claude-ebene ${gross ? 'gross' : ''} ${ziel ? 'ziel' : ''} ${angedockt ? 'angedockt' : ''}`} data-offen={offen || angedockt} inert={!offen && !angedockt} aria-label="Claude" style={{ '--breite': `${breite}px` } as React.CSSProperties}
-      onDragOver={(e) => { if (mitDateien(e) && !terminal) { e.preventDefault(); setZiel(true) } }}
+      onDragOver={(e) => { if (mitDateien(e)) { e.preventDefault(); setZiel(true) } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setZiel(false) }}
       onDrop={(e) => {
         setZiel(false)
-        if (!mitDateien(e) || terminal) return
+        if (!mitDateien(e)) return
         e.preventDefault()
         dispatchEvent(new CustomEvent('claude-dateien', { detail: [...e.dataTransfer.files] }))
       }}>
-      <div className="klappe"><div className="inhalt">{terminal ? <Terminal /> : <Verlauf />}</div></div>
-      {terminal
-        ? <div className="fuss"><button className="knopf" onClick={zumChat}><Symbol name="chat" />Zurück zum Chat</button><span className="fuellung" /><AndockKnopf /></div>
-        : <><Eingabe anhaenge={anhaenge} setAnhaenge={setAnhaenge} knopf={!gross && <AndockKnopf />} />{gross && <Fuss />}</>}
+      <div className="klappe"><div className="inhalt"><Verlauf /></div></div>
+      <Eingabe anhaenge={anhaenge} setAnhaenge={setAnhaenge} knopf={!gross && <AndockKnopf />} />{gross && <Fuss />}
       {!angedockt && <><Griff wo="links" /><Griff wo="unten" /><Griff wo="ecke" /></>}
     </aside>
   )

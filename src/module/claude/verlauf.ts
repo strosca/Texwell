@@ -37,6 +37,8 @@ export type Verlauf = {
 export const LEER: Verlauf = { eintraege: [], anfragen: [], laeuft: false, sitzung: null, modus: 'default', befehle: [], modelle: [], modell: '', verbrauch: [] }
 
 type Json = Record<string, any>
+/** Alle anderen lehnt der Windows-Teil ab, weil sie Rechte ändern könnten. */
+const BEFEHLE = ['compact', 'context', 'cost', 'usage', 'model']
 
 const uhrzeit = (sekunden: number) => new Date(sekunden * 1000).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -82,7 +84,7 @@ function vonClaude(v: Verlauf, z: Json): Verlauf {
   let eintraege = v.eintraege
   const anmelden = z.error === 'authentication_failed'
   for (const b of z.message?.content ?? []) {
-    if (b.type === 'text' && anmelden) eintraege = [...alleZu(eintraege), { art: 'hinweis', text: 'Claude Code ist nicht angemeldet. Die Anmeldung geht nur im Terminal, mit dem Befehl /login.', anmelden: true }]
+    if (b.type === 'text' && anmelden) eintraege = [...alleZu(eintraege), { art: 'hinweis', text: 'Claude Code ist nicht angemeldet.', anmelden: true }]
     else if (b.type === 'text') eintraege = textFertig(eintraege, b.text)
     else if (b.type === 'tool_use') eintraege = [...eintraege, { art: 'werkzeug', id: b.id, name: b.name, eingabe: b.input ?? {}, ergebnis: null, fehler: false }]
   }
@@ -130,7 +132,7 @@ export function lesen(v: Verlauf, z: Json): Verlauf {
       if (z.response?.request_id === VERBRAUCH) return { ...v, verbrauch: verbrauch(r) }
       if (z.response?.subtype === 'error') return { ...v, eintraege: [...v.eintraege, { art: 'hinweis', text: `Das ging nicht: ${z.response.error}` }] }
       if (!r?.commands) return r?.mode ? { ...v, modus: r.mode } : v
-      return { ...v, befehle: r.commands, modelle: r.models ?? [], modus: r.current_permission_mode ?? v.modus }
+      return { ...v, befehle: r.commands.filter((b: Json) => BEFEHLE.includes(b.name)), modelle: r.models ?? [], modus: r.current_permission_mode ?? v.modus }
     }
     case 'control_request': {
       const r = z.request ?? {}

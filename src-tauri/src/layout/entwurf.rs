@@ -69,7 +69,7 @@ fn antwort(aus: &[u8], meldung: &str) -> Ergebnis<String> {
         return Ok(text);
     }
     let grund = [text.as_str(), meldung].into_iter().find(|t| !t.is_empty()).unwrap_or("Es kam keine Antwort.").to_owned();
-    Err(if grund.contains("/login") { "Claude Code ist nicht angemeldet. Öffne ein Projekt und melde dich im Terminal von Claude mit /login an.".into() } else { format!("Claude: {grund}") })
+    Err(if grund.contains("/login") { "Claude Code ist nicht angemeldet. Öffne ein Projekt und gib im Chat /login ein.".into() } else { format!("Claude: {grund}") })
 }
 
 #[tauri::command(async)]

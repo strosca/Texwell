@@ -71,7 +71,10 @@ src/                      Oberfläche (React, TypeScript)
   module/word/            Word-Datei als Projekt öffnen, bericht.ts (Hinweise danach)
   module/claude/          Ebene über der App: chat.ts (Sitzung, lebt außerhalb von React),
                           verlauf.ts (JSON-Zeilen verstehen), sicherung.ts (Stand vor und nach jeder Antwort,
-                          Zurücksetzen), groesse.ts (Tiefe nach Inhalt, Ränder zum Ziehen), ClaudeSlot.tsx (Claude als Reiter), einfuegen.ts (Auswahl und Fehler an Claude), anhang.ts, Markdown, Terminal
+                          Zurücksetzen), groesse.ts (Tiefe nach Inhalt, Ränder zum Ziehen), ClaudeSlot.tsx (Claude als Reiter), einfuegen.ts (Auswahl und Fehler an Claude), anhang.ts, Markdown
+  module/privat/          was Claude nicht sieht: finden.ts (Vorschläge), Durchsicht.tsx, privat.ts (wann die Kopie entsteht und Änderungen
+                          zurückkommen), verschmelzen.ts (beide haben dieselbe Datei geändert),
+                          marken.ts (Platzhalter und echte Angabe in Claudes Antworten)
 src-tauri/src/            Windows-Teil (Rust)
   dateien/                lesen, atomar schreiben, Papierkorb, beobachten, Entwürfe
   anleitung/              das Projekt „Erste Schritte“, damit die Startseite nie leer ist (Quellen in vorlagen/anleitung)
@@ -80,7 +83,8 @@ src-tauri/src/            Windows-Teil (Rust)
   kompilieren/            latexmk, TeX Live finden und einrichten, Pakete, SyncTeX,
                           fortschritt.rs (Balken aus den Seitenzahlen von TeX),
                           diagramme.rs und .tex (gezeichnete TikZ-Diagramme wiederverwenden),
-                          vorspann.rs und .tex (geladene Pakete als TeX-Format wiederverwenden)
+                          vorspann.rs und .tex (geladene Pakete als TeX-Format wiederverwenden),
+                          abgeschottet.rs (PDF für Claude, prüft jede gelesene Datei)
   git/                    ruft das installierte git.exe auf, Fehler auf Deutsch
   sprache/                LTeX+ laden, starten, Nachrichten durchreichen
   pdf/                    eigenes Fenster für das PDF: öffnen, Lage merken, passenden Bildschirm finden
@@ -92,7 +96,9 @@ src-tauri/src/            Windows-Teil (Rust)
   word/                   Word zu LaTeX: mod.rs (Pandoc laden und aufrufen), latex.rs (schreibt das LaTeX),
                           zeichen.rs (Sonderzeichen, Formeln), bilder.rs (EMF und WMF zu PNG), probe/ (Word-Datei für die Tests)
   herunterladen.rs        Programme laden und Prüfsumme vergleichen (LTeX+, Pandoc)
-  claude/                 chat.rs (Claude Code mit JSON-Zeilen), mod.rs (Terminal über ConPTY)
+  claude/                 chat.rs (Claude Code mit JSON-Zeilen), mod.rs (Programm finden, Anmeldung)
+  privat/                 zensor.rs (Platzhalter), kopie.rs (zensierte Kopie, Änderungen zurück), leitung.rs (prüft jede Zeile
+                          von und zu Claude), ersatz.rs (leere Bilder), mod.rs (Merkzettel, Ordner, Rechte)
 src-tauri/vorlagen/       das leere Projekt und die Anleitung
 tests/fenster/            Bedientests, attrappe.js ersetzt Rust und Claude im Browser
 versuche/                 Risikotests für TeX Live und LTeX+
@@ -149,7 +155,7 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Vor jeder Nachricht sichert `vorherSichern` das Projekt, erst danach geht sie hinaus. Nicht erst beim ersten Werkzeug: Ohne Rückfrage ändert Claude sofort.
 - Das PDF-Fenster ist eine eigene Oberfläche mit eigenem Speicher (`imFenster`). Es bekommt seinen Stand nur über `pdf-spiegel` und bittet mit `wuenschen`. Dort nie Dokumente öffnen, speichern oder kompilieren. Neue Rechte dafür gehören in `capabilities/pdf.json`.
 - Der Slot des PDFs ist währenddessen nur versteckt. Er darf nicht entfernt werden, sonst findet das PDF seinen Platz nicht wieder.
-- Verlauf, Eingabe und Terminal stecken immer in `huelle` (`ClaudeSlot.tsx`). Beim An- und Abdocken zieht sie im Ganzen um, nie neu zeichnen.
+- Verlauf und Eingabe stecken immer in `huelle` (`ClaudeSlot.tsx`). Beim An- und Abdocken zieht sie im Ganzen um, nie neu zeichnen.
 - Was „an Claude“ geht, landet nur im Eingabefeld. Abschicken muss immer der Nutzer.
 - Ein neues Feld für Layouts steht nur in `angaben.ts` und `erzeugen.ts`. Formular, Prüfung und Anleitung für Claude richten sich danach. Danach mit echtem LaTeX prüfen.
 - Ändert sich die Bedienung, `vorlagen/anleitung` mit anpassen und das PDF in `src/anleitung/` neu setzen. Dort nur nennen, was es wirklich gibt.
@@ -158,5 +164,12 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - `ableiten.ts` nimmt nur auf, was es kennt: Im Zweifel fällt Text weg. Das Original wird nur gelesen. Claude bekommt nur das Gerüst und erst nach der Rückfrage. Nach Änderungen an echten Projekten setzen und das Deckblatt vergleichen.
 - `PERSOENLICH` in `layout/claude.ts` geht nie an Claude. Ein neues Feld für Namen oder Nummern gehört dort hinein.
 - Ohne Zustimmung zum Projekt läuft kein Claude. Jeder neue Weg zu Claude geht durch `erlaubt` in `chat.ts`, jeder Startbefehl in Rust prüft `claude_erlaubt`. Verspricht die Meldung etwas anderes als bisher, ein neues Feld nehmen, damit neu gefragt wird.
+- Claude läuft nur im Ordner der Kopie. Ihm nie den Pfad des Projekts geben, auch nicht in Meldungen. Zensiert wird nur in Rust, und alles geht durch `Leitung`, hinaus und herein.
+- Claude bekommt nie ein Werkzeug, das Programme startet oder ins Netz geht. Für sie gilt die Sperre von Claude Code unter Windows nicht. Ein neues Werkzeug braucht in `leitung.rs` eine Prüfung seiner Pfade.
+- In die Kopie schreibt nur `kopie.rs`. Was sich nicht als Text lesen lässt, kommt nur nach Freigabe hinein, sonst als leerer Ersatz. Im Zweifel bleibt eine Datei draußen.
+- Ein Platzhalter wird nie neu vergeben. Sonst setzt Texwell später den falschen Namen ein.
+- `privatHolen` vor `privatStellen`, sonst sind Claudes Änderungen verloren. Mitten in einer Antwort die Kopie nicht verändern.
+- Das PDF für Claude nur mit `abgeschottet.rs` setzen, nie mit `uebersetzen`. TeX Live 2026 liest sonst über `\input` jede Datei des PCs.
+- Keine echten Namen in Tests, das Repository ist öffentlich.
 - Antworten von Claude nie als HTML einsetzen.
 - Claude läuft nur über das unveränderte Claude Code mit dem Abo des Nutzers. Keine API, kein Agent SDK, keine Zugangsdaten lesen.

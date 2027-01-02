@@ -4,11 +4,15 @@ import { useKompilieren } from '../kompilieren/kompilieren'
 import { labels, quellen } from '../projekt/index'
 import { useProjekt } from '../projekt/projekt'
 import { texte } from '../projekt/texte'
+import { melden } from '../../gemeinsam/meldung'
+import { definitionSichern } from '../privat/privat'
 import type { Eintrag } from '../../gemeinsam/rust'
 
 const mitArgument = 'section subsection subsubsection chapter part paragraph caption label ref eqref pageref autoref cref cite textcite parencite autocite footnote input include includegraphics usepackage documentclass addbibresource bibliography bibliographystyle title author date textbf textit texttt textsc emph underline mathrm mathbf mathbb mathcal text sqrt hat bar vec tilde dot ddot overline url operatorname boldsymbol hspace vspace enquote qty unit num SI caption* section* subsection* chapter*'.split(' ')
 const ohneArgument = 'item maketitle tableofcontents listoffigures listoftables printbibliography newpage clearpage centering noindent hline toprule midrule bottomrule appendix textwidth linewidth columnwidth today LaTeX TeX ldots cdots dots quad qquad alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi rho sigma tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Phi Psi Omega cdot times pm mp leq geq neq approx equiv sim propto infty partial nabla sum prod int oint lim sin cos tan log ln exp min max sup inf det dim ker in notin subset subseteq supset cup cap setminus emptyset forall exists neg land lor to rightarrow leftarrow Rightarrow Leftarrow Leftrightarrow mapsto left right langle rangle hbar ell Re Im perp parallel circ bullet star ast oplus otimes small footnotesize large Large huge bfseries itshape'.split(' ')
+const privat = snippetCompletion('\\private{#{}}', { label: '\\private', detail: 'vor Claude verbergen', type: 'function' })
 const BEFEHLE: Completion[] = [
+  { ...privat, apply: (view, c, von, bis) => { if (typeof privat.apply === 'function') privat.apply(view, c, von, bis); void definitionSichern().catch(melden) } },
   ...mitArgument.map((b) => snippetCompletion(`\\${b}{#{}}`, { label: `\\${b}`, type: 'function', boost: 1 })),
   ...ohneArgument.map((b) => ({ label: `\\${b}`, type: 'keyword' })),
   snippetCompletion('\\frac{#{1}}{#{2}}', { label: '\\frac', type: 'function', boost: 1 }),

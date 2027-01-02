@@ -1,7 +1,6 @@
-// Bilder und Dokumente für Claude. Bilder und PDFs gehen direkt mit, Word und Ähnliches als Datei zum Nachlesen.
-import { rust } from '../../gemeinsam/rust'
+// Bilder und Dokumente für Claude. Text geht durch den Zensor, in Bilder und PDFs kann Texwell nicht hineinsehen.
 
-export type Anhang = { id: string; name: string; bild?: string; block: object }
+export type Anhang = { id: string; name: string; bild?: string; /** Geht so an Claude, wie es ist. */ unzensiert?: boolean; block: object }
 
 const MB = 1024 * 1024
 const BILD = /^image\/(png|jpeg|gif|webp)$/
@@ -41,16 +40,14 @@ export async function anhaengen(datei: File): Promise<Anhang> {
   const name = datei.name || 'Bild.png'
   if (datei.type.startsWith('image/') && datei.type !== 'image/svg+xml') {
     try {
-      return { id, name, ...(await bildblock(datei)) }
+      return { id, name, unzensiert: true, ...(await bildblock(datei)) }
     } catch {
       throw `„${name}“ ist kein Bild, das Texwell lesen kann.`
     }
   }
   if (/\.pdf$/i.test(name) && datei.size <= 15 * MB)
-    return { id, name, block: { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await base64(datei) }, title: name } }
+    return { id, name, unzensiert: true, block: { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await base64(datei) }, title: name } }
   const text = await alsText(datei)
   if (text !== null) return { id, name, block: { type: 'document', source: { type: 'text', media_type: 'text/plain', data: text }, title: name } }
-  if (datei.size > 100 * MB) throw `„${name}“ ist zu groß. Bis 100 MB geht es.`
-  const pfad = await rust.claudeAnhang(name, new Uint8Array(await datei.arrayBuffer()))
-  return { id, name, block: { type: 'text', text: `Angehängte Datei „${name}“: ${pfad}` } }
+  throw `„${name}“ kann Claude hier nicht öffnen. Speichere es als PDF oder Text.`
 }

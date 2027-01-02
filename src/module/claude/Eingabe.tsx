@@ -79,6 +79,7 @@ export function Eingabe({ anhaenge, setAnhaenge, knopf }: { knopf?: React.ReactN
           {laedt > 0 && <span className="anlage">lädt</span>}
         </div>
       )}
+      {anhaenge.some((a) => a.unzensiert) && <div className="vorsicht">Bilder und PDFs kann Texwell nicht zensieren. Claude sieht alles, was darin steht.</div>}
       {fehler && <div className="falsch" role="alert">{fehler}</div>}
       <div className="reihe">
         <button className="knopf anhaengen" title="Bild oder Dokument anhängen" aria-label="Bild oder Dokument anhängen" onClick={() => datei.current!.click()}><Symbol name="klammer" /></button>

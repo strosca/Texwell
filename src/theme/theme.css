@@ -44,6 +44,7 @@
   --fuehrung-aktiv: color-mix(in srgb, var(--akzent) 75%, transparent);
   --fuehrung-paar: color-mix(in srgb, var(--akzent) 16%, transparent);
   --trennung: color-mix(in srgb, var(--leise) 60%, transparent); /* Wellen vor Kapiteln und Abschnitten */
+  --nur-du: color-mix(in srgb, var(--akzent-zwei) 24%, transparent); /* echte Angaben im Chat, die Claude nicht kennt */
   --klammer-1: var(--akzent-zwei);
   --klammer-2: var(--code-mathe);
   --klammer-3: var(--akzent);
@@ -55,27 +56,6 @@
   --blatt: #ffffff; /* unter Bildern, wie Papier */
   --abgedeckt: #00000073; /* was beim Zuschneiden wegfällt */
   --griff: #1a73e8; /* Rahmen und Griffe beim Zeichnen, liegen immer auf dem weißen Blatt */
-  /* Das Terminal sieht in jedem Theme aus wie das von Windows. */
-  --schrift-terminal: 'Cascadia Mono', Consolas, monospace;
-  --terminal-grund: #0c0c0c;
-  --terminal-tinte: #cccccc;
-  --terminal-auswahl: #ffffff40;
-  --terminal-black: #0c0c0c;
-  --terminal-red: #c50f1f;
-  --terminal-green: #13a10e;
-  --terminal-yellow: #c19c00;
-  --terminal-blue: #0037da;
-  --terminal-magenta: #881798;
-  --terminal-cyan: #3a96dd;
-  --terminal-white: #cccccc;
-  --terminal-brightBlack: #767676;
-  --terminal-brightRed: #e74856;
-  --terminal-brightGreen: #16c60c;
-  --terminal-brightYellow: #f9f1a5;
-  --terminal-brightBlue: #3b78ff;
-  --terminal-brightMagenta: #b4009e;
-  --terminal-brightCyan: #61d6d6;
-  --terminal-brightWhite: #f2f2f2;
 }
 
 :root,

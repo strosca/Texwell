@@ -157,6 +157,20 @@ dialog .falsch { min-height: 20px; margin: 6px 0 0; color: var(--fehler); }
 dialog .lage { min-height: 20px; margin: 6px 0 0; color: var(--leise); }
 dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 
+/* Durchsicht der privaten Angaben */
+.durchsicht { width: min(560px, 92vw); max-height: 88vh; }
+.durchsicht h3 { margin: 16px 0 6px; font-size: var(--text); }
+.durchsicht .klein { margin: 6px 0; font-size: var(--text-klein); }
+.kaestchen { max-height: 24vh; overflow: auto; padding: 4px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--grund); }
+.kaestchen p { margin: 0; padding: 6px 8px; }
+.kaestchen label { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 2px 8px; border-radius: var(--rund-klein); }
+.kaestchen label:hover { background: var(--zeile-aktiv); }
+.kaestchen input { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--akzent); }
+.kaestchen span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kaestchen small { flex: none; color: var(--leise); font-size: var(--text-klein); }
+.durchsicht .dazu { display: flex; gap: 8px; margin-top: 8px; }
+.durchsicht .dazu .knopf { flex: none; height: 36px; }
+
 /* Editor */
 .editor { position: relative; height: 100%; display: flex; flex-direction: column; }
 .editor .halter { flex: 1; min-height: 0; }
@@ -193,8 +207,6 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .claude-ebene > * { flex: none; }
 .claude-ebene .klappe { flex: 0 1 auto; min-height: 0; height: 0; overflow: hidden; border-radius: 18px 18px 0 0; transition: height var(--ebene-dauer) cubic-bezier(0.2, 0.8, 0.2, 1); }
 .claude-ebene .inhalt { height: 100%; }
-.claude-ebene .terminal { height: 100%; padding: 10px 4px 8px 12px; overflow: hidden; background: var(--terminal-grund); }
-.claude-ebene .terminal .xterm-viewport, .claude-ebene .terminal .xterm-scrollable-element { background-color: var(--terminal-grund) !important; }
 
 /* Der Platz für die Bildlaufleiste ist immer frei, sonst bricht der Text beim Ausfahren neu um. */
 .verlauf { position: relative; height: 100%; overflow: hidden auto; scrollbar-gutter: stable; user-select: text; outline: none; }
@@ -218,6 +230,10 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .antwort code { font: 0.92em var(--schrift-code); padding: 1px 5px; border-radius: 5px; background: var(--gewaehlt); }
 .antwort .verweis { display: inline; padding: 0; text-align: left; color: var(--akzent); text-decoration: underline; text-underline-offset: 2px; user-select: text; }
 .antwort .verweis code { color: inherit; }
+.verdeckt > i { font-style: normal; color: var(--leise); user-select: none; }
+.verdeckt > mark { margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: var(--nur-du); color: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.verdeckt svg, .nur-du svg { margin-right: 4px; vertical-align: -1.5px; color: var(--akzent-zwei); }
+.beitraege .nur-du { margin: 0; color: var(--leise); font-size: var(--text-klein); }
 .antwort .tabelle { overflow-x: auto; margin-bottom: 8px; }
 .antwort table { border-collapse: collapse; }
 .antwort th, .antwort td { padding: 4px 10px; border: 1px solid var(--linie); text-align: left; }
@@ -282,6 +298,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 /* Im Chat steht das Anhängen im Menü unter dem Feld. */
 .gross .eingabe .anhaengen { display: none; }
 .gross .eingabe textarea { padding-left: 12px; }
+.eingabe .vorsicht { padding: 0 8px 6px; color: var(--leise); font-size: var(--text-klein); }
 .eingabe .falsch { padding: 0 8px 6px; color: var(--fehler); }
 .anlagen { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 4px 8px; }
 .anlage { display: inline-flex; align-items: center; gap: 6px; max-width: 200px; height: 34px; padding: 0 8px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); font-size: var(--text-klein); }
@@ -294,7 +311,7 @@ dialog .knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .befehle button:hover, .befehle [aria-selected='true'] { background: var(--gewaehlt); }
 .befehle small { overflow: hidden; text-overflow: ellipsis; color: var(--leise); }
 .fuss { display: flex; align-items: center; gap: 2px; padding: 0 8px 6px; color: var(--leise); font-size: var(--text-klein); }
-.terminal + .fuss, .klappe + .fuss { padding-top: 6px; }
+.klappe + .fuss { padding-top: 6px; }
 .fuss .verbrauch { flex: none; font-variant-numeric: tabular-nums; }
 .verbrauch circle { fill: none; stroke: var(--claude); stroke-width: 2.6; }
 .verbrauch .spur { stroke: var(--linie); }

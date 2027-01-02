@@ -1,4 +1,4 @@
-// Claude als Reiter. Verlauf, Eingabe und Terminal ziehen um, statt neu zu entstehen. So geht dabei nichts verloren.
+// Claude als Reiter. Verlauf und Eingabe ziehen um, statt neu zu entstehen. So geht dabei nichts verloren.
 import { useLayoutEffect, useRef } from 'react'
 
 /** Darin steckt Claude immer, ob als Ebene oder als Reiter. */

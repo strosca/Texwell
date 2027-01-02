@@ -1,26 +1,26 @@
 // Die Sitzung mit Claude. Sie lebt außerhalb von React: Ausblenden oder Umbauen der Oberfläche beendet sie nicht.
 import { create } from 'zustand'
-import { fragen } from '../../gemeinsam/Frage'
+import { melden } from '../../gemeinsam/meldung'
 import { rust } from '../../gemeinsam/rust'
 import { claudeSlot, claudeSlotWeg, claudeVorn, useClaudeSlot } from '../../app/anordnung'
 import { groesse } from './groesse'
 import { allesSichern } from '../editor/dokumente'
 import { projekteinstellungen, projekteinstellungenMerken, useProjekt } from '../projekt/projekt'
-import { VERBRAUCH, LEER, ablehnen, erlauben, lesen, unbekannteFrage, type Anfrage, type Eintrag, type Verlauf } from './verlauf'
+import { durchsehen, holen, stellen, vorherPruefen } from '../privat/privat'
+import { AENDERT, VERBRAUCH, LEER, ablehnen, erlauben, lesen, unbekannteFrage, type Anfrage, type Verlauf } from './verlauf'
 import type { Anhang } from './anhang'
 import { abschliessen, mitschreiben, mitSicherung, vergessen, vorherSichern } from './sicherung'
 
 type Zustand = Verlauf & {
   /** Sichtbar über der App. */
   offen: boolean
-  ansicht: 'chat' | 'terminal'
   bereit: boolean
   /** Es gibt etwas, das der Nutzer noch nicht gesehen hat. */
   neues: boolean
   /** Gewähltes Modell. Leer heißt: wie in Claude Code eingestellt. */
   wunschmodell: string
 }
-const FRISCH = { ...LEER, ansicht: 'chat' as const, bereit: false, neues: false }
+const FRISCH = { ...LEER, bereit: false, neues: false }
 export const useClaude = create<Zustand>(() => ({ ...FRISCH, offen: false, wunschmodell: '' }))
 const { getState: jetzt, setState: setzen } = useClaude
 
@@ -54,6 +54,9 @@ function verarbeiten() {
     const neues = !s.offen && (v.anfragen.length > s.anfragen.length || (s.laeuft && !v.laeuft))
     return { ...v, eintraege: mitSicherung(s.eintraege, v.eintraege), neues: s.neues || neues }
   })
+  const fertig = new Set(zeilen.flatMap((z) => { const c = z.type === 'user' && (z.message as { content?: unknown })?.content; return Array.isArray(c) ? c.map((b) => b.tool_use_id as string) : [] }))
+  // Gleich übertragen, damit Text und PDF mitwachsen. Nach der letzten Änderung erledigt das `abschliessen`.
+  if (jetzt().laeuft && jetzt().eintraege.some((e) => e.art === 'werkzeug' && fertig.has(e.id) && AENDERT.includes(e.name))) void holen().catch(melden)
   if (vorher && !jetzt().laeuft) {
     void abschliessen()
     verbrauchFragen()
@@ -117,59 +120,58 @@ function anhalten() {
   return rust.claudeChatBeenden()
 }
 
-const darf = () => projekteinstellungen().claudeZugriff
+const darf = () => projekteinstellungen().claudeKopie && !projekteinstellungen().shellEscape
 
-/** Jeder Weg zu Claude führt hier durch. Ohne Zustimmung für dieses Projekt fragt Texwell, und bis dahin läuft nichts. */
+/** Jeder Weg zu Claude führt hier durch. Ohne Durchsicht und Zustimmung für dieses Projekt läuft nichts. */
 export function erlaubt(dann: () => void) {
   const { projekt } = useProjekt.getState()
   if (!projekt) return
   if (darf()) return dann()
-  fragen({
-    titel: 'Claude Zugriff auf dieses Projekt geben?',
-    text: `Claude kann danach auf das gesamte Projekt „${projekt.name}“ zugreifen. Was es liest, geht an Anthropic.
-
-Entferne vorher, was dort nicht hingehört, etwa Namen und Matrikelnummern.
-
-Ein Ordner kann auch eigene Einstellungen für Claude enthalten, die Programme starten. Stimme nur zu, wenn du allen Dateien vertraust.`,
-    ja: 'Zugriff erlauben',
-    tun: async () => {
+  if (projekteinstellungen().shellEscape) return melden('Claude ist gesperrt, solange dieses Projekt Programme starten darf. Über sie käme Claude an andere Dateien. Das lässt sich in den Einstellungen abschalten.')
+  void durchsehen('zugriff', async () => {
+    if (useProjekt.getState().projekt !== projekt) return
+    try {
+      await projekteinstellungenMerken({ claudeKopie: true })
+    } catch (e) {
+      await projekteinstellungenMerken({ claudeKopie: false }).catch(() => {})
+      throw e
+    }
+    // Erst wenn der Dialog zu ist, sonst bekommt das Eingabefeld die Tastatur nicht.
+    setTimeout(() => {
       if (useProjekt.getState().projekt !== projekt) return
-      try {
-        await projekteinstellungenMerken({ claudeZugriff: true })
-      } catch (e) {
-        await projekteinstellungenMerken({ claudeZugriff: false }).catch(() => {})
-        throw e
-      }
-      // Erst wenn der Dialog zu ist, sonst bekommt das Eingabefeld die Tastatur nicht.
-      setTimeout(() => {
-        if (useProjekt.getState().projekt !== projekt) return
-        void starten().catch(() => {})
-        dann()
-      })
-    },
-  })
+      void starten().catch(() => {})
+      dann()
+    })
+  }).catch(melden)
 }
 
-/** Nimmt die Zustimmung für dieses Projekt zurück und beendet Claude, im Chat und im Terminal. */
+/** Nimmt die Zustimmung für dieses Projekt zurück, beendet Claude und löscht die Kopie. */
 export async function verbieten() {
-  const mitten = jetzt().laeuft || jetzt().ansicht === 'terminal'
+  const projekt = useProjekt.getState().projekt?.pfad
   try {
     // Erst merken: Ein Start, der gerade beginnt, wird dann abgelehnt oder gleich mit beendet.
-    await projekteinstellungenMerken({ claudeZugriff: false })
+    await projekteinstellungenMerken({ claudeKopie: false })
   } finally {
-    setzen({ ansicht: 'chat', laeuft: false, bereit: false, anfragen: [], offen: false })
-    // Ein leerer Chat neben dem Text sähe aus, als dürfte Claude noch.
-    if (angedockt()) claudeSlotWeg()
-    await Promise.all([anhalten(), rust.claudeBeenden()])
-    if (mitten) await abschliessen()
+    await beenden()
   }
+  if (projekt) await rust.privatLoeschen(projekt)
+}
+
+/** Hält Claude an und blendet es aus. Was es schon geändert hat, kommt noch ins Projekt. */
+export async function beenden() {
+  const mitten = jetzt().laeuft
+  setzen({ laeuft: false, bereit: false, anfragen: [], offen: false })
+  // Ein leerer Chat neben dem Text sähe aus, als dürfte Claude noch.
+  if (angedockt()) claudeSlotWeg()
+  await anhalten()
+  if (mitten) await abschliessen()
 }
 
 /** Schickt eine Frage ab. `false`: noch nicht, erst muss der Nutzer zustimmen. */
 export function abschicken(text: string, anhaenge: Anhang[], danach: () => void) {
   if (/^\/(clear|new|reset)\s*$/.test(text)) return neueUnterhaltung(), danach()
-  if (/^\/(login|logout|resume)\b/.test(text)) return zumTerminal(), danach()
-  erlaubt(() => {
+  if (/^\/login\b/.test(text)) return anmelden(), danach()
+  erlaubt(() => void allesSichern().then(() => vorherPruefen(() => {
     danach()
     // Ein Zwischenruf gehört noch zur Antwort, die gerade läuft.
     const dazwischen = jetzt().laeuft
@@ -180,9 +182,12 @@ export function abschicken(text: string, anhaenge: Anhang[], danach: () => void)
     void (async () => {
       const projekt = useProjekt.getState().projekt?.pfad
       try {
-        // Claude liest von der Platte, also zählt, was dort steht.
+        // Die Kopie entsteht aus dem, was auf der Platte steht.
         await allesSichern()
         if (!dazwischen) await vorherSichern(text || anhaenge.map((a) => a.name).join(', '))
+        if (projekt !== useProjekt.getState().projekt?.pfad) return
+        // Mitten in einer Antwort bleibt die Kopie, wie Claude sie kennt.
+        if (!dazwischen) await stellen()
         if (projekt !== useProjekt.getState().projekt?.pfad) return
         await starten()
         if (projekt !== useProjekt.getState().projekt?.pfad) return
@@ -193,7 +198,7 @@ export function abschicken(text: string, anhaenge: Anhang[], danach: () => void)
         hinweis(String(e))
       }
     })()
-  })
+  })).catch(melden))
 }
 
 export const unterbrechen = () => void steuern({ subtype: 'interrupt' })
@@ -218,26 +223,17 @@ export function neueUnterhaltung() {
   setzen(({ befehle, modelle, verbrauch }) => ({ ...FRISCH, befehle, modelle, verbrauch }))
 }
 
-/** Dieselbe Unterhaltung im Terminal, für alles, was nur dort geht. */
-export function zumTerminal() {
-  erlaubt(() => {
-    const mitten = jetzt().laeuft
-    void anhalten()
-      .then(async () => {
-        if (mitten) await abschliessen()
-        await vorherSichern('im Terminal')
-      })
-      .finally(() => { if (darf()) setzen({ ansicht: 'terminal', laeuft: false, bereit: false, anfragen: [], offen: true }) })
-  })
-}
-export function zumChat() {
-  void rust.claudeBeenden()
-  setzen((s) => ({ ansicht: 'chat', eintraege: s.eintraege.length ? [...s.eintraege, { art: 'hinweis', text: 'Was du im Terminal geschrieben hast, kennt Claude. Hier steht es nicht.' } satisfies Eintrag] : [] }))
-  void abschliessen()
-  if (darf()) void starten().catch(() => {})
+/** Anmelden geht nur in Claude Code selbst, in einem eigenen Fenster. */
+export function anmelden() {
+  hinweis('Die Anmeldung ist in einem eigenen Fenster offen. Danach geht es hier weiter.')
+  void rust.claudeAnmelden().then(async () => {
+    await anhalten()
+    setzen({ bereit: false, laeuft: false, anfragen: [] })
+    if (darf()) await starten()
+  }).catch((e) => hinweis(String(e)))
 }
 
-const fokus = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('.claude-ebene :is(.eingabe, .terminal) textarea')?.focus())
+const fokus = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('.claude-ebene .eingabe textarea')?.focus())
 const angedockt = () => useClaudeSlot.getState().da
 
 /** Als Reiter kommt Claude nur nach vorn. Ausblenden würde ein Loch in die Anordnung reißen. */
@@ -276,7 +272,6 @@ export function claudeStarten() {
     vergessen()
     if (vorher.projekt) {
       void anhalten()
-      void rust.claudeBeenden()
     }
     setzen({ ...FRISCH, offen: false })
     // Erst das Projekt zeigen, dann Claude laden.

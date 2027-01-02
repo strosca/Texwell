@@ -3,7 +3,9 @@ import { marked, type Token, type Tokens } from 'marked'
 import { memo, useMemo, useState, type ReactNode } from 'react'
 import { melden } from '../../gemeinsam/meldung'
 import type { Eintrag } from '../../gemeinsam/rust'
+import { Symbol } from '../../gemeinsam/Symbol'
 import { springen } from '../editor/springen'
+import { echt, zerlegen } from '../privat/marken'
 import { useProjekt } from '../projekt/projekt'
 import { relativ } from './verlauf'
 
@@ -19,8 +21,9 @@ function stelle(text: string): { pfad: string; zeile: number } | null {
 }
 
 function Verweis({ ziel, children }: { ziel: string; children: ReactNode }) {
+  ziel = echt(ziel)
   let adresse = ziel
-  try { adresse = decodeURI(ziel) } catch { /* bleibt, wie sie ist */ }
+  try { adresse = echt(decodeURI(ziel)) } catch { /* bleibt, wie sie ist */ }
   const s = stelle(adresse)
   if (s) return <button className="verweis" title={`${s.pfad} öffnen`} onClick={() => void springen(s.pfad, s.zeile).catch(melden)}>{children}</button>
   if (!/^https?:/i.test(ziel)) return <>{children}</>
@@ -31,6 +34,10 @@ export function Kopieren({ text }: { text: string }) {
   const [fertig, setFertig] = useState(false)
   return <button className="knopf kopieren" onClick={() => void navigator.clipboard.writeText(text).then(() => { setFertig(true); setTimeout(() => setFertig(false), 1500) })}>{fertig ? 'Kopiert' : 'Kopieren'}</button>
 }
+
+/** Claudes Platzhalter und dahinter, was nur der Nutzer sieht. */
+const privates = (text: string): ReactNode => zerlegen(text).map((s, i) => typeof s === 'string' ? s
+  : <span key={i} className="verdeckt" title={`Das siehst nur du. Claude kennt hier nur „${s.platz}“.`}><i>{s.platz}</i><mark><Symbol name="verborgen" groesse={12} />{s.echt}</mark></span>)
 
 const alle = (t?: Token[]): ReactNode => t?.map((x, i) => <Teil key={i} t={x} />)
 
@@ -46,9 +53,9 @@ function Teil({ t }: { t: Token }): ReactNode {
     case 'hr': return <hr />
     case 'blockquote': return <blockquote>{alle(t.tokens)}</blockquote>
     case 'link': return <Verweis ziel={t.href}>{alle(t.tokens)}</Verweis>
-    case 'image': return t.text
-    case 'codespan': return stelle(t.text) ? <Verweis ziel={t.text}><code>{t.text}</code></Verweis> : <code>{t.text}</code>
-    case 'code': return <div className="codeblock"><Kopieren text={t.text} /><pre><code>{t.text}</code></pre></div>
+    case 'image': return privates(t.text)
+    case 'codespan': return stelle(echt(t.text)) ? <Verweis ziel={t.text}><code>{privates(t.text)}</code></Verweis> : <code>{privates(t.text)}</code>
+    case 'code': return <div className="codeblock"><Kopieren text={echt(t.text)} /><pre><code>{privates(t.text)}</code></pre></div>
     case 'list': {
       const l = t as Tokens.List
       const punkte = l.items.map((p, i) => <li key={i}>{p.task && <input type="checkbox" checked={!!p.checked} readOnly />}{alle(p.tokens.filter((x) => x.type !== 'checkbox'))}</li>)
@@ -63,9 +70,9 @@ function Teil({ t }: { t: Token }): ReactNode {
         </table></div>
       )
     }
-    case 'text': return 'tokens' in t && t.tokens ? alle(t.tokens) : t.text
+    case 'text': return 'tokens' in t && t.tokens ? alle(t.tokens) : privates(t.text)
     // Unter anderem HTML: als Text zeigen.
-    default: return 'text' in t ? String(t.text) : t.raw
+    default: return privates('text' in t ? String(t.text) : t.raw)
   }
 }
 

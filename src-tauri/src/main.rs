@@ -10,6 +10,7 @@ mod historie;
 mod kompilieren;
 mod layout;
 mod pdf;
+mod privat;
 mod sprache;
 mod uebersicht;
 mod vorlagen;
@@ -34,8 +35,9 @@ fn main() {
         .manage(historie::Werkbank::default())
         .manage(git::Schreibtisch::default())
         .manage(word::Import::default())
-        .manage(claude::Sitzung::default())
         .manage(claude::chat::Chat::default())
+        .manage(privat::Tresor::default())
+        .manage(privat::Nebenwerkstatt::default())
         .manage(kompilieren::Werkstatt::default())
         .manage(kompilieren::befehle::Einrichtung::default())
         .manage(layout::Pult::default())
@@ -97,14 +99,16 @@ fn main() {
             kompilieren::befehle::pdf_uebernehmen,
             kompilieren::befehle::zum_pdf,
             kompilieren::befehle::zum_text,
-            claude::claude_starten,
-            claude::claude_eingabe,
-            claude::claude_groesse,
-            claude::claude_beenden,
             claude::chat::claude_chat_starten,
             claude::chat::claude_chat_senden,
             claude::chat::claude_chat_beenden,
-            claude::chat::claude_anhang,
+            claude::claude_anmelden,
+            privat::privat_ansehen,
+            privat::privat_merken,
+            privat::privat_stellen,
+            privat::privat_holen,
+            privat::privat_setzen,
+            privat::privat_loeschen,
             vorlagen::vorlagen_lesen,
             vorlagen::vorlage_speichern,
             vorlagen::vorlage_importieren,

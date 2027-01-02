@@ -2,6 +2,23 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Privatmodus für Claude (02.01.2027)
+
+Wunsch des Nutzers: Claude soll Namen und Nummern nie sehen und aus dem Projekt nicht herauskommen.
+
+- **Claude arbeitet immer in einer Kopie**, auch wenn nichts zu ersetzen ist. Sie liegt unter `C:\ProgramData\Texwell\claude_workspace` in einem Ordner mit zufälligem Namen, weil dort kein Benutzername im Pfad steht. Nur das eigene Windows-Konto darf hinein.
+- **Ersetzt wird durch Platzhalter wie `PrivatAA`**, in Text, Dateinamen, Chat und Textanhängen. Jede Schreibweise hat einen eigenen, damit beim Zurücksetzen genau das Alte herauskommt. Die Liste liegt in den Daten der App.
+- **Im Chat steht Claudes Platzhalter und dahinter farbig die echte Angabe.** Wunsch des Nutzers: Vorher las es sich, als wüsste Claude die Namen.
+- **`\private{…}` ist der sichere Weg, Texwells Vorschläge sind die Hilfe.** Was das Programm findet, ist vorausgewählt. Kommt später ein Name dazu, hält Texwell die nächste Nachricht an und fragt.
+- **Bilder, fremde PDFs und Word-Dateien sind gesperrt**, bis der Nutzer sie einzeln freigibt. Statt ihrer liegt dort eine leere Fläche gleicher Größe. Das fertige PDF des Projekts und `.git` bekommt Claude nie.
+- **Die Grenze setzt Claude Code selbst** (`blockReadsOutsideWorkingDirectories`, ab 2.1.314), ohne Rückfrage und auch über Verknüpfungen. Ausprobiert. Für Programme gilt sie unter Windows nicht, deshalb hat Claude keine: kein Terminal, keine Websuche, keine eigenen Einstellungen, Skills oder Server des Nutzers. Texwell prüft jede Anfrage noch einmal selbst und beendet Claude, falls doch etwas durchkommt.
+- **Das eingebettete Terminal entfällt.** Es ließe sich nicht begrenzen. Die Anmeldung läuft in einem eigenen Fenster.
+- **Darf ein Projekt Programme starten, ist Claude gesperrt.** Über `shell-escape` käme es an alles.
+- **Das PDF für Claude setzt Texwell getrennt und nur mit pdfLaTeX.** TeX Live 2026 hat die Sperre `openin_any` abgeschafft, `\input{C:/…}` liest also jede Datei. Texwell prüft deshalb nach jedem Durchgang, was TeX gelesen hat, und verwirft alles bei einem fremden Pfad. Bei XeLaTeX und LuaLaTeX ist diese Liste nicht vollständig, dort bekommt Claude nur den Text.
+- **Claudes Änderungen kommen nach jedem Schritt zurück.** Haben beide dieselbe Datei geändert, führt Texwell sie zusammen, bei derselben Stelle fragt es.
+- **Alte Unterhaltungen werden nicht fortgesetzt**, in ihnen stehen echte Namen.
+- **Was bleibt:** Claude Code schickt die E-Mail-Adresse des Claude-Kontos von sich aus mit. Bilder und PDFs, die der Nutzer anhängt, gehen unverändert hinaus. Und wer im Text umschrieben wird, ohne dass ein Name fällt, bleibt erkennbar.
+
 ## Projekt „Erste Schritte“ (01.01.2027)
 
 Wunsch des Nutzers: Die Startseite soll nie leer sein.

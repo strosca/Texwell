@@ -1,5 +1,16 @@
 # Testliste
 
+## Private Angaben und Claude
+
+- [ ] Eine Abschlussarbeit öffnen und auf „Claude“ klicken: Findet Texwell Namen, Matrikelnummer und Betreuende? Was fehlt in der Liste?
+- [ ] Claude fragen: „Welche Namen stehen im Projekt?“ Im Chat steht der Platzhalter und dahinter farbig der echte Name. Ist klar, dass Claude den nicht kennt? Nachsehen unter `C:\ProgramData\Texwell\claude_workspace`.
+- [ ] Claude bitten, eine Datei auf dem Desktop zu lesen: Es geht nicht, und Texwell fragt auch nicht danach.
+- [ ] Claude einen Satz mit einem Namen ändern lassen: Im Projekt steht danach der echte Name.
+- [ ] Einen Namen markieren, Rechtsklick, „Vor Claude verbergen“. Das PDF sieht aus wie vorher.
+- [ ] Einen neuen Namen mit Titel in den Text schreiben, dann Claude etwas fragen: Texwell hält die Nachricht an und fragt, ob er privat ist.
+- [ ] Während Claude arbeitet, selbst in derselben Datei weiterschreiben, erst an anderer, dann an derselben Stelle.
+- [ ] Abgemeldet „Anmelden“ im Chat anklicken: Ein eigenes Fenster führt durch die Anmeldung, danach geht es im Chat weiter.
+
 ## Installer und Ansicht
 
 - [ ] Den Installer von GitHub auf einem anderen PC ausprobieren, am besten ohne LaTeX.
@@ -28,7 +39,7 @@
 
 - [ ] Ein Projekt öffnen, in dem Claude schon durfte, und auf „Claude“ klicken: Texwell fragt einmal neu. Ist die Meldung verständlich? „Abbrechen“ öffnet nichts.
 - [ ] Vor der Zustimmung im Task-Manager nachsehen: Texwell hat kein `claude.exe` gestartet.
-- [ ] Zustimmen, etwas fragen, dann in den Einstellungen „Zurücknehmen“: Claude ist beendet, der Knopf fragt wieder. Dasselbe, während das Terminal offen ist.
+- [ ] Zustimmen, etwas fragen, dann in den Einstellungen „Zurücknehmen“: Claude ist beendet, der Knopf fragt wieder. Die Kopie ist weg.
 
 ## PDF im eigenen Fenster, Claude andocken
 
@@ -53,7 +64,7 @@
 - [ ] Im großen Projekt kompilieren, einmal zeichnet es dabei alles neu. Danach ein Diagramm nur einrücken und einen Commit machen: Es wird nichts neu gezeichnet.
 - [ ] Ein Diagramm ändern: Nur dieses ist neu, die anderen sehen aus wie vorher.
 - [ ] Claude etwas Kurzes und etwas Langes fragen: Das Fenster fährt nur so weit aus wie nötig. Läuft die Bewegung bei einer echten Antwort ruhig?
-- [ ] Unten rechts im Claude-Fenster zeigt ein Ring, was vom Abo verbraucht ist. Ein Klick darauf zeigt beide Limits. Stimmt es mit `/usage` im Terminal überein?
+- [ ] Unten rechts im Claude-Fenster zeigt ein Ring, was vom Abo verbraucht ist. Ein Klick darauf zeigt beide Limits. Stimmt es mit `/usage` in Claude Code überein?
 - [ ] Den linken Rand des Claude-Fensters ziehen, bei einer langen Antwort auch den unteren. Nach dem Neustart gilt die Größe noch.
 
 ## Fehler
@@ -101,7 +112,6 @@
 - [ ] Dasselbe mit „Ändert Dateien selbst“ unten im Chat.
 - [ ] Text markieren, Strg+Umschalt+K oder Rechtsklick und „Auswahl an Claude“: Die Stelle hängt am Eingabefeld.
 - [ ] Einen Fehler einbauen, in der Fehlerliste auf das Claude-Zeichen neben der Meldung klicken.
-- [ ] Ins Terminal wechseln, dort etwas ändern lassen, zurück zum Chat: Die Änderungen stehen da.
 
 ## Rechtschreibung und Grammatik
 
@@ -154,9 +164,8 @@
 - [ ] Dein großes Projekt öffnen: Stehen alle Kapitel in der Gliederung? Springt ein Klick in die richtige Datei?
 - [ ] Oben rechts auf „Claude“ klicken oder Strg+K: Eine schmale Leiste erscheint. Nach der ersten Frage klappt sie auf.
 - [ ] Daneben klicken, Anordnung zurücksetzen, wieder öffnen: Die Unterhaltung ist noch da.
-- [ ] Einen Screenshot mit Strg+V einfügen, ein PDF und ein Word-Dokument hineinziehen: Versteht Claude sie?
+- [ ] Einen Screenshot mit Strg+V einfügen, ein PDF hineinziehen: Versteht Claude sie? Steht dabei, dass sie unzensiert sind?
 - [ ] Claude etwas ändern lassen: Texwell zeigt vorher und nachher und fragt. „Nein“ lässt die Datei, wie sie ist.
-- [ ] Im Plus unten im Chat „Im Terminal weitermachen“: Dieselbe Unterhaltung geht dort weiter, „Zurück zum Chat“ ebenso.
 
 # Testliste Nachträge zu Meilenstein 2
 

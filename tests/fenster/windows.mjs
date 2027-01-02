@@ -25,7 +25,7 @@ writeFileSync(imProjekt('Kapitel ü', 'Einführung.tex'), '\\section{Einführung
 // Rund 100 Seiten in einer Datei
 writeFileSync(imProjekt('lang.tex'), Array.from({ length: 1500 }, (_, i) => `\\subsection{Abschnitt ${i}}\nDie Temperatur $T(x,t)$ sinkt mit der Tiefe, siehe \\cite{muster}. Übung macht den Meister, und so weiter.\n`).join('\n'))
 writeFileSync(einstellungen, JSON.stringify({ zuletzt: [projekt] }))
-// Statt Claude Code läuft im Terminal eine Eingabeaufforderung.
+// Statt Claude Code liegt dort eine Eingabeaufforderung.
 const claude = join(process.env.USERPROFILE, '.local', 'bin')
 mkdirSync(claude, { recursive: true })
 if (!existsSync(join(claude, 'claude.exe'))) copyFileSync(join(process.env.SystemRoot, 'System32', 'cmd.exe'), join(claude, 'claude.exe'))
@@ -128,21 +128,6 @@ try {
     const mitte = z[z.length >> 1], fast = z[Math.floor(z.length * 0.95)]
     assert(mitte < 60, `Tastendruck dauert ${mitte} ms`)
     return `Mitte ${mitte.toFixed(0)} ms, 95 % unter ${fast.toFixed(0)} ms`
-  })
-  await schritt('Terminal über ConPTY, ohne API-Schlüssel', async () => {
-    // Die Eingabeaufforderung versteht den Chat nicht. Hier geht es nur um das Terminal.
-    await seite.getByTitle('Claude ein- oder ausblenden').click()
-    await seite.locator('dialog').getByText('Zugriff erlauben', { exact: true }).click()
-    await seite.getByLabel('Nachricht an Claude').fill('/login')
-    await seite.keyboard.press('Enter')
-    const text = () => seite.locator('.xterm-rows').innerText()
-    await bis(async () => (await text()).includes('>'), 'Eingabeaufforderung', 15000)
-    await seite.keyboard.type('echo Schluessel:%ANTHROPIC_API_KEY%:Ende\r')
-    await bis(async () => (await text()).includes('Schluessel:%ANTHROPIC_API_KEY%:Ende\n') || /^Schluessel:%/m.test(await text()), 'Ausgabe')
-    assert(!(await text()).includes('geheim'))
-    await seite.keyboard.type('exit\r')
-    await seite.getByLabel('Nachricht an Claude').waitFor()
-    await seite.keyboard.press('Escape')
   })
   await schritt('Neues Projekt aus eigener Vorlage', async () => {
     const rufen = (name, a) => seite.evaluate(([n, a]) => window.__TAURI_INTERNALS__.invoke(n, a), [name, a])

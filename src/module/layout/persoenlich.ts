@@ -21,7 +21,7 @@ const BEFEHLE: [RegExp, Art][] = [
 ]
 /** Bei mehreren Personen hängt oft eine Zahl daran: `\AutorEins`, `\matrB`. */
 const ZAHL = /(eins|zwei|drei|vier|fuenf|sechs|one|two|three|four|five|six|(?<=[a-z])([A-H]|I{1,3}|IV|VI?))$/
-const artVon = (name: string) => {
+export const artVon = (name: string) => {
   const rein = name.replace('*', ''), ohne = rein.replace(/(Eins|Zwei|Drei|Vier|Fuenf|Sechs|One|Two|Three|Four|Five|Six)$/, (z) => z.toLowerCase()).replace(ZAHL, '')
   return BEFEHLE.find(([r]) => r.test(rein) || r.test(ohne))?.[1]
 }
@@ -29,7 +29,7 @@ const SCHLUESSEL: Record<string, Art> = { pdftitle: 'titel', pdfauthor: 'name', 
 
 const MONAT = 'Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|January|February|March|May|June|July|October|December|Jan|Feb|Aug|Sept?|Okt|Oct|Nov|Dez|Dec'
 const DATUM = new RegExp(`\\b\\d{1,2}\\.\\s*\\d{1,2}\\.\\s*(?:19|20)\\d\\d\\b|\\b(?:19|20)\\d\\d-\\d\\d-\\d\\d\\b|(?:\\b(?:im|in) )?(?:\\b\\d{1,2}(?:\\.|st|nd|rd|th)?[\\s~]+)?\\b(?:${MONAT})\\.?(?:[\\s~]+\\d{1,2},)?[\\s~]+(?:19|20)\\d\\d\\b`, 'g')
-const MAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g
+export const MAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g
 const NUMMER = /(?<![\d.,])\d{5,}(?![\d.,]*\d)/g
 const PERSON = /\b(?:Prof|Dr|Dipl|Priv|PD|Ph\.?\s?D|M\.\s?Sc|B\.\s?Sc|M\.\s?A|B\.\s?A|M\.\s?Eng|B\.\s?Eng)\b\.?[^\d]*\p{Lu}\p{Ll}+/u
 const BESCHRIFTUNG: [RegExp, Art | 'bleibt'][] = [
@@ -40,7 +40,7 @@ const BESCHRIFTUNG: [RegExp, Art | 'bleibt'][] = [
   [/e-?mail|anschrift|adresse|address|telefon|phone/i, 'kontakt'],
   [/^(thema|titel|title|topic)$/i, 'titel'],
 ]
-const beschriftung = (t: string) => { const rein = t.replace(/[:\s]+$/, '').trim(); return rein.length < 60 ? BESCHRIFTUNG.find(([r]) => r.test(rein))?.[1] : undefined }
+export const beschriftung = (t: string) => { const rein = t.replace(/[:\s]+$/, '').trim(); return rein.length < 60 ? BESCHRIFTUNG.find(([r]) => r.test(rein))?.[1] : undefined }
 /** Groß gesetzt, aber kein Titel. */
 const KEIN_TITEL = /arbeit$|thesis$|dissertation|bericht$|report$|protokoll|universit|hochschule|fakult|faculty|fachgebiet|fachbereich|institut|department|lehrstuhl|studiengang/i
 

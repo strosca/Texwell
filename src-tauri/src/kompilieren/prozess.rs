@@ -19,6 +19,8 @@ pub mod job {
     pub struct Job(HANDLE);
     // Ein Job-Handle darf aus jedem Thread benutzt werden.
     unsafe impl Send for Job {}
+    // Windows erlaubt das Beenden aus jedem Thread.
+    unsafe impl Sync for Job {}
 
     impl Job {
         /// `mitreissen`: Endet Texwell, enden auch die Kinder.

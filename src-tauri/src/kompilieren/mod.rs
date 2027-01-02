@@ -2,6 +2,7 @@
 //! Hilfsdateien liegen in `.texwell` neben der Hauptdatei. Was die Ansicht zeigt, liegt als
 //! Kopie in `.texwell/anzeige`. So bleibt das letzte gute PDF, auch wenn TeX seines verdirbt.
 
+pub mod abgeschottet;
 pub mod befehle;
 mod diagramme;
 mod fortschritt;
@@ -15,7 +16,8 @@ mod vorspann;
 use crate::dateien::{Eintrag, Ergebnis, atomar, aufloesen, baum, fehler};
 use diagramme::{Gedaechtnis, Vorbereitet};
 use fortschritt::{Balken, seiten_im};
-use prozess::{Abbruch, ausfuehren_mit};
+pub use prozess::Abbruch;
+use prozess::ausfuehren_mit;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},

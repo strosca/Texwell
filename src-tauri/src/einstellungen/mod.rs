@@ -100,9 +100,9 @@ pub struct Projekteinstellungen {
     shell_escape: bool,
     /// Fertige Diagramme wiederverwenden.
     merken: bool,
-    /// Der Nutzer hat Claude den Zugriff auf das ganze Projekt erlaubt. Hieß früher `claude`: Damals fehlte
-    /// der Hinweis auf persönliche Daten, deshalb zählt die alte Zustimmung nicht mehr.
-    claude_zugriff: bool,
+    /// Der Nutzer hat Claude eine zensierte Kopie erlaubt und sie durchgesehen. Frühere Zustimmungen (`claude`,
+    /// `claudeZugriff`) galten für das Projekt selbst und zählen nicht mehr.
+    claude_kopie: bool,
     /// Etwa `de-DE`. Leer heißt: aus `babel` erkennen. `aus` heißt: hier nicht prüfen.
     sprache: Option<String>,
     /// Aufgeklappte Ordner im Dateibaum. Am Anfang sind alle zu.
@@ -111,7 +111,7 @@ pub struct Projekteinstellungen {
 
 impl Default for Projekteinstellungen {
     fn default() -> Self {
-        Self { haupt: None, engine: None, auto: true, shell_escape: false, merken: true, claude_zugriff: false, sprache: None, ordner: Vec::new() }
+        Self { haupt: None, engine: None, auto: true, shell_escape: false, merken: true, claude_kopie: false, sprache: None, ordner: Vec::new() }
     }
 }
 
@@ -127,7 +127,9 @@ impl Einstellungen {
 
     fn claude_erlaubt(&self, projekt: &str) -> Ergebnis<()> {
         match self.projekte.get(projekt) {
-            Some(p) if p.claude_zugriff => Ok(()),
+            // Mit gestarteten Programmen käme über LaTeX alles vom PC in das Projekt und damit zu Claude.
+            Some(p) if p.claude_kopie && p.shell_escape => Err("Claude ist gesperrt, solange dieses Projekt Programme starten darf. Das lässt sich in den Einstellungen abschalten.".into()),
+            Some(p) if p.claude_kopie => Ok(()),
             _ => Err("Claude hat keinen Zugriff auf dieses Projekt.".into()),
         }
     }
@@ -308,7 +310,7 @@ mod tests {
         let alt = r#"{"zuletzt":["C:\\P"],"thema":"dunkel","layouts":{},"projekte":{"C:\\P":{"haupt":"a.tex"}}}"#;
         let e: Einstellungen = serde_json::from_str(alt).unwrap();
         let p = &e.projekte["C:\\P"];
-        assert!(p.auto && p.merken && !p.shell_escape && !p.claude_zugriff && p.haupt.as_deref() == Some("a.tex"));
+        assert!(p.auto && p.merken && !p.shell_escape && !p.claude_kopie && p.haupt.as_deref() == Some("a.tex"));
         let ohne: Einstellungen = serde_json::from_str(r#"{"zuletzt":[]}"#).unwrap();
         assert!(ohne.projekte.is_empty() && ohne.sprache.an && !ohne.sprache.streng);
     }
@@ -316,11 +318,11 @@ mod tests {
     #[test]
     fn claude_nur_mit_neuer_zustimmung() {
         let e: Einstellungen = serde_json::from_str(
-            r#"{"projekte":{"C:\\Alt":{"claude":true},"C:\\Neu":{"claudeZugriff":true},"C:\\Nein":{"claudeZugriff":false}}}"#,
+            r#"{"projekte":{"C:\\Alt":{"claude":true,"claudeZugriff":true},"C:\\Neu":{"claudeKopie":true},"C:\\Nein":{"claudeKopie":false},"C:\\Programme":{"claudeKopie":true,"shellEscape":true}}}"#,
         )
         .unwrap();
         assert!(e.claude_erlaubt("C:\\Neu").is_ok());
-        for ohne in ["C:\\Alt", "C:\\Nein", "C:\\Unbekannt", "C:\\Neu\\Unterordner", ""] {
+        for ohne in ["C:\\Alt", "C:\\Nein", "C:\\Programme", "C:\\Unbekannt", "C:\\Neu\\Unterordner", ""] {
             assert!(e.claude_erlaubt(ohne).is_err(), "{ohne}");
         }
     }

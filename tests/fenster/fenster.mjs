@@ -191,7 +191,7 @@ await pruefen(async () => {
     assert(await ebene.evaluate((e) => getComputedStyle(e).position === 'fixed' && e.dataset.offen === 'true'))
     assert.deepEqual(await seite.evaluate(() => [window.claude.starts.length, window.claude.beendet]), [starts, beendet], 'Sitzung läuft weiter')
   })
-  await schritt('Claude als Reiter: Knopf holt ihn nach vorn, Größe ziehbar, Terminal läuft weiter', async () => {
+  await schritt('Claude als Reiter: Knopf holt ihn nach vorn, Größe ziehbar', async () => {
     await seite.getByLabel('Claude andocken').click()
     await reiter('Claude').waitFor()
     const vorher = await kasten(slot('Claude'))
@@ -215,18 +215,6 @@ await pruefen(async () => {
     await seite.locator('.claude-knopf').click()
     await eingabe.waitFor()
     await seite.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Nachricht an Claude')
-    await seite.getByLabel('Mehr').click()
-    await seite.getByText('Im Terminal weitermachen').click()
-    await seite.locator('.terminal .xterm').waitFor()
-    await seite.waitForTimeout(400)
-    await seite.evaluate(() => { window.xt = document.querySelector('.terminal .xterm'); window.endeVorher = window.claude.beendet })
-    await bild('claude-terminal-angedockt')
-    await seite.getByLabel('Claude lösen').click()
-    await seite.waitForTimeout(500)
-    assert(await seite.evaluate(() => window.xt.isConnected && window.xt === document.querySelector('.terminal .xterm') && window.endeVorher === window.claude.beendet), 'dasselbe Terminal')
-    assert((await kasten(seite.locator('.klappe .terminal').first())).height > 200)
-    await seite.getByLabel('Claude andocken').click()
-    await seite.getByText('Zurück zum Chat').click()
     await seite.locator('.verlauf').waitFor()
   })
   await schritt('Claude bleibt nach einem Neustart angedockt, das X macht daraus wieder die Ebene', async () => {

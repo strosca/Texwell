@@ -4,6 +4,7 @@ import { fragen } from '../../gemeinsam/Frage'
 import { rust } from '../../gemeinsam/rust'
 import { allesSichern, useDokumente } from '../editor/dokumente'
 import { dateienZurueck, sichern } from '../historie/historie'
+import { holen, setzenBald } from '../privat/privat'
 import { useProjekt } from '../projekt/projekt'
 import { useClaude } from './chat'
 import { kurz, sicherungMelden, type Eintrag } from './verlauf'
@@ -46,10 +47,14 @@ export function abschliessen() {
   const ort = useClaude.getState().eintraege.length
   return nacheinander(async () => {
     const z = zug, projekt = projektPfad()
-    if (!z || !projekt) return
+    if (!projekt) return
     try {
+      const abgelehnt = await holen()
+      if (abgelehnt.length && projekt === projektPfad()) einfuegen(ort, [{ art: 'hinweis', text: `Nicht übernommen: ${abgelehnt.join(', ')}.` }])
+      if (!z) return
       const nachher = await sichern({ zwang: true, anlass: `Claude: ${kurz(z.text)}` })
       if (nachher === null || nachher === z.vorher || zug !== z) return
+      setzenBald()
       const dateien = await rust.historieVergleich(projekt, z.vorher, nachher)
       if (zug !== z || !dateien.length) return
       einfuegen(ort, [...(z.gemeldet ? [] : [gesichert(z.vorher)]), { art: 'aenderungen', vorher: z.vorher, nachher, text: z.text, dateien: dateien.map((d) => ({ ...d, auchDu: z.eigene.has(d.pfad), zurueck: false })) }])

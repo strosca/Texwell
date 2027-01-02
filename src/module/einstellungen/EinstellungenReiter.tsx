@@ -3,7 +3,8 @@ import { fragen } from '../../gemeinsam/Frage'
 import { melden } from '../../gemeinsam/meldung'
 import type { Engine, Projekteinstellungen } from '../../gemeinsam/rust'
 import { projektEinstellen, useKompilieren, zielBestimmen } from '../kompilieren/kompilieren'
-import { verbieten } from '../claude/chat'
+import { durchsehen } from '../privat/privat'
+import { beenden, verbieten } from '../claude/chat'
 import { projekteinstellungen, useProjekt } from '../projekt/projekt'
 import { hauptdateiRaten } from '../projekt/index'
 import { Allgemein } from './Allgemein'
@@ -33,9 +34,9 @@ export function EinstellungenReiter() {
     if (e.shellEscape) return setzen({ shellEscape: false })
     fragen({
       titel: 'Programme starten erlauben?',
-      text: 'Dieses Projekt darf dann beim Kompilieren beliebige Programme auf deinem PC ausführen, auch über eine latexmkrc. Manche Pakete wie minted brauchen das. Erlaube es nur, wenn du allen Dateien im Projekt vertraust.',
+      text: 'Dieses Projekt darf dann beim Kompilieren beliebige Programme auf deinem PC ausführen, auch über eine latexmkrc. Manche Pakete wie minted brauchen das. Erlaube es nur, wenn du allen Dateien im Projekt vertraust. Claude ist solange gesperrt, denn über Programme käme es an andere Dateien.',
       ja: 'Erlauben',
-      tun: () => projektEinstellen({ shellEscape: true }),
+      tun: async () => { await beenden(); await projektEinstellen({ shellEscape: true }) },
     })
   }
   return (
@@ -69,9 +70,10 @@ export function EinstellungenReiter() {
           <span>Programme starten erlauben<small>„shell-escape“. Nur für Pakete wie minted nötig.</small></span>
           <input type="checkbox" checked={e.shellEscape} onChange={shell} />
         </label>
-        {e.claudeZugriff && (
+        {e.claudeKopie && (
           <div className="regel">
-            <span>Claude hat Zugriff auf dieses Projekt<small>Zurücknehmen beendet Claude sofort. Der Claude-Knopf fragt dann wieder.</small></span>
+            <span>Claude hat Zugriff auf eine Kopie dieses Projekts<small>Private Angaben sind darin ersetzt. Zurücknehmen beendet Claude sofort und löscht die Kopie.</small></span>
+            <button className="knopf zweit" onClick={() => void durchsehen('ansehen').catch(melden)}>Private Angaben</button>
             <button className="knopf zweit" onClick={() => void verbieten().catch(melden)}>Zurücknehmen</button>
           </div>
         )}

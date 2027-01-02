@@ -14,6 +14,8 @@ type Frage = {
   tun: (eingabe: string, lage: (text: string) => void) => Promise<unknown>
   /** Der Nutzer bricht ab, während `tun` läuft. */
   abbrechen?: () => void
+  /** Der Dialog ist zu, egal wie. */
+  danach?: () => void
 }
 
 const useFrage = create<{ frage: Frage | null }>(() => ({ frage: null }))
@@ -38,7 +40,7 @@ function Dialog({ frage }: { frage: Frage }) {
     feld.current?.focus()
     feld.current?.setSelectionRange(0, punkt > 0 ? punkt : wert.length)
     // Danach weiterarbeiten, wo man war, außer etwas anderes hat die Tastatur schon übernommen.
-    return () => { if (document.activeElement === document.body) vorher?.focus({ preventScroll: true }) }
+    return () => { if (document.activeElement === document.body) vorher?.focus({ preventScroll: true }); frage.danach?.() }
   }, [])
   // Nur die eigene Frage schließen: Während `tun` noch lief, kann schon die nächste gestellt sein.
   const schliessen = () => useFrage.setState((s) => (s.frage === frage ? { frage: null } : s))

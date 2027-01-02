@@ -9,7 +9,7 @@ export type Projekt = { pfad: string; name: string; beobachtet: boolean }
 export type Projekttext = { pfad: string; text: string }
 export type Engine = 'pdflatex' | 'xelatex' | 'lualatex'
 /** `haupt` und `engine` leer: automatisch erkennen. */
-export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean; merken: boolean; claudeZugriff: boolean; /** Leer: aus babel erkennen. `aus`: nicht prüfen. */ sprache: string | null; /** Aufgeklappte Ordner im Dateibaum. */ ordner: string[] }
+export type Projekteinstellungen = { haupt: string | null; engine: Engine | null; auto: boolean; shellEscape: boolean; merken: boolean; /** Claude darf mit einer zensierten Kopie arbeiten. */ claudeKopie: boolean; /** Leer: aus babel erkennen. `aus`: nicht prüfen. */ sprache: string | null; /** Aufgeklappte Ordner im Dateibaum. */ ordner: string[] }
 /** Eine einzelne Stelle, die nicht mehr gemeldet wird, mit den Wörtern links und rechts daneben. */
 export type Ignoriert = { regel: string; stelle: string; davor: string; danach: string }
 /** Rechtschreibung und Grammatik, für alle Projekte. */
@@ -36,6 +36,11 @@ export type Stand = { id: number; eltern: number | null; zeit: number; name: str
 /** `kopf`: der Stand, auf dem das Projekt gerade aufbaut. `jetzt`: was sich seitdem geändert hat. */
 export type Uebersicht = { kopf: number | null; staende: Stand[]; jetzt: Aenderung[]; ausgelassen: Record<string, string> }
 export type Zurueck = { weg: string[]; geblieben: string[] }
+
+/** Was Claude von einem Projekt nicht sieht. `begriffe`: ohne \private markiert. `dateien`: alles außer Text, `frei` davon ist freigegeben. */
+export type Privat = { begriffe: string[]; abgelehnt: string[]; frei: string[]; dateien: { pfad: string; art: 'bild' | 'pdf' | 'andere'; groesse: number }[] }
+/** Nutzer und Claude haben dieselbe Datei geändert. `meins` leer: gelöscht. */
+export type Konflikt = { pfad: string; basis: string; meins: string | null; claudes: string; stand: string | null; format: Format }
 
 export type GitAenderung = { pfad: string; art: 'neu' | 'geaendert' | 'weg' | 'konflikt' }
 export type GitUebersicht = {
@@ -186,14 +191,14 @@ export const rust = {
   },
   claudeChatSenden: (zeile: string) => invoke<void>('claude_chat_senden', { zeile }),
   claudeChatBeenden: () => invoke<void>('claude_chat_beenden'),
-  /** Legt eine Datei für Claude ab und nennt den Pfad. */
-  claudeAnhang: (name: string, inhalt: Uint8Array) => invoke<string>('claude_anhang', inhalt, { headers: { name: encodeURIComponent(name) } }),
-  claudeStarten: (projekt: string, fortsetzen: string | null, spalten: number, zeilen: number, beiAusgabe: (b: Uint8Array) => void) => {
-    const ausgabe = new Channel<ArrayBuffer | number[]>()
-    ausgabe.onmessage = (b) => beiAusgabe(new Uint8Array(b))
-    return invoke<void>('claude_starten', { projekt, fortsetzen, spalten, zeilen, ausgabe })
-  },
-  claudeEingabe: (text: string) => invoke<void>('claude_eingabe', { text }),
-  claudeGroesse: (spalten: number, zeilen: number) => invoke<void>('claude_groesse', { spalten, zeilen }),
-  claudeBeenden: () => invoke<void>('claude_beenden'),
+  /** Öffnet die Anmeldung in einem eigenen Fenster und wartet, bis es zu ist. */
+  claudeAnmelden: () => invoke<void>('claude_anmelden'),
+  privatAnsehen: (projekt: string) => invoke<Privat>('privat_ansehen', { projekt }),
+  privatMerken: (projekt: string, begriffe: string[], abgelehnt: string[], frei: string[]) => invoke<void>('privat_merken', { projekt, begriffe, abgelehnt, frei }),
+  /** Bringt die Kopie auf den Stand des Projekts. `true`, wenn sich etwas geändert hat. */
+  privatStellen: (projekt: string) => invoke<boolean>('privat_stellen', { projekt }),
+  /** Überträgt Claudes Änderungen. `abgelehnt`: Dateien, die Claude nicht ändern darf. */
+  privatHolen: (projekt: string) => invoke<{ geschrieben: string[]; konflikte: Konflikt[]; abgelehnt: string[] }>('privat_holen', { projekt }),
+  privatSetzen: (projekt: string, haupt: string, engine: Engine) => invoke<void>('privat_setzen', { projekt, haupt, engine }),
+  privatLoeschen: (projekt: string) => invoke<void>('privat_loeschen', { projekt }),
 }
