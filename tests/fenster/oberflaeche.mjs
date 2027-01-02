@@ -1,6 +1,6 @@
 // Prüft die Oberfläche im Browser mit der Attrappe. Aufruf: node tests/fenster/oberflaeche.mjs [Bilderordner]
 import assert from 'node:assert/strict'
-import { bild, datei, kasten, oeffnen, pruefen, reiter, schritt, seite, slot, zeile, ziehen, zuSehen } from './browser.mjs'
+import { bild, datei, groesser, kasten, oeffnen, pruefen, reiter, schritt, seite, slot, zeile, ziehen, zuSehen } from './browser.mjs'
 
 await pruefen(async () => {
   await schritt('Projekt öffnen zeigt main.tex', async () => {
@@ -23,7 +23,7 @@ await pruefen(async () => {
     await zeile('Eindringtiefe').click()
     await seite.keyboard.type('X')
     await seite.locator('.dv-active-tab .punkt').waitFor()
-    await seite.locator('.kopf .gespeichert.laeuft').waitFor()
+    await seite.locator('.kopf .gespeichert.offen').waitFor()
   })
   await schritt('Autosave', async () => {
     await seite.waitForFunction(() => window.dateien['kapitel/03-theorie.tex'].includes('X\\section{Eindringtiefe}'), null, { timeout: 3000 })
@@ -72,7 +72,7 @@ await pruefen(async () => {
     // Ein Klick aus dem Text heraus wartet nicht auf die Schreibpause.
     await seite.keyboard.type('b')
     await seite.waitForFunction((p) => window.dateien[p].startsWith('Wort $x$ ab'), T)
-    await seite.getByLabel('Größer').focus()
+    await seite.getByLabel('An die Breite anpassen').focus()
     await seite.waitForFunction((n) => window.laeufe.length === n + 4, n, { timeout: 900 })
     await seite.locator('.cm-content:visible').first().focus()
     for (let i = 0; i < 20 && (await datei(T)) !== alt; i++) { await seite.keyboard.press('Control+z'); await seite.keyboard.press('Control+s'); await seite.waitForTimeout(60) }
@@ -81,6 +81,73 @@ await pruefen(async () => {
     await seite.waitForTimeout(1500)
     await stelle('Fertig in').waitFor()
     await seite.waitForFunction(() => document.querySelectorAll('.pdf-huelle').length === 1)
+  })
+  await schritt('Strg+S speichert und kompiliert auch ohne Automatik, davor steht dort „Noch nicht kompiliert“', async () => {
+    const laeufe = () => seite.evaluate(() => window.laeufe.length), T = 'kapitel/03-theorie.tex', alt = await datei(T)
+    const auto = seite.getByRole('switch', { name: 'Automatisch' })
+    await auto.click()
+    const n = await laeufe()
+    await seite.locator('.cm-content:visible').first().click()
+    await seite.keyboard.press('Control+Home')
+    await seite.keyboard.type('Q')
+    await stelle('Noch nicht kompiliert').waitFor({ timeout: 300 })
+    await bild('statusleiste')
+    await seite.waitForFunction((p) => window.dateien[p].startsWith('Q'), T)
+    await seite.waitForTimeout(300)
+    await stelle('Noch nicht kompiliert').waitFor()
+    assert.equal(await laeufe(), n)
+    await seite.keyboard.press('Control+s')
+    await stelle('Fertig in').waitFor()
+    assert.equal(await laeufe(), n + 1)
+    // Auch wenn der Cursor nicht im Text steht.
+    await seite.keyboard.press('Control+z')
+    await seite.locator('.baum .zeile').first().focus()
+    await seite.keyboard.press('Control+s')
+    await seite.waitForFunction((n) => window.laeufe.length === n + 2, n)
+    await stelle('Fertig in').waitFor()
+    assert.equal(await datei(T), alt)
+    await auto.click()
+    await seite.waitForFunction((n) => window.laeufe.length === n + 3, n)
+    await stelle('Fertig in').waitFor()
+  })
+  await schritt('Die Zeit bis zum Speichern ist einstellbar, danach kompiliert es ohne weitere Pause', async () => {
+    await seite.locator('.kopf').getByLabel('Einstellungen').click()
+    const wann = seite.getByLabel('Zeit bis zum Speichern')
+    await wann.selectOption({ label: '5 Sekunden' })
+    assert.deepEqual(await seite.evaluate(() => JSON.parse(sessionStorage.einst).autosave), { art: 'pause', sekunden: 5 })
+    await wann.scrollIntoViewIfNeeded()
+    await bild('einstellung-speichern')
+    await reiter('03-theorie.tex').click()
+    await seite.locator('.cm-content:visible').first().click()
+    await seite.keyboard.press('Control+Home')
+    const T = 'kapitel/03-theorie.tex', alt = await datei(T), n = await seite.evaluate(() => window.laeufe.length)
+    await seite.keyboard.type('Q')
+    await seite.waitForTimeout(3500)
+    assert.equal(await datei(T), alt)
+    await seite.waitForFunction((p) => window.dateien[p].startsWith('Q'), T)
+    await seite.waitForFunction((n) => window.laeufe.length > n, n, { timeout: 900 })
+    await seite.keyboard.press('Control+z')
+    await seite.keyboard.press('Control+s')
+    await stelle('Fertig in').waitFor()
+    await seite.locator('.kopf').getByLabel('Einstellungen').click()
+    await wann.selectOption({ label: '1 Sekunde' })
+    await reiter('Einstellungen').getByLabel('Schließen').or(reiter('Einstellungen').locator('button')).first().click()
+    await reiter('03-theorie.tex').click()
+  })
+  await schritt('Blatt dimmen mit der Sonne, der Wert bleibt', async () => {
+    const schleier = () => seite.evaluate(() => { const s = getComputedStyle(document.querySelector('.pdf-huelle .page'), '::before'); return parseFloat(s.width) > 200 && s.display === 'block' ? s.opacity : 'unsichtbar' })
+    assert.equal(await schleier(), '0')
+    const sonne = seite.getByLabel('Blatt dimmen'), regler = seite.getByLabel('Helligkeit des PDFs')
+    await sonne.hover()
+    await seite.waitForFunction(() => document.querySelector('.dimmer input').offsetWidth > 80)
+    await regler.fill('50')
+    assert.equal(await schleier(), '0.5')
+    await bild('gedimmt')
+    await sonne.click()
+    assert.equal(await schleier(), '0')
+    await sonne.click()
+    assert.equal(await schleier(), '0.5')
+    await sonne.click()
   })
   await schritt('Strg+Mausrad vergrößert dort, wo die Maus steht', async () => {
     const vorher = await seite1.boundingBox(), h = await seite.locator('.pdf-huelle').boundingBox()
@@ -97,7 +164,7 @@ await pruefen(async () => {
     await seite.waitForFunction((b) => Math.abs(document.querySelector('.pdf-huelle .page').getBoundingClientRect().width - b) < 2, vorher.width)
   })
   await schritt('Zoom und Scrollposition überleben ein neues PDF', async () => {
-    await seite.getByLabel('Größer').click()
+    await groesser(seite, 2)
     await seite.evaluate(() => { document.querySelector('.pdf-huelle').scrollTop = 500 })
     const vorher = await seite1.boundingBox()
     const text = await seite.locator('.pdf-huelle .textLayer').first().innerText()
@@ -123,7 +190,7 @@ await pruefen(async () => {
     assert(Math.abs(k.x - 297.5) < 3 && Math.abs(k.y - ((y - b.y) / b.height) * 842) < 3, JSON.stringify(k))
     await seite.locator('.cm-activeLine:visible', { hasText: 'Wir betrachten' }).waitFor()
   })
-  await schritt('Doppelklick und Knopf zeigen die Stelle im PDF', async () => {
+  await schritt('Doppelklick zeigt die Stelle im PDF', async () => {
     const marke = seite.locator('.pdf-marke')
     await marke.waitFor({ state: 'detached' })
     await seite.evaluate(() => { window.gefragt = 0 })
@@ -131,9 +198,6 @@ await pruefen(async () => {
     await marke.waitFor()
     assert.equal(await seite.evaluate(() => window.gefragt), 7)
     assert.notEqual(await seite.evaluate(() => getSelection().toString()), '', 'Das Wort bleibt markiert')
-    await marke.waitFor({ state: 'detached' })
-    await seite.getByLabel('Cursor im PDF zeigen').click()
-    await marke.waitFor()
   })
   await schritt('PDF herunterladen', async () => {
     await seite.getByLabel('PDF herunterladen').click()
@@ -405,7 +469,7 @@ await pruefen(async () => {
     await seite.locator('.status .ort').getByText('kapitel/03-theorie.tex').waitFor()
     await seite.locator('.cm-content:visible').click()
     await seite.keyboard.press('Control+End')
-    await seite.locator('.status .ort').getByText('kapitel/03-theorie.tex › Eindringtiefe').waitFor()
+    await seite.locator('.status .ort').getByText(/03-theorie\.tex › [\d.]+ Eindringtiefe/).waitFor()
     await bild('status')
   })
   await schritt('Einstellungen: Hauptdatei, Engine, Auto, Rückfrage bei shell-escape', async () => {
@@ -563,7 +627,7 @@ await pruefen(async () => {
   })
   await schritt('Zurücksetzen und Dunkelmodus', async () => {
     await seite.locator('.kopf .projekt').click()
-    await seite.getByText('Anordnung zurücksetzen').click()
+    await seite.getByText('Fensteraufteilung auf Standard').click()
     await seite.getByLabel('Einstellungen').first().click()
     await seite.getByRole('radio', { name: 'Texwell dunkel' }).click()
     assert.equal(await seite.evaluate(() => document.documentElement.dataset.thema), 'dunkel')

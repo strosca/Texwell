@@ -17,13 +17,14 @@ vi.mock('../../gemeinsam/rust', () => ({
     entwurfLoeschen: async (_: string, p: string) => void delete platte.entwuerfe[p],
   },
 }))
-import { Dokument, dokumente, unterschied, useDokumente } from './dokumente'
+import { autosaveSetzen, Dokument, dokumente, unterschied, useDokumente } from './dokumente'
 
 const oeffnen = () => Dokument.oeffnen('C:\\P', 'a.tex')
 const tippen = (d: Dokument, insert: string) => d.view.dispatch({ changes: { from: d.view.state.doc.length, insert } })
 const zustand = () => useDokumente.getState().offen['a.tex'].zustand
 
 beforeEach(() => {
+  autosaveSetzen({ art: 'pause', sekunden: 1 })
   Object.assign(platte, { dateien: { 'a.tex': 'alt' }, entwuerfe: {}, panne: '', bremse: null })
 })
 afterEach(async () => {
@@ -48,6 +49,28 @@ test('speichert eine Sekunde nach der letzten Eingabe', async () => {
   await vi.advanceTimersByTimeAsync(400)
   expect(platte.dateien['a.tex']).toBe('alt12')
   expect(zustand()).toBe('sauber')
+})
+
+test('Ohne Einstellung nach fünf Sekunden Pause, bis dahin liegt ein Entwurf bereit', async () => {
+  const d = await oeffnen()
+  autosaveSetzen(null)
+  vi.useFakeTimers()
+  tippen(d, '1')
+  await vi.advanceTimersByTimeAsync(4500)
+  expect([platte.dateien['a.tex'], platte.entwuerfe['a.tex']]).toEqual(['alt', 'alt1'])
+  await vi.advanceTimersByTimeAsync(600)
+  expect([platte.dateien['a.tex'], platte.entwuerfe['a.tex']]).toEqual(['alt1', undefined])
+})
+
+test('Im festen Takt speichert es auch beim Durchschreiben', async () => {
+  const d = await oeffnen()
+  autosaveSetzen({ art: 'takt', sekunden: 3 })
+  vi.useFakeTimers()
+  for (let i = 0; i < 7; i++) { tippen(d, String(i)); await vi.advanceTimersByTimeAsync(500) }
+  expect(platte.dateien['a.tex']).toBe('alt012345')
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(platte.dateien['a.tex']).toBe('alt0123456')
+  expect(platte.entwuerfe).toEqual({})
 })
 
 test('Eingaben während des Speicherns gehen nicht verloren', async () => {

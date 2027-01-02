@@ -12,6 +12,7 @@ import { springen } from '../editor/springen'
 import { einrichten, useKompilieren } from '../kompilieren/kompilieren'
 import { useProjekt } from '../projekt/projekt'
 import { Ansicht, KEIN_FUND } from './ansicht'
+import { Blatthelligkeit } from './helligkeit'
 import { abdocken, blatt, imFenster, markieren, useStand, wuenschen } from './fenster'
 import { PdfSuche, suchtaste } from './PdfSuche'
 
@@ -19,7 +20,6 @@ const projektPfad = () => useProjekt.getState().projekt!.pfad
 
 /** Zeigt die Zeile mit dem Cursor im PDF. `leise` nach einem Doppelklick: ohne Meldung, und nur wenn das PDF zu sehen ist. */
 export async function cursorImPdf(leise = false) {
-  if (imFenster) return wuenschen({ art: 'cursor' })
   const { aktiv } = useDokumente.getState()
   const { haupt } = useKompilieren.getState()
   const view = dokument(aktiv)?.view
@@ -92,12 +92,10 @@ export function PdfWerkzeuge() {
   const laeuft = useKompilieren((s) => s.laeuft)
   return seiten > 0 && (
     <div className="pdf-kopf">
+      <Blatthelligkeit />
       <button className="knopf" aria-expanded={suche} title="Im PDF suchen (Strg+F)" aria-label="Im PDF suchen" onClick={() => useSuche.setState({ offen: !suche })}><Symbol name="lupe" /></button>
-      <button className="knopf" title="Zeile mit dem Cursor im PDF zeigen (Alt+Eingabe oder Doppelklick im Text). Ein Doppelklick im PDF springt zurück." aria-label="Cursor im PDF zeigen" onClick={() => void cursorImPdf().catch(melden)}><Symbol name="ziel" /></button>
       <button className="knopf" disabled={laeuft} title={laeuft ? 'Das PDF entsteht gerade neu' : 'PDF herunterladen'} aria-label="PDF herunterladen" onClick={() => void herunterladen().catch(melden)}><Symbol name="laden" /></button>
-      <button className="knopf" title="Kleiner (Strg und Mausrad)" aria-label="Kleiner" onClick={() => blatt.ansicht?.zoomen(1 / 1.15)}><Symbol name="minus" groesse={13} /></button>
-      <span className="zahl">{prozent} %</span>
-      <button className="knopf" title="Größer (Strg und Mausrad)" aria-label="Größer" onClick={() => blatt.ansicht?.zoomen(1.15)}><Symbol name="neu" groesse={13} /></button>
+      <span className="zahl" title="Strg und Mausrad vergrößern dort, wo die Maus steht">{prozent} %</span>
       <button className="knopf" title="An die Breite anpassen" aria-label="An die Breite anpassen" onClick={() => blatt.ansicht?.breite()}><Symbol name="breite" /></button>
       {imFenster
         ? <button className="knopf" title="Zurück in Texwell legen" aria-label="PDF andocken" onClick={() => wuenschen({ art: 'andocken' })}><Symbol name="andocken" /></button>

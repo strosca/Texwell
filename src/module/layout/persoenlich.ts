@@ -6,8 +6,8 @@ import { argument, befehlAb, kommentarEnde, option, schwanz } from './latex'
 export type Sprache = 'de' | 'en'
 type Art = 'name' | 'nachname' | 'titel' | 'untertitel' | 'matrikel' | 'datum' | 'kontakt' | 'stichworte'
 export const PLATZHALTER: Record<Sprache, Record<Art, string>> = {
-  de: { name: 'Vorname Nachname', nachname: 'Nachname', titel: 'Titel der Arbeit', untertitel: 'Untertitel', matrikel: '0000000', datum: '\\today', kontakt: 'name@example.org', stichworte: 'Stichworte' },
-  en: { name: 'First Last', nachname: 'Last', titel: 'Title of the Thesis', untertitel: 'Subtitle', matrikel: '0000000', datum: '\\today', kontakt: 'name@example.org', stichworte: 'Keywords' },
+  de: { name: 'Vorname Nachname', nachname: 'Nachname', titel: 'Titel der Arbeit', untertitel: 'Untertitel', matrikel: '0000000', datum: 'TT.MM.JJJJ', kontakt: 'name@example.org', stichworte: 'Stichworte' },
+  en: { name: 'First Last', nachname: 'Last', titel: 'Title of the Thesis', untertitel: 'Subtitle', matrikel: '0000000', datum: 'DD.MM.YYYY', kontakt: 'name@example.org', stichworte: 'Keywords' },
 }
 
 /** Befehle, die Angaben zur Person oder zur Arbeit tragen, etwa `\author` oder `\newcommand{\matrikelnummer}`. */
@@ -28,7 +28,16 @@ export const artVon = (name: string) => {
 const SCHLUESSEL: Record<string, Art> = { pdftitle: 'titel', pdfauthor: 'name', pdfsubject: 'untertitel', pdfkeywords: 'stichworte', pdfcreator: 'name' }
 
 const MONAT = 'Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|January|February|March|May|June|July|October|December|Jan|Feb|Aug|Sept?|Okt|Oct|Nov|Dez|Dec'
-const DATUM = new RegExp(`\\b\\d{1,2}\\.\\s*\\d{1,2}\\.\\s*(?:19|20)\\d\\d\\b|\\b(?:19|20)\\d\\d-\\d\\d-\\d\\d\\b|(?:\\b(?:im|in) )?(?:\\b\\d{1,2}(?:\\.|st|nd|rd|th)?[\\s~]+)?\\b(?:${MONAT})\\.?(?:[\\s~]+\\d{1,2},)?[\\s~]+(?:19|20)\\d\\d\\b`, 'g')
+/** Abstand in einem Datum, auch geschützt oder schmal. */
+const L = String.raw`(?:\\[,;: ]|[\s~])*`, JAHR = String.raw`(?:19|20)\d\d`
+const DATUM = new RegExp([
+  String.raw`\b\d{1,2}\.${L}\d{1,2}\.${L}(?:${JAHR}|\d\d)\b`, String.raw`\b\d{1,2}/\d{1,2}/(?:${JAHR}|\d\d)\b`, String.raw`\b${JAHR}-\d\d-\d\d\b`,
+  String.raw`(?:\b(?:im|in) )?(?:\b\d{1,2}(?:\.|st|nd|rd|th)?${L})?\b(?:${MONAT})\b\.?(?:${L}\d{1,2}(?:st|nd|rd|th)?,)?${L}${JAHR}\b`,
+].join('|'), 'g')
+/** Befehle, die ein Datum setzen. */
+const DATUMSBEFEHL = /(?<!command\*?\s*\{?\s*|def\s*)\\(?:(?:today|heute|DTMtoday|monthyear|monthyeardate)(?![a-zA-Z@])(?:\{\})?|(?:DTMdate|DTMDate)\s*\{[^{}]*\}|(?:formatdate|DTMdisplaydate|DTMDisplaydate)(?:\s*\{[^{}]*\}){3,4})/g
+/** Nur ein Jahr oder ein Ort mit Jahr, wie unten auf vielen Deckblättern. Ein Semester ist kein Datum. */
+const NUR_JAHR = /^(?![^]*(?:semester|\b(?:ws|ss|sose|wise)\b))([^\d]{0,40}?[\s,]*)(?:19|20)\d\d$/i
 export const MAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g
 const NUMMER = /(?<![\d.,])\d{5,}(?![\d.,]*\d)/g
 const PERSON = /\b(?:Prof|Dr|Dipl|Priv|PD|Ph\.?\s?D|M\.\s?Sc|B\.\s?Sc|M\.\s?A|B\.\s?A|M\.\s?Eng|B\.\s?Eng)\b\.?[^\d]*\p{Lu}\p{Ll}+/u
@@ -62,7 +71,7 @@ export function fragmente(t: string, ab = 0): Fragment[] {
   const schluss = (bis: number) => {
     if (von >= 0) {
       const roh = t.slice(von, bis), links = roh.length - roh.trimStart().length, text = roh.trim()
-      if (/[\p{L}\d]/u.test(text) && (!MASS.test(text) || /^\d{4,}$/.test(text))) { liste.push({ von: von + links, bis: von + links + text.length, text, groesse, makro, tafel, reihe, spalte }); makro = false }
+      if (/[\p{L}\d]/u.test(text) && (!MASS.test(text) || /^\d{4,}$|^\d{1,4}[-./]\d{1,2}[-./]\d{2,4}$/.test(text))) { liste.push({ von: von + links, bis: von + links + text.length, text, groesse, makro, tafel, reihe, spalte }); makro = false }
     }
     von = -1
   }
@@ -133,7 +142,9 @@ export function ersetzen(dateien: Record<string, string>, haupt: string, sprache
 
   // 1. Angaben in Befehlen: \author{…}, \newcommand{\matrikelnummer}{…}, pdfauthor={…}
   const aus: Record<string, string> = {}
-  for (const [pfad, t] of Object.entries(dateien)) {
+  for (const [pfad, roh] of Object.entries(dateien)) {
+    // Auch ein Datum, das LaTeX selbst einsetzt, soll sichtbar ein Platzhalter sein.
+    const t = /\.(tex|ltx)$/i.test(pfad) ? roh.replace(DATUMSBEFEHL, P.datum) : roh
     const liste: Tausch[] = []
     for (let i = t.indexOf('\\'); i >= 0 && i < t.length; i = t.indexOf('\\', i)) {
       const b = befehlAb(t, i)
@@ -201,7 +212,7 @@ export function ersetzen(dateien: Record<string, string>, haupt: string, sprache
       // Direkt unter dem Titel und noch groß: der Untertitel, auch über mehrere Zeilen.
       if (nachTitel && f.groesse >= 6 && !KEIN_TITEL.test(f.text) && !PERSON.test(f.text)) { setze(untertitel ? '' : P.untertitel, 'untertitel'); untertitel = true; continue }
       nachTitel = false
-      const neu = f.text.replace(DATUM, () => P.datum).replace(MAIL, P.kontakt).replace(NUMMER, P.matrikel)
+      const neu = f.text.replace(DATUM, () => P.datum).replace(deckblatt ? NUR_JAHR : /(?!)/, (_, ort: string) => ort + P.datum).replace(MAIL, P.kontakt).replace(NUMMER, P.matrikel)
       if (neu !== f.text) liste.push({ von: f.von, bis: f.bis, text: neu })
     }
     if (titel) merken(titel, 'titel')

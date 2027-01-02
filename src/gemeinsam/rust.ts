@@ -15,7 +15,9 @@ export type Ignoriert = { regel: string; stelle: string; davor: string; danach: 
 /** Rechtschreibung und Grammatik, für alle Projekte. */
 export type Spracheinstellungen = { an: boolean; /** Auch Stilregeln. */ streng: boolean; woerterbuch: string[]; regeln: { id: string; text: string }[]; ignoriert: Ignoriert[] }
 /** `thema` ist ein Name aus theme/themen.ts, leer heißt: wie Windows. */
-export type Einstellungen = { zuletzt: string[]; /** Wann zuletzt, in Millisekunden. */ geoeffnet?: Record<string, number>; thema: string | null; /** Größe der Oberfläche in Prozent. */ zoom?: number | null; /** Knopf „Formatieren“ in der Statusleiste. Fehlt es, ist er an. */ formatierHinweis?: boolean | null; claudeFenster?: { breite: number; tiefe: number | null } | null; /** Projekte, deren PDF schon einmal ein eigenes Fenster hatte. */ pdfFenster?: Record<string, { offen: boolean }>; /** Pfad des mitgelieferten Projekts „Erste Schritte“. */ anleitung?: string | null; sprache?: Spracheinstellungen; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
+/** `pause`: so lange nach dem letzten Tippen. `takt`: spätestens so lange nach der ersten Änderung. */
+export type Autosave = { art: 'pause' | 'takt'; sekunden: number }
+export type Einstellungen = { zuletzt: string[]; /** Wann zuletzt, in Millisekunden. */ geoeffnet?: Record<string, number>; thema: string | null; /** Größe der Oberfläche in Prozent. */ zoom?: number | null; autosave?: Autosave | null; /** Knopf „Formatieren“ in der Statusleiste. Fehlt es, ist er an. */ formatierHinweis?: boolean | null; claudeFenster?: { breite: number; tiefe: number | null } | null; /** Projekte, deren PDF schon einmal ein eigenes Fenster hatte. */ pdfFenster?: Record<string, { offen: boolean }>; /** Pfad des mitgelieferten Projekts „Erste Schritte“. */ anleitung?: string | null; sprache?: Spracheinstellungen; layouts: Record<string, unknown>; projekte: Record<string, Projekteinstellungen> }
 export type Vorlage = { name: string; beschreibung: string; eigene: boolean; /** Aus Angaben entstanden, lässt sich also anpassen. */ angaben: boolean }
 /** Was die Startseite über ein Projekt zeigt. Zeiten in Millisekunden. */
 export type Ueberblick = { geaendert: number | null; dateien: number; groesse: number; texte: Projekttext[] }
@@ -141,6 +143,8 @@ export const rust = {
   pdfFensterZeigen: () => invoke<void>('pdf_fenster_zeigen'),
   claudeFensterMerken: (groesse: { breite: number; tiefe: number | null }) => invoke<void>('claude_fenster_merken', { groesse }),
   formatierHinweisMerken: (an: boolean) => invoke<void>('formatier_hinweis_merken', { an }),
+  autosaveMerken: (werte: Autosave) => invoke<void>('autosave_merken', { werte }),
+  neuesFenster: () => invoke<void>('neues_fenster'),
   zoomMerken: (zoom: number) => invoke<void>('zoom_merken', { zoom }),
   arbeitsordner: () => invoke<string>('arbeitsordner_lesen'),
   arbeitsordnerMerken: (pfad: string) => invoke<void>('arbeitsordner_merken', { pfad }),

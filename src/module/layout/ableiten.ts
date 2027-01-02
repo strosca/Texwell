@@ -1,9 +1,9 @@
-// Macht aus einem Projekt ein Gerüst: Aussehen, Deckblatt, Erklärung und Verzeichnisse bleiben, Text und Namen
-// der Überschriften fallen weg, Persönliches wird zu Platzhaltern (persoenlich.ts). Alles auf diesem PC.
+// Macht aus einem Projekt ein Gerüst: Aussehen, Deckblatt, Erklärung und Verzeichnisse bleiben, der Text fällt weg.
+// Von den Überschriften bleiben nur die gewählten, ohne Wahl stehen dort Kapitel und Abschnitt als Muster. Persönliches wird zu Platzhaltern (persoenlich.ts). Alles auf diesem PC.
 import type { Projekttext } from '../../gemeinsam/rust'
 import { kandidaten, pfadeInZeile } from '../editor/pfadsuche'
 import { hauptdateiRaten } from '../projekt/index'
-import { argument, befehlAb, eigeneBefehle, kommentarEnde, option, schwanz, type Stueck } from './latex'
+import { argument, befehlAb, kommentarEnde, option, schwanz, ueberschriftbefehle, type Stueck } from './latex'
 import { ersetzen, kommentarOk, type Sprache } from './persoenlich'
 import { QUELLE } from './probe'
 
@@ -18,7 +18,7 @@ export type Abgeleitet = {
 }
 
 const EBENEN = ['part', 'chapter', 'addchap', 'section', 'addsec', 'subsection', 'subsubsection', 'paragraph', 'subparagraph']
-/** Eine Überschrift des Projekts, zum Auswählen. Ihr Titel bleibt auf dem PC. `rang`: 1 ist ein Kapitel, 2 ein Abschnitt. */
+/** Eine Überschrift des Projekts, zum Auswählen. `rang`: 1 ist ein Kapitel, 2 ein Abschnitt. */
 export type Kapitel = { titel: string; rang: number; /** Gehört in jede Arbeit, etwa eine Zusammenfassung. */ ueblich: boolean; anhang: boolean }
 const RANG: Record<string, number> = { part: 0, chapter: 1, addchap: 1, section: 2, addsec: 2, subsection: 3, subsubsection: 4, paragraph: 5, subparagraph: 5 }
 
@@ -34,15 +34,27 @@ export function darueber(kapitel: Kapitel[], nr: number) {
   return liste
 }
 
-/** Übliches wie die Zusammenfassung und ein Kapitel, an dem möglichst alle Ebenen zu sehen sind. */
-export function vorauswahl(kapitel: Kapitel[]): number[] {
+/** Ohne Wahl: ein Kapitel mit dem ersten Abschnitt darunter. Die Stellen kommen aus dem Projekt, damit eigene Befehle für Überschriften bleiben. */
+function muster(kapitel: Kapitel[]): number[] {
   const eigene = kapitel.filter((k) => !k.ueblich && k.rang > 0), oben = Math.min(...(eigene.length ? eigene : kapitel).map((k) => k.rang))
   const ebenen = (i: number) => new Set(darunter(kapitel, i).map((n) => kapitel[n].rang)).size
   const bestes = kapitel.map((_, i) => i).filter((i) => kapitel[i].rang === oben && !kapitel[i].ueblich)
     .sort((a, b) => Number(kapitel[a].anhang) - Number(kapitel[b].anhang) || Math.min(2, ebenen(b)) - Math.min(2, ebenen(a)) || a - b)[0]
-  const wahl = new Set(kapitel.flatMap((k, i) => (k.ueblich && k.rang <= oben ? [i] : [])))
-  if (bestes !== undefined) for (const i of [bestes, ...darunter(kapitel, bestes), ...darueber(kapitel, bestes)]) wahl.add(i)
-  return [...wahl].sort((a, b) => a - b)
+  return bestes === undefined ? [] : [bestes, ...darunter(kapitel, bestes).slice(0, 1)]
+}
+
+/** Die Überschrift ohne das, was am Text hängt: Labels, Fußnoten, Zitate, Abkürzungen aus dem Glossar. */
+function echterTitel(t: string) {
+  let aus = ''
+  for (let i = 0; i < t.length;) {
+    if (t[i] !== '\\') { aus += t[i++]; continue }
+    const b = befehlAb(t, i)
+    if (/^(label|footnote|[a-zA-Z]*cite[a-zA-Z]*|index|todo)\*?$/.test(b.name)) { i = schwanz(t, b.bis); continue }
+    const a = /^(gls|Gls|glspl|ac|acs|acl|acf|acrshort|acrlong|acrfull)\*?$/.test(b.name) ? argument(t, b.bis) : null
+    aus += a ? a.text : t.slice(i, b.bis)
+    i = a?.bis ?? b.bis
+  }
+  return aus.replace(/\s+/g, ' ').trim()
 }
 
 /** Welches Argument eines Befehls die Überschrift ist. */
@@ -70,8 +82,9 @@ const STILDATEI = /\.(cls|sty|bst|bbx|cbx|lbx|clo|def|ist|otf|ttf|cfg|lco)$/i
 const ohneBefehle = (t: string) => t.replace(/\\[a-zA-Z]+\*?\s*|[{}]/g, ' ').replace(/~|\s+/g, ' ').trim()
 const ordnerVon = (p: string) => p.slice(0, p.lastIndexOf('/') + 1)
 
-export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string | null = null, auswahl?: number[] | 'alle'): Abgeleitet {
-  if (!auswahl) return ableiten(texte, andere, gemerkt, vorauswahl(ableiten(texte, andere, gemerkt, 'alle').kapitel))
+/** `beispiel`: Statt der Titel stehen dort „Kapitel“ und „Abschnitt“. */
+export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string | null = null, auswahl: number[] | 'alle' = [], beispiel = false): Abgeleitet {
+  if (!auswahl.length && !beispiel) return { ...ableiten(texte, andere, gemerkt, muster(ableiten(texte, andere, gemerkt, 'alle').kapitel), true), auswahl: [] }
   const kapitel: Kapitel[] = []
   const haupt = gemerkt && texte.some((t) => t.pfad === gemerkt) ? gemerkt : hauptdateiRaten(texte)
   if (!haupt) throw 'In diesem Ordner gibt es keine Datei mit \\documentclass.'
@@ -83,17 +96,12 @@ export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string
 
   // Eigene Befehle, hinter denen eine Überschrift steckt. Sie bleiben, nur ihr Text wird ersetzt.
   const koepfe = new Map<string, Kopf>(EBENEN.map((e) => [e, { ebene: e, zahl: 1, titel: 1 }]))
-  for (const d of eigeneBefehle(gesamt)) {
-    if (koepfe.has(d.name)) continue
-    const m = /\\(chapter|section|subsection|subsubsection|addchap|addsec)\b(?!\s*\})\*?(?:\s*\[[^\]]*\])?\s*(\{[^]*)/.exec(d.inhalt) ?? /\\addcontentsline\s*\{toc\}\s*\{(chapter|section|subsection)\}\s*(\{[^]*)/.exec(d.inhalt) ?? /\\(markboth|chaptermark)\b\s*(\{[^]*)/.exec(d.inhalt)
-    const nr = Number(/#(\d)/.exec(m ? argument(m[2], 0)?.text ?? '' : '')?.[1] ?? 0) - d.freiwillig
-    if (m && nr > 0 && nr <= d.zahl) koepfe.set(d.name, { ebene: m[1] in namen ? m[1] : 'chapter', zahl: d.zahl, titel: nr })
-  }
+  for (const d of ueberschriftbefehle(gesamt)) if (!koepfe.has(d.name)) koepfe.set(d.name, d)
 
   /** Dateien, aus denen Text entfernt wurde, in der Reihenfolge des Dokuments. */
   const gekuerzte: string[] = []
   /** `form`: Deckblatt oder Erklärung, dort bleibt auch langer Text. `null` am Anfang, solange beides noch offen ist. */
-  let nummer = 0
+  let nummer = 0, gezeigt = false
   const imVorspann = new Set<string>()
   const lage: { inhalt: boolean; gekuerzt: boolean; form: boolean | null; /** Unter einer Überschrift, die nicht gewählt ist. */ weg: boolean; anhang: boolean } = { inhalt: false, gekuerzt: false, form: null, weg: false, anhang: false }
 
@@ -122,7 +130,8 @@ export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string
         // Fließtext ohne Überschrift davor, etwa eine Einleitung in einer eigenen Datei.
         if (!lage.inhalt && !lage.form && /\p{L}/u.test(c) && !/\S$/.test(aus) && woerter(t.slice(i, i + 2000)) >= (lage.form === null ? 40 : 12)) {
           lage.inhalt = lage.gekuerzt = true
-          zeile(namen.text)
+          // Hat das Dokument gar keine Überschrift, bliebe sonst nichts übrig.
+          if (beispiel && !auswahl.length && !gezeigt) { gezeigt = true; zeile(`\\section{${namen.section}}`) }
           continue
         }
         if (!lage.inhalt) aus += c
@@ -149,12 +158,14 @@ export function ableiten(texte: Projekttext[], andere: string[], gemerkt: string
         lage.weg = false
         if (!form) {
           const nr = kapitel.push({ titel, rang: RANG[ebene.ebene], ueblich: bleibt, anhang: lage.anhang }) - 1
-          lage.weg = auswahl !== 'alle' && !auswahl!.includes(nr)
+          lage.weg = auswahl !== 'alle' && !auswahl.includes(nr)
           if (lage.weg) { i = args[args.length - 1].bis; continue }
         }
+        // Das Muster zeigt zwei Ebenen, auch wenn das Projekt hier nur eine hat.
+        const allein = beispiel && !form && auswahl.length === 1 ? { part: 'chapter', chapter: 'section', addchap: 'section', section: 'subsection', addsec: 'subsection' }[ebene.ebene] : undefined
         // Weitere Argumente sind meist Labels, sie müssen verschieden bleiben.
-        const werte = args.map((x, n) => (n === ebene.titel - 1 ? (bleibt ? titel : namen[ebene.ebene]) : !x.text.trim() || form ? x.text : `kapitel-${++nummer}`))
-        zeile(`\n\\${b.name}${werte.map((w) => `{${w}}`).join('')}${form ? '' : `\n\n${namen.text}\n`}`, form)
+        const werte = args.map((x, n) => (n === ebene.titel - 1 ? (beispiel && !form ? namen[ebene.ebene] : echterTitel(x.text) || titel) : !x.text.trim() || form ? x.text : `kapitel-${++nummer}`))
+        zeile(`\n\\${b.name}${werte.map((w) => `{${w}}`).join('')}${form ? '' : '\n'}${allein ? `\n\\${allein}{${namen[allein]}}\n` : ''}`, form)
         i = args[args.length - 1].bis
         continue
       }

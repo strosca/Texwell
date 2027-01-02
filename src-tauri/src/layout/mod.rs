@@ -98,7 +98,7 @@ fn hat_fehler(log: &str) -> bool {
 }
 
 fn vorschauordner(app: &AppHandle) -> Ergebnis<PathBuf> {
-    app.path().app_local_data_dir().map(|o| o.join("layoutvorschau")).map_err(|e| fehler("Kein Datenordner", e))
+    app.path().app_local_data_dir().map(|o| o.join("layoutvorschau").join(crate::instanz::nummer(app).to_string())).map_err(|e| fehler("Kein Datenordner", e))
 }
 
 /// Übersetzt Dateien oder eine Vorlage in einem eigenen Ordner, nie in der Vorlage selbst.

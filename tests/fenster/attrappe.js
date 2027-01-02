@@ -27,7 +27,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     'kapitel/01-einleitung.tex': '\\section{Einleitung}\nText\n', 'kapitel/02-stand.tex': '\\section{Stand}\n', 'kapitel/03-theorie.tex': theorie,
     'bilder/profil.pdf': '\0', 'literatur.bib': '@book{carslaw1959,\n  author = {Carslaw, H. S.},\n  title = {Conduction of Heat in Solids},\n  year = 1959\n}\n', 'bilder/skizze.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" width="200" height="100"><circle cx="50" cy="50" r="40" fill="teal"/><text x="110" y="55">Größe</text></svg>', 'daten/messung.csv': 't;Größe\n1,5;"a;b"\n2;c\n', 'main.tex': '\\documentclass{article}\n\\begin{document}\n\\input{kapitel/03-theorie}\n\\end{document}\n',
   })
-  const einst = JSON.parse(sessionStorage.einst ?? 'null') ?? { zuletzt: [P], thema: 'hell', layouts: {}, projekte: { [P]: { ordner: ['bilder', 'daten', 'kapitel'], claude: true, claudeZugriff: true /* alte Zustimmungen, zählen nicht mehr */ } } }
+  const einst = JSON.parse(sessionStorage.einst ?? 'null') ?? { zuletzt: [P], thema: 'hell', autosave: { art: 'pause', sekunden: 1 }, layouts: {}, projekte: { [P]: { ordner: ['bilder', 'daten', 'kapitel'], claude: true, claudeZugriff: true /* alte Zustimmungen, zählen nicht mehr */ } } }
   const merken = () => { sessionStorage.dateien = JSON.stringify(f); sessionStorage.einst = JSON.stringify(einst) }
   const entwuerfe = (window.entwuerfe = {}), format = { crlf: false, bom: false }, rueckrufe = {}, hoerer = {}
   const stand = (p) => (p in f ? 's' + f[p] : null)
@@ -101,6 +101,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
     datei_duplizieren: ({ pfad }) => { const [, ordner, stamm, endung] = /^(.*\/)?([^/]*)(\.[^.]*)$/.exec(pfad); const name = stamm + '-kopie' + endung; f[(ordner ?? '') + name] = f[pfad]; return name },
     claude_fenster_merken: ({ groesse }) => { einst.claudeFenster = groesse },
     formatier_hinweis_merken: ({ an }) => { einst.formatierHinweis = an },
+    autosave_merken: ({ werte }) => { einst.autosave = werte }, neues_fenster: () => { window.neueFenster = (window.neueFenster ?? 0) + 1 },
     zoom_merken: ({ zoom }) => { einst.zoom = zoom },
     'plugin:window|is_maximized': () => !!window.gross, 'plugin:window|minimize': () => { window.fensterwunsch = 'minimieren' }, 'plugin:window|close': () => { window.fensterwunsch = 'schliessen' },
     'plugin:window|toggle_maximize': () => { window.gross = !window.gross; for (const h of hoerer['tauri://resize'] ?? []) rueckrufe[h]?.({ event: 'tauri://resize', payload: { width: 1, height: 1 } }) },
@@ -198,7 +199,7 @@ Die Welle klingt mit der Tiefe ab, siehe Abbildung~\ref{fig:profil}.
         { pfad: 'kapitel/geheim.tex', text: '\\chapter{Geheime Einleitung}\nGeheimer Text.\n\\includegraphics{bilder/messung}\n\\section{Geheimer Teil}\n\\subsection{Geheime Einzelheit}' }] }
     },
     layout_vorschau: async (a) => { window.vorschauen.push(a); await new Promise((ok) => setTimeout(ok, 60)); const kaputt = /\\gibtsnicht/.test(a.dateien['layout.tex'] ?? ''); return { art: kaputt ? 'fehler' : 'gut', literatur: '', hinweis: null, pdfTrotzdem: false, dauerMs: 5, log: kaputt ? './layout.tex:3: LaTeX Error: Environment nichts undefined.\n\nl.3 x\n' : '' } },
-    layout_pdf: () => pdf(`Layout ${window.vorschauen.length}`),
+    layout_pdf: () => pdf(`Layout ${window.vorschauen.length} Bachelorarbeit`),
     layout_speichern: ({ name, alt, dateien, angaben, beilagen }) => { if (name !== alt && einst.vorlagen?.includes(name)) throw 'Diesen Namen gibt es schon.'; einst.vorlagen = [...(einst.vorlagen ?? []).filter((v) => v !== alt), name]; window.layouts[name] = { dateien, angaben, beilagen } },
     layout_entwerfen: async (a) => { window.entworfen = a; if (a.wunsch.includes('lange')) return new Promise((ok) => { window.entwurfWeg = () => ok('') }); if (a.wunsch.includes('<<<DATEI')) return a.wunsch.includes('kaputt') ? 'Klar!\n<<<ERSETZEN main.tex\ngibt es nicht\n===\nx\n>>>' : 'HINWEIS: Bachelorarbeit ist jetzt kleiner.\n<<<ERSETZEN main.tex\n{\\Large Bachelorarbeit}\n===\n{\\small Bachelorarbeit}\n>>>'; return 'Bitte:\n' + JSON.stringify({ name: 'Thesis', hinweis: 'Times mit 12 pt.', angaben: { art: 'bericht', schrift: 'times', groesse: 12, quatsch: 1, matrikel: '1' } }) },
     layout_entwerfen_abbrechen: () => window.entwurfWeg?.(),

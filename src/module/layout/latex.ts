@@ -58,3 +58,28 @@ export function eigeneBefehle(t: string): { name: string; zahl: number; freiwill
   }
   return liste
 }
+
+/** Ein eigener Befehl, hinter dem eine Überschrift steckt, etwa `\mychapter`. `titel`: welches Argument sie ist, ab 1. */
+export type Kopfbefehl = { name: string; ebene: string; zahl: number; freiwillig: number; titel: number; /** Setzt LaTeX dort eine Nummer? */ nummer: boolean }
+
+export function ueberschriftbefehle(t: string): Kopfbefehl[] {
+  return eigeneBefehle(t).flatMap((d) => {
+    const rein = d.inhalt.replace(/(^|[^\\])%.*/gm, '$1')
+    const echt = /\\(chapter|section|subsection|subsubsection|addchap|addsec)\b(?!\s*\})(\*?)(?:\s*\[[^\]]*\])?\s*(\{[^]*)/.exec(rein)
+    const m = echt ?? /\\addcontentsline\s*\{toc\}\s*\{(chapter|section|subsection)\}()\s*(\{[^]*)/.exec(rein) ?? /\\(markboth|chaptermark)\b()\s*(\{[^]*)/.exec(rein)
+    const titel = Number(/#(\d)/.exec(m ? argument(m[3], 0)?.text ?? '' : '')?.[1] ?? 0) - d.freiwillig
+    if (!m || titel < 1 || titel > d.zahl) return []
+    const ebene = /^(markboth|chaptermark)$/.test(m[1]) ? 'chapter' : m[1]
+    return [{ name: d.name, ebene, zahl: d.zahl, freiwillig: d.freiwillig, titel, nummer: (!!echt && !echt[2] && !ebene.startsWith('add')) || new RegExp(`\\\\(ref)?stepcounter\\s*\\{${ebene}\\}`).test(rein) }]
+  })
+}
+
+/** Leert, was eigene Befehle erst später tun. Zeilen und Spalten bleiben gleich. */
+export function ohneBefehlsinhalt(t: string): string {
+  let aus = t
+  for (const m of t.matchAll(/(?<!(?<!\\)%[^\n]*)\\(?:(?:(?:re)?new|provide|DeclareRobust)[cC]ommand\*?\s*\{?\s*\\(?!the)[a-zA-Z@]+\s*\}?|(?:New|Renew|Declare|Provide)DocumentCommand\s*\{?\s*\\[a-zA-Z@]+\s*\}?|(?:re)?newenvironment\*?\s*\{[^{}]*\}|[gex]?def\s*\\(?!the)[a-zA-Z@]+(?:#\d)*)/g)) {
+    const ab = m.index + m[0].length, bis = schwanz(t, ab, true)
+    aus = aus.slice(0, ab) + aus.slice(ab, bis).replace(/[^\n]/g, ' ') + aus.slice(bis)
+  }
+  return aus
+}

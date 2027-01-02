@@ -4,7 +4,7 @@ import { ordnername } from '../gemeinsam/ordnername'
 import { ClaudeKnopf } from '../module/claude/ClaudeEbene'
 import { formatieren } from '../module/formatieren/formatieren'
 import { anzahl, useGit } from '../module/git/git'
-import { vorlageAusProjekt } from '../module/layout/geruest'
+import { rust } from '../gemeinsam/rust'
 import { alsVorlageSpeichern, alsZipExportieren } from '../module/vorlagen/vorlagen'
 import { abbrechen, kompilieren, projektEinstellen, useKompilieren } from '../module/kompilieren/kompilieren'
 import { andocken } from '../module/pdf/fenster'
@@ -23,7 +23,7 @@ function Kompilieren() {
       {laeuft
         ? <button className="knopf haupt" onClick={abbrechen}><Symbol name="stopp" />Abbrechen</button>
         : <button className="knopf haupt" disabled={!tex || einrichten} title="Kompilieren (Strg+Eingabe)" onClick={() => void kompilieren()}><Symbol name="start" />Kompilieren</button>}
-      <button className="knopf auto" role="switch" aria-checked={auto} title="Kompiliert von selbst, sobald du eine Pause machst. Strg+S kompiliert sofort." onClick={() => void projektEinstellen({ auto: !auto }).catch(melden)}><i />Automatisch</button>
+      <button className="knopf auto" role="switch" aria-checked={auto} title="Kompiliert von selbst, sobald du eine Pause machst und gespeichert ist. Strg+S speichert und kompiliert sofort, auch wenn das hier aus ist." onClick={() => void projektEinstellen({ auto: !auto }).catch(melden)}><i />Automatisch</button>
     </>
   )
 }
@@ -31,7 +31,7 @@ function Kompilieren() {
 /** Direkt neben dem Titel: Liegt alles, was gerade zu sehen ist, auf der Platte? */
 function Gespeichert() {
   const { art, text, hinweis } = useSpeicherstand()
-  return <span className={`gespeichert ${art}`} role="img" aria-label={text} title={hinweis}>{art === 'laeuft' ? <i /> : <Symbol name={art === 'gut' ? 'haken' : 'punktVoll'} groesse={13} />}<span>{text}</span></span>
+  return <span className={`gespeichert ${art}`} role="img" aria-label={text} title={hinweis}><Symbol name={art === 'gut' ? 'haken' : 'punktVoll'} groesse={13} /><span>{text}</span></span>
 }
 
 function GitKnopf() {
@@ -46,6 +46,7 @@ function GitKnopf() {
 export function Kopfleiste() {
   const projekt = useProjekt((s) => s.projekt)!
   const zuletzt = useProjekt((s) => s.einstellungen.zuletzt)
+  const andere = zuletzt.filter((p) => p !== projekt.pfad).slice(0, 10)
   const [menue, setMenue] = useState(false)
   useEffect(() => {
     if (!menue) return
@@ -71,15 +72,22 @@ export function Kopfleiste() {
       <Gespeichert />
       {menue && (
         <div className="menue" role="menu" data-tauri-drag-region="false" style={{ left: 56, top: 46, maxWidth: 420 }}>
-          {zuletzt.filter((p) => p !== projekt.pfad).slice(0, 6).map((p) => (
-            <button key={p} role="menuitem" title={p} onClick={() => void projektOeffnen(p).catch(melden)}>{ordnername(p)} <small>{p}</small></button>
-          ))}
-          <button role="menuitem" onClick={() => void projektWaehlen()}>Anderen Ordner öffnen</button>
+          <button role="menuitem" onClick={() => void projektWaehlen()}>Ordner öffnen</button>
+          {andere.length > 0 && (
+            <div className="mehr">
+              <button role="menuitem" aria-haspopup="menu" onClick={(e) => { e.stopPropagation(); e.currentTarget.focus() }}>Letzte Projekte<Symbol name="klappe" groesse={11} /></button>
+              <div className="menue" role="menu" aria-label="Letzte Projekte">
+                {andere.map((p) => <button key={p} role="menuitem" title={p} onClick={() => void projektOeffnen(p).catch(melden)}>{ordnername(p)} <small>{p}</small></button>)}
+              </div>
+            </div>
+          )}
+          <button role="menuitem" title="Öffnet Texwell noch einmal, für ein zweites Projekt" onClick={() => void rust.neuesFenster().catch(melden)}>Neues Fenster</button>
+          <hr />
           <button role="menuitem" onClick={formatieren}>Datei formatieren <small>Strg+Alt+F</small></button>
           <button role="menuitem" onClick={alsZipExportieren}>Als ZIP exportieren</button>
           <button role="menuitem" onClick={alsVorlageSpeichern}>Als Vorlage speichern</button>
-          <button role="menuitem" title="Ohne Text und Namen, mit Auswahl der Kapitel" onClick={() => void vorlageAusProjekt().catch(melden)}>Vorlage ohne Inhalt ableiten</button>
-          <button role="menuitem" onClick={() => { andocken(); anordnungZuruecksetzen() }}>Anordnung zurücksetzen</button>
+          <hr />
+          <button role="menuitem" title="Dateien links, Text in der Mitte, PDF rechts. Deine Dateien ändern sich nicht." onClick={() => { andocken(); anordnungZuruecksetzen() }}>Fensteraufteilung auf Standard</button>
           <button role="menuitem" onClick={() => void projektSchliessen().catch(melden)}>Zur Startseite</button>
         </div>
       )}

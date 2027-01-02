@@ -36,8 +36,8 @@ export function GliederungReiter() {
     <nav className="baum" aria-label="Gliederung">
       <div className="liste">
         {punkte.map((p, i) => (
-          <button key={i} className={`zeile ${p.pfad === aktiv ? '' : 'woanders'}`} style={{ paddingLeft: 10 + p.tiefe * 14 }} title={`${p.titel}\n${p.pfad}`} onClick={() => void springen(p.pfad, p.zeile).catch(melden)}>
-            <span>{p.titel}</span>
+          <button key={i} className={`zeile ${p.pfad === aktiv ? '' : 'woanders'}`} style={{ paddingLeft: 10 + p.tiefe * 14 }} title={`${p.nummer} ${p.titel}`.trim() + `\n${p.pfad}`} onClick={() => void springen(p.pfad, p.zeile).catch(melden)}>
+            <span>{p.nummer && <i className="nummer">{p.nummer}</i>}{p.titel}</span>
           </button>
         ))}
       </div>

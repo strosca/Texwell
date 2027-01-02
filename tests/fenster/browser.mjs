@@ -34,6 +34,16 @@ export const ziehen = async (von, x, y) => {
   await seite.waitForTimeout(300)
 }
 
+/** Strg und Mausrad über dem PDF. */
+export const groesser = async (s, n) => {
+  const b = await s.locator('.pdf-huelle').boundingBox()
+  await s.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+  await s.keyboard.down('Control')
+  for (let i = 0; i < n; i++) await s.mouse.wheel(0, -100)
+  await s.keyboard.up('Control')
+  await s.waitForTimeout(300)
+}
+
 export const oeffnen = async () => {
   await seite.locator('.eintrag', { hasText: 'Masterarbeit' }).locator('button').first().dblclick()
   await seite.locator('.kopf').waitFor()

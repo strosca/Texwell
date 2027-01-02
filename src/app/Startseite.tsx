@@ -6,10 +6,9 @@ import { melden } from '../gemeinsam/meldung'
 import { ordnername } from '../gemeinsam/ordnername'
 import { Logo, Symbol } from '../gemeinsam/Symbol'
 import { Allgemein } from '../module/einstellungen/Allgemein'
-import { vorgemerktesProjekt, vormerkungWeg } from '../module/layout/geruest'
 import { Layouts } from '../module/layout/Layouts'
 import { NeuesProjekt, neuesProjekt } from '../module/layout/NeuesProjekt'
-import { projektOeffnen, projektVergessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
+import { einstellungenAuffrischen, projektOeffnen, projektVergessen, projektWaehlen, useProjekt } from '../module/projekt/projekt'
 import { Projektvorschau } from '../module/uebersicht/Projektvorschau'
 import { zipOeffnen } from '../module/vorlagen/vorlagen'
 import { wordOeffnen } from '../module/word/word'
@@ -40,8 +39,9 @@ function Zuletzt({ wahl, waehlen }: { wahl: string; waehlen: (pfad: string) => v
 type Ansicht = { art: 'start' | 'einstellungen' | 'layouts' } | { art: 'neu'; name: string; ordner: string; layout?: string }
 
 export function Startseite() {
-  const [ansicht, setAnsicht] = useState<Ansicht>(() => ({ art: vorgemerktesProjekt() ? 'layouts' : 'start' }))
-  useEffect(vormerkungWeg, [])
+  const [ansicht, setAnsicht] = useState<Ansicht>({ art: 'start' })
+  // Inzwischen gelöschte Projekte sollen hier nicht mehr stehen.
+  useEffect(() => void einstellungenAuffrischen().catch(() => {}), [])
   const zuletzt = useProjekt((s) => s.einstellungen.zuletzt)
   const [wahl, setWahl] = useState('')
   const gewaehlt = zuletzt.includes(wahl) ? wahl : zuletzt[0]

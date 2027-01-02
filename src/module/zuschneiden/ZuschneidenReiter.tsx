@@ -6,7 +6,7 @@ import { adresseFreigeben } from '../../gemeinsam/adresse'
 import { melden } from '../../gemeinsam/meldung'
 import { rust, type Rahmen } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
-import { Dokument, useDokumente } from '../editor/dokumente'
+import { Dokument, tasten, useDokumente } from '../editor/dokumente'
 import { pdfBibliothek } from '../pdf/ansicht'
 import { baumLaden } from '../projekt/projekt'
 import { seiteMerken, useSeite, zeigenAls } from '../vorschau/ansichten'
@@ -201,7 +201,7 @@ export function ZuschneidenReiter({ pfad, umschalter }: { pfad: string; umschalt
   }
   const taste = (e: React.KeyboardEvent) => {
     const t = e.key.toLowerCase(), pfeil = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[t]
-    if (e.ctrlKey && t === 's') void sichern().catch(melden)
+    if (e.ctrlKey && t === 's') void sichern().then(() => tasten.gespeichert()).catch(melden)
     else if (e.ctrlKey && t === 'z' && !e.shiftKey) dok?.rueckgaengig()
     else if (e.ctrlKey && (t === 'y' || t === 'z')) dok?.wiederholen()
     else if (e.ctrlKey || e.altKey) return

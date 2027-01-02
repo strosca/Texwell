@@ -4,10 +4,15 @@ import { isolateHistory, redo, undo } from '@codemirror/commands'
 import { Transaction, type ChangeSpec } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { create } from 'zustand'
-import { rust, type Format, type Gespeichert, type Text } from '../../gemeinsam/rust'
+import { rust, type Autosave, type Format, type Gespeichert, type Text } from '../../gemeinsam/rust'
 import { editorZustand } from './codemirror'
 
-export const PAUSE_BIS_SPEICHERN = 1000
+/** Vorgabe und jetziger Wert, den projekt.ts aus den Einstellungen setzt. */
+export const AUTOSAVE: Autosave = { art: 'pause', sekunden: 5 }
+let autosave = AUTOSAVE
+export const autosaveSetzen = (a?: Autosave | null) => { autosave = a ?? AUTOSAVE }
+/** So schnell liegt Ungespeichertes außerhalb des Projekts bereit, falls Texwell abstürzt. */
+const PAUSE_BIS_ENTWURF = 1000
 const PAUSE_NACH_FEHLER = 5000
 
 export type Zustand = 'sauber' | 'offen' | 'konflikt' | 'geloescht' | 'fehler'
@@ -60,6 +65,10 @@ export class Dokument {
   private fehler = ''
   private entwurf: string | null = null
   private uhr: ReturnType<typeof setTimeout> | undefined
+  /** Die Uhr steht auf dem nächsten festen Takt. Tippen stellt sie nicht zurück. */
+  private imTakt = false
+  private entwurfUhr: ReturnType<typeof setTimeout> | undefined
+  private entwurfFertig: Promise<unknown> = Promise.resolve()
   private laeuft: Promise<void> | null = null
   private zu = false
   /** Andere Ansichten derselben Datei, etwa die Zeichenfläche. */
@@ -89,7 +98,7 @@ export class Dokument {
     if (zwischenzeitlich) return zwischenzeitlich.ablage.kennung === ablage.kennung ? zwischenzeitlich : Dokument.oeffnen(projekt, pfad, ablage)
     const d = new Dokument(projekt, pfad, t.text, t.stand, t.format, ablage)
     if (entwurf !== null && entwurf !== t.text) d.entwurf = entwurf
-    else if (entwurf !== null) void rust.entwurfLoeschen(projekt, pfad + ablage.kennung)
+    else if (entwurf !== null) d.entwurfWeg()
     alle.set(pfad, d)
     d.zeigen()
     return d
@@ -129,31 +138,40 @@ export class Dokument {
     this.version++
     if (this.manuell && this.zustand === 'offen' && this.text === this.gespeichert) {
       // Alles rückgängig gemacht: Es gibt nichts mehr zu speichern.
-      clearTimeout(this.uhr)
+      this.uhrenAus()
       this.gesichert = this.version
-      if (this.entwurf === null) void rust.entwurfLoeschen(this.projekt, this.pfad + this.ablage.kennung)
+      if (this.entwurf === null) this.entwurfWeg()
       return this.zeigen('sauber')
     }
     const haengt = this.zustand === 'konflikt' || this.zustand === 'geloescht'
     this.zeigen(haengt ? this.zustand : 'offen')
-    this.bald(PAUSE_BIS_SPEICHERN)
+    clearTimeout(this.entwurfUhr)
+    this.entwurfUhr = setTimeout(() => void this.entwurfSichern(this.text), PAUSE_BIS_ENTWURF)
+    // Zeichnungen und Konflikte löst der Nutzer. Dort genügt der Entwurf.
+    if (!haengt && !this.manuell && !(autosave.art === 'takt' && this.imTakt)) this.bald(autosave.sekunden * 1000, autosave.art === 'takt')
   }
 
-  private bald(pause: number) {
+  private bald(pause: number, imTakt = false) {
     clearTimeout(this.uhr)
+    this.imTakt = imTakt
     this.uhr = setTimeout(() => void this.sichern(), pause)
+  }
+  private uhrenAus() {
+    clearTimeout(this.uhr)
+    clearTimeout(this.entwurfUhr)
+    this.imTakt = false
   }
 
   /** Bringt alles in Sicherheit: in die Datei oder, wenn nur der Nutzer speichert, in den Entwurf. */
   async sichern(): Promise<void> {
     if (!this.manuell) return this.speichern()
-    clearTimeout(this.uhr)
+    this.uhrenAus()
     if (this.ungespeichert) await this.entwurfSichern(this.text)
   }
 
   /** Speichert alles bis zum Zeitpunkt des Aufrufs. Läuft nie zweimal gleichzeitig. */
   speichern(): Promise<void> {
-    clearTimeout(this.uhr)
+    this.uhrenAus()
     return (this.laeuft ??= this.schreiben().finally(() => {
       this.laeuft = null
     }))
@@ -186,14 +204,23 @@ export class Dokument {
     // Ohne Zeichenfläche speichert Texwell wieder von selbst.
     if (!this.beobachter.size && this.ablage === DATEI) this.manuell = false
     this.gesichert = version
+    if (version === this.version) this.uhrenAus()
     this.zeigen(version === this.version ? 'sauber' : 'offen')
     useDokumente.setState({ gespeichertUm: new Date() })
-    if (this.entwurf === null) void rust.entwurfLoeschen(this.projekt, this.pfad + this.ablage.kennung)
+    if (this.entwurf === null) this.entwurfWeg()
   }
 
+  /** Nacheinander, sonst überholt das Löschen ein Schreiben und ein alter Entwurf bleibt liegen. */
+  private entwurfTun(tun: (projekt: string, pfad: string) => Promise<unknown>) {
+    const { projekt } = this, pfad = this.pfad + this.ablage.kennung
+    return (this.entwurfFertig = this.entwurfFertig.then(() => tun(projekt, pfad)).catch(() => {}))
+  }
+  private entwurfWeg() {
+    return this.entwurfTun((p, d) => rust.entwurfLoeschen(p, d))
+  }
   private async entwurfSichern(text: string) {
     // Einen älteren, noch nicht beantworteten Entwurf nicht ersetzen.
-    if (this.entwurf === null && !this.ablage.ohneEntwurf) await rust.entwurfSichern(this.projekt, this.pfad + this.ablage.kennung, text).catch(() => {})
+    if (this.entwurf === null && !this.ablage.ohneEntwurf) await this.entwurfTun((p, d) => rust.entwurfSichern(p, d, text))
   }
 
   /** Vergleicht mit der Datei auf der Platte. Nur ohne eigene Änderungen wird still neu geladen. */
@@ -231,7 +258,7 @@ export class Dokument {
     this.format = t.format
     this.gesichert = this.version
     this.zeigen('sauber')
-    if (this.entwurf === null) await rust.entwurfLoeschen(this.projekt, this.pfad + this.ablage.kennung)
+    if (this.entwurf === null) await this.entwurfWeg()
   }
 
   async meineBehalten() {
@@ -240,7 +267,7 @@ export class Dokument {
     try {
       const g = await this.ablage.schreiben(this.projekt, this.pfad, text, this.format, null, this.pfad)
       if (g.art === 'ok') this.fertig(g.stand, version, text)
-      if (this.version !== this.gesichert) this.bald(PAUSE_BIS_SPEICHERN)
+      if (this.version !== this.gesichert) this.bald(autosave.sekunden * 1000)
     } catch (e) {
       this.zeigen(this.zustand, String(e))
     }
@@ -275,13 +302,13 @@ export class Dokument {
   entwurfVerwerfen() {
     this.entwurf = null
     this.zeigen()
-    void rust.entwurfLoeschen(this.projekt, this.pfad + this.ablage.kennung)
+    void this.entwurfWeg()
   }
 
   umbenannt(pfad: string) {
     this.vergessen()
-    if (this.manuell && this.ungespeichert) {
-      if (this.entwurf === null) void rust.entwurfLoeschen(this.projekt, this.pfad + this.ablage.kennung)
+    if (this.ungespeichert) {
+      if (this.entwurf === null) void this.entwurfWeg()
       this.bald(0)
     }
     this.pfad = pfad
@@ -299,14 +326,15 @@ export class Dokument {
 
   /** Schließt und wirft Ungespeichertes weg. */
   verwerfen() {
-    if (this.entwurf === null) void rust.entwurfLoeschen(this.projekt, this.pfad + this.ablage.kennung)
+    this.uhrenAus()
+    if (this.entwurf === null) void this.entwurfWeg()
     return this.schliessen(false)
   }
 
   async schliessen(sichern = true) {
     if (this.zu) return
     if (sichern) await this.sichern()
-    clearTimeout(this.uhr)
+    this.uhrenAus()
     this.zu = true
     this.vergessen()
     this.view.destroy()

@@ -1,5 +1,5 @@
 // Dateipfade im LaTeX-Text: farbig hinterlegt, mit Strg+Klick zu öffnen, mit Vorschau beim Zeigen.
-import { RangeSetBuilder, type EditorState } from '@codemirror/state'
+import { RangeSetBuilder, StateEffect, StateField, type EditorState } from '@codemirror/state'
 import { Decoration, EditorView, hoverTooltip, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { dateiOeffnen } from '../../app/anordnung'
 import { adresseFreigeben } from '../../gemeinsam/adresse'
@@ -11,6 +11,8 @@ import { texte } from '../projekt/texte'
 import { bildAdresse, inhalt, vorschauArt } from '../vorschau/art'
 import { pdfBibliothek } from '../pdf/ansicht'
 import { kandidaten, pfadeInZeile, type Fund } from './pfadsuche'
+import { springen } from './springen'
+import { verweisBei, ziel } from './verweise'
 
 const flach = (liste: Eintrag[]): string[] => liste.flatMap((e) => (e.kinder ? flach(e.kinder) : [e.pfad]))
 
@@ -43,7 +45,7 @@ function marken(view: EditorView): DecorationSet {
   return b.finish()
 }
 
-async function kleinbild(pfad: string): Promise<{ dom: HTMLElement; weg: () => void } | null> {
+export async function kleinbild(pfad: string): Promise<{ dom: HTMLElement; weg: () => void } | null> {
   const projekt = useProjekt.getState().projekt!.pfad
   if (vorschauArt(pfad) === 'bild') {
     const adresse = await bildAdresse(projekt, pfad)
@@ -87,6 +89,62 @@ const zeigen = (datei: () => string) => hoverTooltip(async (view, pos) => {
   }
 }, { hoverTime: 250 })
 
+/** Was Strg+Klick an dieser Stelle öffnet: eine Datei, einen eigenen Befehl, ein Label oder eine Quelle. */
+async function anklickbar(state: EditorState, pos: number, datei: string): Promise<{ von: number; bis: number; los: () => void } | null> {
+  const f = fundBei(state, pos)
+  if (f) {
+    const da = await aufloesen(f, datei)
+    return { von: f.von, bis: f.bis, los: () => (da ? dateiOeffnen(da) : melden(`„${f.pfad}“ gibt es im Projekt nicht.`)) }
+  }
+  const zeile = state.doc.lineAt(pos), v = verweisBei(zeile.text, pos - zeile.from), ort = v && ziel(v, await texte())
+  return v && ort && { von: zeile.from + v.von, bis: zeile.from + v.bis, los: () => void springen(ort.pfad, ort.zeile, ort.von, ort.bis).catch(melden) }
+}
+
+const zeigeZiel = StateEffect.define<{ von: number; bis: number } | null>()
+const zielmarke = Decoration.mark({ class: 'cm-ziel' })
+const zielfeld = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(alt, tr) {
+    if (tr.docChanged) alt = Decoration.none
+    for (const e of tr.effects) if (e.is(zeigeZiel)) alt = e.value ? Decoration.set(zielmarke.range(e.value.von, e.value.bis)) : Decoration.none
+    return alt
+  },
+  provide: (f) => EditorView.decorations.from(f),
+})
+/** Mit gedrückter Strg-Taste wird unterstrichen, was sich anklicken lässt, und die Maus zur Hand. */
+const zielZeigen = (datei: () => string) => ViewPlugin.fromClass(class {
+  private maus: { x: number; y: number } | null = null
+  private strg = false
+  private nr = 0
+  constructor(readonly view: EditorView) {
+    addEventListener('keydown', this.taste)
+    addEventListener('keyup', this.taste)
+    addEventListener('blur', this.weg)
+  }
+  destroy() {
+    this.nr++
+    removeEventListener('keydown', this.taste)
+    removeEventListener('keyup', this.taste)
+    removeEventListener('blur', this.weg)
+  }
+  private taste = (e: KeyboardEvent) => { if (e.key === 'Control' && !e.repeat) { this.strg = e.type === 'keydown'; void this.suchen() } }
+  private weg = () => { this.strg = false; void this.suchen() }
+  bewegt(e: MouseEvent | null) {
+    this.maus = e && { x: e.clientX, y: e.clientY }
+    this.strg = !!e?.ctrlKey
+    if (this.strg || this.view.state.field(zielfeld).size) void this.suchen()
+  }
+  private async suchen() {
+    const nr = ++this.nr, { view } = this, pos = this.strg && this.maus ? view.posAtCoords(this.maus) : null, { state } = view
+    const neu = pos === null ? null : await anklickbar(state, pos, datei()).catch(() => null)
+    // Inzwischen getippt oder weitergezogen: Dann stimmen die Stellen nicht mehr.
+    if (nr !== this.nr || state.doc !== view.state.doc) return
+    let alt: { von: number; bis: number } | null = null
+    view.state.field(zielfeld).between(0, view.state.doc.length, (von, bis) => { alt = { von, bis } })
+    if (JSON.stringify(alt) !== JSON.stringify(neu && { von: neu.von, bis: neu.bis })) view.dispatch({ effects: zeigeZiel.of(neu) })
+  }
+}, { eventHandlers: { mousemove(e) { this.bewegt(e) }, mouseleave() { this.bewegt(null) } } })
+
 /** `datei` als Funktion, weil sich der Name beim Umbenennen ändert. */
 export const pfade = (datei: () => string) => [
   ViewPlugin.fromClass(class {
@@ -95,14 +153,16 @@ export const pfade = (datei: () => string) => [
     update(u: ViewUpdate) { if (u.docChanged || u.viewportChanged) this.decorations = marken(u.view) }
   }, { decorations: (p) => p.decorations }),
   zeigen(datei),
+  zielfeld,
+  zielZeigen(datei),
   EditorView.domEventHandlers({
     mousedown: (e, view) => {
       if (!e.ctrlKey || e.button) return false
       const pos = view.posAtCoords({ x: e.clientX, y: e.clientY })
-      const f = pos === null ? undefined : fundBei(view.state, pos)
-      if (!f) return false
+      const zeile = pos === null ? null : view.state.doc.lineAt(pos)
+      if (pos === null || !zeile || !(fundBei(view.state, pos) || verweisBei(zeile.text, pos - zeile.from))) return false
       e.preventDefault()
-      void aufloesen(f, datei()).then((ziel) => (ziel ? dateiOeffnen(ziel) : melden(`„${f.pfad}“ gibt es im Projekt nicht.`))).catch(melden)
+      void anklickbar(view.state, pos, datei()).then((z) => z?.los()).catch(melden)
       return true
     },
   }),

@@ -21,16 +21,21 @@ import { Statusleiste } from './Statusleiste'
 import { Durchsicht } from '../module/privat/Durchsicht'
 import { ClaudeEbene } from '../module/claude/ClaudeEbene'
 import { claudeStarten, zeigen } from '../module/claude/chat'
-import { baumLaden, starten, useProjekt } from '../module/projekt/projekt'
+import { baumLaden, einstellungenAuffrischen, starten, useProjekt } from '../module/projekt/projekt'
 import { Slots } from './Slots'
 import { Kopfleiste } from './Kopfleiste'
 import { Startseite } from './Startseite'
 import { Fensterleiste } from './Fensterleiste'
 
 const abgleichen = () => {
+  if (!useProjekt.getState().projekt) return
   void baumLaden().catch(() => {})
   void allesAbgleichen()
   void projektGeaendert()
+}
+const zurueckImFenster = () => {
+  void einstellungenAuffrischen().catch(() => {})
+  abgleichen()
 }
 tasten.kompilieren = () => void kompilieren()
 tasten.imPdf = (leise) => void cursorImPdf(leise).catch(melden)
@@ -59,7 +64,8 @@ const taste = (e: KeyboardEvent) => {
   }
   if (e.shiftKey && e.key.toLowerCase() === 'f') sucheZeigen()
   else if (!e.shiftKey && e.key.toLowerCase() === 'k') zeigen()
-  else if (e.key === 'Enter' && !e.defaultPrevented) void kompilieren()
+  // Im Text und beim Zeichnen ist Strg+S schon erledigt. Überall sonst speichert und kompiliert es genauso.
+  else if ((e.key === 'Enter' || (!e.shiftKey && e.key.toLowerCase() === 's')) && !e.defaultPrevented) void kompilieren()
   else return
   e.preventDefault()
 }
@@ -71,7 +77,7 @@ export function App() {
   const { bereit, projekt } = useProjekt()
   useEffect(() => {
     kompilierenStarten()
-    pdfFensterStarten(() => void cursorImPdf().catch(melden))
+    pdfFensterStarten()
     claudeStarten()
     historieStarten()
     gitStarten()
@@ -94,7 +100,7 @@ export function App() {
         await fenster.destroy()
       }),
     ]
-    addEventListener('focus', abgleichen)
+    addEventListener('focus', zurueckImFenster)
     addEventListener('keydown', taste)
     addEventListener('dragover', keineDatei)
     addEventListener('drop', keineDatei)
@@ -103,7 +109,7 @@ export function App() {
       removeEventListener('keydown', taste)
       removeEventListener('dragover', keineDatei)
       removeEventListener('drop', keineDatei)
-      removeEventListener('focus', abgleichen)
+      removeEventListener('focus', zurueckImFenster)
       abmelden.forEach((a) => void a.then((f) => f()))
     }
   }, [])

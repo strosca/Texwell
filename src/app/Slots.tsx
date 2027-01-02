@@ -39,7 +39,7 @@ function Reiter({ api, params }: IDockviewPanelHeaderProps<{ pfad?: string; werk
   return (
     <div className="reiter datei" title={params.pfad} onAuxClick={(e) => e.button === 1 && schliessen()}>
       {titel}
-      {zustand === 'offen' && <span className="punkt" title={manuell ? 'Noch nicht gespeichert (Strg+S)' : 'Wird gleich gespeichert'} />}
+      {zustand === 'offen' && <span className="punkt" title={manuell ? 'Noch nicht gespeichert (Strg+S)' : 'Wird bald von selbst gespeichert, mit Strg+S sofort'} />}
       {zustand && !['offen', 'sauber'].includes(zustand) && <span className="punkt schlecht" title="Nicht gespeichert" />}
       <button className="zu" aria-label={`${titel} schließen`} onPointerDown={(e) => e.stopPropagation()} onClick={schliessen}>
         <Symbol name="zu" groesse={11} />

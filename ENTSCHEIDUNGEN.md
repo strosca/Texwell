@@ -2,6 +2,21 @@
 
 Neueste zuerst. Jeder Eintrag: was und warum.
 
+## Speichern, Fenster, Vorschläge und Vorlagen (02.01.2027)
+
+Wünsche des Nutzers.
+
+- **Von selbst gespeichert wird 5 s nach der letzten Eingabe**, einstellbar auch in festem Abstand, von 1 s bis 5 min. Ersetzt die eine Sekunde aus Meilenstein 1. Der Text liegt trotzdem nach 1 s als Entwurf bereit, ein Absturz kostet also nichts.
+- **Strg+S speichert und kompiliert immer**, egal wo der Cursor steht. Weicht der Text vom PDF ab, steht unten „Noch nicht kompiliert“.
+- **„Neues Fenster“ startet Texwell ein zweites Mal.** Ein Projekt ist nur in einem Fenster offen, sonst überschrieben sich beide. Pakete installiert immer nur eines.
+- **Texwell startet maximiert**, nicht im echten Vollbild: Dort fehlten Taskleiste und Uhr.
+- **Gelöschte Projekte verschwinden von der Startseite**, bleiben aber gemerkt. So sind sie wieder da, wenn nur ein Laufwerk fehlte.
+- **Die Gliederung zählt selbst wie LaTeX**, auch bei eigenen Überschriftenbefehlen. Die Nummern stehen so schon vor dem Kompilieren da. Verglichen mit dem Inhaltsverzeichnis eines echten Projekts.
+- **Das PDF lässt sich dimmen**, mit einem Schleier statt vertauschten Farben, damit Bilder richtig aussehen. Fadenkreuz und die Knöpfe zum Vergrößern sind weg, es bleiben Strg+Mausrad und Alt+Eingabe.
+- **Beim Ableiten ist kein Kapitel gewählt**, dann stehen dort „Kapitel“ und „Abschnitt“. Gewählte kommen mit ihrem echten Titel, immer ohne Text. Ersetzt die Vorgabe vom 01.01.
+- **Ein Datum wird immer zu `TT.MM.JJJJ`**, auch `\today`. Ein Semester bleibt stehen.
+- **Den Installer baut nur noch der PC.** Was unter Releases liegt, bleibt alt, bis jemand es ersetzt.
+
 ## Privatmodus für Claude (02.01.2027)
 
 Wunsch des Nutzers: Claude soll Namen und Nummern nie sehen und aus dem Projekt nicht herauskommen.

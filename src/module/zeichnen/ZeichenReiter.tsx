@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { reiterSchliessen } from '../../app/anordnung'
 import { melden } from '../../gemeinsam/meldung'
 import { Symbol } from '../../gemeinsam/Symbol'
-import { Dokument } from '../editor/dokumente'
+import { Dokument, tasten } from '../editor/dokumente'
 import { Dokumentbalken } from '../editor/EditorReiter'
 import { useProjekt } from '../projekt/projekt'
 import { Zoom } from '../vorschau/Zoom'
@@ -107,7 +107,7 @@ export function ZeichenReiter({ params, umschalter }: IDockviewPanelProps<{ pfad
     await dok?.speichern()
   }
   const taste = (e: React.KeyboardEvent) => {
-    if (e.type === 'keydown' && e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); return void sichern().catch(melden) }
+    if (e.type === 'keydown' && e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); return void sichern().then(() => tasten.gespeichert()).catch(melden) }
     if (!flaeche.current || fehler || (e.target as Element).matches('input:not([type=color]), select')) return
     // Leertaste und Eingabe bedienen auf einem Knopf den Knopf.
     if ((e.target as Element).matches('button') && [' ', 'Enter'].includes(e.key)) return

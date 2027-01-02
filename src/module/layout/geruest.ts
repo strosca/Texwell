@@ -2,7 +2,7 @@
 // der Nutzer sieht es durch, und Claude kann es danach ändern. Claude bekommt nur das Gerüst, nie das Projekt.
 import { rust, type Beilagen, type Layoutdateien } from '../../gemeinsam/rust'
 import { hauptdateiRaten } from '../projekt/index'
-import { projektSchliessen, useProjekt } from '../projekt/projekt'
+import { useProjekt } from '../projekt/projekt'
 import { ableiten, type Kapitel } from './ableiten'
 
 export type Geruest = { haupt: string; dateien: Record<string, string>; beilagen: Beilagen; hinweise: string[]; /** Nur nach dem Ableiten: Überschriften des Projekts und welche davon dabei sind. Bleibt auf dem PC. */ kapitel?: Kapitel[]; auswahl?: number[] }
@@ -22,17 +22,6 @@ export async function ausVorlage(name: string): Promise<Geruest> {
   if (!haupt) throw 'Diese Vorlage hat keine Datei mit \\documentclass.'
   return { haupt, dateien: Object.fromEntries(texte.map((t) => [t.pfad, t.text])), beilagen: { layout: name, dateien: Object.fromEntries(andere.map((p) => [p, p])) }, hinweise: [] }
 }
-
-let vorgemerkt = ''
-/** Schließt das offene Projekt. Die Startseite öffnet danach die Maske und leitet daraus ab. */
-export async function vorlageAusProjekt() {
-  const pfad = useProjekt.getState().projekt?.pfad
-  if (!pfad) return
-  vorgemerkt = pfad
-  try { await projektSchliessen() } catch (e) { vorgemerkt = ''; throw e }
-}
-export const vorgemerktesProjekt = () => vorgemerkt
-export const vormerkungWeg = () => { vorgemerkt = '' }
 
 const ANLEITUNG = `Du änderst eine Vorlage für LaTeX-Dokumente nach dem Wunsch eines Nutzers. Du bekommst alle Textdateien der Vorlage.
 Es ist ein Gerüst mit Platzhaltern wie "Titel der Arbeit" oder "Hier steht dein Text.". Schreib keinen eigenen Inhalt und erfinde keine Namen, das Gerüst bleibt ein Gerüst.

@@ -27,7 +27,7 @@ Version 0.7.0 ist noch nicht die endgültige: Der Nutzer bringt weitere Wünsche
 | Bedienung im Browser prüfen, ohne Rust | `npm run build`, dann `node tests/fenster/oberflaeche.mjs [Bilderordner]`, ebenso `claude.mjs`, `zeichnen.mjs`, `historie.mjs`, `sprache.mjs`, `git.mjs`, `start.mjs`, `fenster.mjs` und `editor.mjs`, auch gleichzeitig, mit `BROWSER_PFAD` = Pfad zu Chrome oder Edge |
 
 `tests/fenster/windows.mjs` prüft die installierte App. Er ersetzt die Einstellungen von Texwell und läuft deshalb nur auf GitHub.
-Bei jedem Push auf `main`, der die App ändert, baut GitHub den Installer und ersetzt damit die Datei unter Releases (`installer.yml`). Die Tests auf GitHub sind ausgesetzt und starten nur von Hand, deshalb vor jedem Push alles lokal testen.
+Der Installer entsteht nur auf dem PC (`npm run tauri build`), GitHub baut keinen mehr. Die Tests auf GitHub sind ausgesetzt und starten nur von Hand, deshalb vor jedem Push alles lokal testen.
 
 ## Aufbau
 
@@ -43,14 +43,16 @@ src/                      Oberfläche (React, TypeScript)
     zoom.ts               Größe der ganzen Oberfläche (Strg und Plus oder Minus)
   gemeinsam/rust.ts       einzige Verbindung zum Rust-Teil
   module/dateien/         Dateibaum
-  module/editor/          CodeMirror, struktur.ts und uebersicht.ts (Linien, Klammerfarben, Einklappen), suchfeld.ts (Strg+F), Gliederung, dokumente.ts (Autosave, Konflikte),
+  module/editor/          CodeMirror, struktur.ts und uebersicht.ts (Linien, Klammerfarben, Einklappen), suchfeld.ts (Strg+F), gliederung.ts (Überschriften mit Nummern wie im PDF), dokumente.ts (Autosave, Konflikte),
                           pfade.ts (Dateipfade im Text: Farbe, Vorschau, Strg+Klick),
-                          vorschlaege.ts (\ref, Dateien, \cite nach Autor, Titel und Jahr)
+                          verweise.ts (eigene Befehle, wohin Strg+Klick führt),
+                          vorschlaege.ts (eigene Befehle, \ref, Dateien, \cite nach Autor, Titel und Jahr)
   module/formatieren/     Strg+Alt+F: ordnen.ts (Einzüge, Umbrüche, bündige Tabellen), formatieren.ts, Formatierstand.tsx (in der Statusleiste)
   module/git/             git.ts (Commit, Push, Pull), GitReiter, Commits.tsx (Graph), Konflikt, stellen.ts (Konfliktzeichen zerlegen)
   module/projekt/         Projekt öffnen, index.ts (Hauptdatei, Labels, Quellen), texte.ts
   module/kompilieren/     wann kompiliert wird, pausen.ts (Schreibpause, Halbfertiges), log.ts (Fehler auf Deutsch), ursache.ts (wo es wirklich hakt), Fehlerliste
-  module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern, Blaetter.tsx für Vorschauen; fenster.ts und PdfFenster.tsx (eigenes Fenster)
+  module/pdf/             PDF.js, ansicht.ts tauscht das PDF ohne Flackern, Blaetter.tsx für Vorschauen; fenster.ts und PdfFenster.tsx (eigenes Fenster),
+                          helligkeit.tsx (Blatt dimmen), fundstelle.ts (Text im PDF finden, für den Rahmen in der Vorschau)
   module/suche/           Suche im Projekt, Feld über dem Dateibaum; ersetzen.ts (im ganzen Projekt)
   module/historie/        historie.ts (wann ein Stand entsteht, Zurückgehen), graph.ts und Aeste.tsx (Äste, auch für Git), Vergleich
   module/sprache/         Rechtschreibung und Grammatik: sprache.ts (wann geprüft wird, lebt außerhalb von React),
@@ -80,6 +82,7 @@ src-tauri/src/            Windows-Teil (Rust)
   anleitung/              das Projekt „Erste Schritte“, damit die Startseite nie leer ist (Quellen in vorlagen/anleitung)
   einstellungen/          zuletzt geöffnet, Anordnung pro Projekt, Hell/Dunkel
   historie/               Stände des Projekts: sichern, ausdünnen, wiederherstellen
+  instanz/                mehrere Fenster von Texwell: Sperren, damit ein Projekt nur einmal offen ist
   kompilieren/            latexmk, TeX Live finden und einrichten, Pakete, SyncTeX,
                           fortschritt.rs (Balken aus den Seitenzahlen von TeX),
                           diagramme.rs und .tex (gezeichnete TikZ-Diagramme wiederverwenden),
@@ -170,6 +173,10 @@ versuche/                 Risikotests für TeX Live und LTeX+
 - Ein Platzhalter wird nie neu vergeben. Sonst setzt Texwell später den falschen Namen ein.
 - `privatHolen` vor `privatStellen`, sonst sind Claudes Änderungen verloren. Mitten in einer Antwort die Kopie nicht verändern.
 - Das PDF für Claude nur mit `abgeschottet.rs` setzen, nie mit `uebersetzen`. TeX Live 2026 liest sonst über `\input` jede Datei des PCs.
+- Jedes Fenster ist ein eigenes Programm. Was alle teilen (Einstellungen, Paketinstallation), nur unter der Sperre ändern und vorher neu lesen. Ordner für Zwischenergebnisse brauchen `instanz::nummer`.
+- Speichert Texwell erst nach einer Weile, liegt der Text bis dahin als Entwurf bereit. Diese eine Sekunde nicht an die Einstellung hängen.
+- Auf den Seiten des PDFs gehört `::after` PDF.js, es blendet das Element aus.
+- Bedientests merken nicht, ob etwas abgeschnitten oder verdeckt ist. Neue Oberfläche immer als Bild ansehen.
 - Keine echten Namen in Tests, das Repository ist öffentlich.
 - Antworten von Claude nie als HTML einsetzen.
 - Claude läuft nur über das unveränderte Claude Code mit dem Abo des Nutzers. Keine API, kein Agent SDK, keine Zugangsdaten lesen.

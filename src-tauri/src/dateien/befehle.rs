@@ -2,6 +2,7 @@
 //! Speichern nach einem Projektwechsel nie im falschen Ordner landet.
 
 use super::{Entwurfsordner, Ergebnis, *};
+use crate::instanz::{self, Riegel};
 use notify::{RecursiveMode, Watcher};
 use std::{
     sync::{Mutex, mpsc},
@@ -9,13 +10,15 @@ use std::{
 };
 use tauri::{AppHandle, Emitter, Manager, State};
 
+type Geoeffnet = (PathBuf, Option<notify::RecommendedWatcher>, Option<Riegel>);
+
 #[derive(Default)]
-pub struct Offen(Mutex<Option<(PathBuf, Option<notify::RecommendedWatcher>)>>);
+pub struct Offen(Mutex<Option<Geoeffnet>>);
 
 impl Offen {
     pub fn projekt(&self, projekt: &str) -> Ergebnis<PathBuf> {
         match self.0.lock().unwrap().as_ref() {
-            Some((p, _)) if p == Path::new(projekt) => Ok(p.clone()),
+            Some((p, ..)) if p == Path::new(projekt) => Ok(p.clone()),
             _ => Err("Dieses Projekt ist nicht mehr geöffnet.".into()),
         }
     }
@@ -65,10 +68,11 @@ pub fn projekt_oeffnen(app: AppHandle, offen: State<Offen>, pfad: String) -> Erg
     if !ordner.is_dir() {
         return Err(format!("Den Ordner gibt es nicht mehr: {pfad}"));
     }
+    let riegel = instanz::projekt(&app, &ordner)?;
     let waechter = beobachten(app, &ordner).ok();
     let beobachtet = waechter.is_some();
     let name = ordner.file_name().map_or(pfad.clone(), |n| n.to_string_lossy().into_owned());
-    *offen.0.lock().unwrap() = Some((ordner, waechter));
+    *offen.0.lock().unwrap() = Some((ordner, waechter, riegel));
     Ok(Projekt { pfad, name, beobachtet })
 }
 

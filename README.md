@@ -4,7 +4,7 @@ Lokale Windows-App zum Schreiben von LaTeX. In Entwicklung, siehe [Anforderungen
 
 ## Installieren
 
-[Texwell-Setup.exe herunterladen](https://github.com/strosca/Texwell/releases/latest/download/Texwell-Setup.exe), für Windows 10 und 11 mit 64 Bit. Administratorrechte sind nicht nötig.
+Der Installer entsteht auf dem eigenen PC mit `npm run tauri build` und liegt danach unter `src-tauri\target\release\bundle\nsis`. Er läuft auf Windows 10 und 11 mit 64 Bit, Administratorrechte sind nicht nötig. Unter Releases liegt nur ein älterer Stand.
 
 Der Installer ist nicht signiert, deshalb warnt Windows: „Weitere Informationen“, dann „Trotzdem ausführen“. LaTeX richtet Texwell beim ersten Projekt auf Wunsch selbst ein.
 

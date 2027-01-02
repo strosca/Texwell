@@ -30,14 +30,25 @@ type Zustand = {
   problemeOffen: boolean
   /** Es gibt Änderungen, die noch nicht im PDF sind. Der Text sagt, worauf Texwell wartet. */
   wartet: string
+  /** Text oder Dateien sind anders als beim letzten Lauf, gespeichert oder nicht. */
+  veraltet: boolean
 }
-const LEER = { laeuft: false, haupt: null, engine: 'pdflatex' as Engine, resultat: null, probleme: [], fehler: '', pdfNr: 0, wartet: '' }
+const LEER = { laeuft: false, haupt: null, engine: 'pdflatex' as Engine, resultat: null, probleme: [], fehler: '', pdfNr: 0, wartet: '', veraltet: false }
 export const useKompilieren = create<Zustand>(() => ({ tex: undefined, einrichten: false, schritt: '', anteil: null, problemeOffen: false, ...LEER }))
 const { getState: jetzt, setState: setzen } = useKompilieren
 
 let lauf = 0
 let letzterStand = ''
+/** Zu diesem Stand gehört das Ergebnis, das gerade zu sehen ist. */
+let fertigerStand = ''
 const projektPfad = () => useProjekt.getState().projekt?.pfad
+
+/** Gespeichertes zählt über den Fingerabdruck, Getipptes sofort. Zeichnungen speichert der Nutzer, vorher ändern sie am PDF nichts. */
+const ungespeichert = () => Object.values(useDokumente.getState().offen).some((o) => !o.manuell && o.zustand !== 'sauber')
+function veraltetSetzen(stand: string) {
+  const veraltet = stand !== fertigerStand || ungespeichert()
+  if (veraltet !== jetzt().veraltet) setzen({ veraltet })
+}
 
 /** Welche Datei und Engine gelten: Wahl des Nutzers, sonst erkannt. */
 export async function zielBestimmen(): Promise<{ haupt: string | null; engine: Engine; erkannt: string | null }> {
@@ -85,7 +96,10 @@ export async function kompilieren({ neu = false, vonHand = true } = {}) {
     if (!gilt()) return
     // Sind alle Fehler behoben, klappt die Liste von selbst zu.
     const behoben = r.art === 'gut' && !probleme.length
+    fertigerStand = stand
     setzen((s) => ({ laeuft: false, resultat: r, probleme, problemeOffen: s.problemeOffen && !(behoben && s.probleme.length > 0), pdfNr: r.art === 'gut' || erstes ? s.pdfNr + 1 : s.pdfNr }))
+    // Während des Laufs kann weitergeschrieben worden sein.
+    veraltetSetzen(await rust.fingerabdruck(projekt).catch(() => stand))
   } catch (e) {
     if (gilt()) setzen({ laeuft: false, fehler: String(e) })
   }
@@ -141,33 +155,36 @@ function bekanntMerken() {
 }
 
 /** Startet den fälligen Lauf oder stellt die Uhr auf den nächsten passenden Moment. */
-function planen(sofort = false) {
+function planen() {
   clearTimeout(uhr)
   if (!faellig || !projekteinstellungen().auto) return nichtsFaellig()
   // Ein begonnener Lauf darf sein PDF noch zeigen. Sonst käme beim Schreiben nie eines zustande.
-  if (jetzt().laeuft && automatisch && !erstesDa && !sofort) return setzen({ wartet: 'Kompiliert gleich noch mal' })
+  if (jetzt().laeuft && automatisch && !erstesDa) return setzen({ wartet: 'Kompiliert gleich noch mal' })
   const { aktiv } = useDokumente.getState(), view = dokument(aktiv)?.view
   const schreibt = !!view?.hasFocus && document.hasFocus()
   const offen = schreibt ? offenes() : ''
   const unfertig = schreibt && (completionStatus(view.state) === 'active' || (!!offen && offen !== bekannt.get(aktiv)))
   const rest = Math.max(getippt, geaendert) + pause(jetzt().resultat?.dauerMs ?? 0, { schreibt, offen: unfertig }) - Date.now()
-  if (sofort || rest <= 0) return void kompilieren({ vonHand: false })
+  if (rest <= 0) return void kompilieren({ vonHand: false })
   setzen({ wartet: unfertig ? `Wartet noch. ${offen}`.trim() : 'Kompiliert in der nächsten Schreibpause' })
   uhr = setTimeout(planen, rest)
 }
 
 /** Nach jeder Änderung im Projekt. Kompiliert nur, wenn sich wirklich etwas geändert hat. */
-export async function projektGeaendert(sofort = false) {
+export async function projektGeaendert() {
   texteVeraltet()
   const projekt = projektPfad()
-  if (!projekt || !jetzt().tex || !projekteinstellungen().auto) return
+  if (!projekt || !jetzt().tex) return
   const stand = await rust.fingerabdruck(projekt).catch(() => letzterStand)
-  if (stand === letzterStand || projektPfad() !== projekt) return
-  // Kam die Änderung nicht vom Tippen, etwa von Claude, zählt die Ruhe ab jetzt.
-  if (Date.now() - getippt > 2500) geaendert = Date.now()
+  if (projektPfad() !== projekt) return
+  veraltetSetzen(stand)
+  if (stand === letzterStand || !projekteinstellungen().auto) return
+  // Kam die Änderung nicht vom Nutzer, sondern etwa von Claude, zählt die Ruhe ab jetzt.
+  // Eigenes Speichern kommt erst lange nach dem letzten Buchstaben, da war schon Ruhe.
+  if (Date.now() - Math.max(getippt, +(useDokumente.getState().gespeichertUm ?? 0)) > 2500) geaendert = Date.now()
   faellig = true
   faelligerStand = stand
-  planen(sofort)
+  planen()
 }
 
 /** Ändert die Einstellungen des offenen Projekts und kompiliert damit neu. */
@@ -189,7 +206,7 @@ export async function einrichten() {
 
 async function projektGeoeffnet() {
   lauf++
-  letzterStand = ''
+  letzterStand = fertigerStand = ''
   nichtsFaellig()
   bekannt.clear()
   setzen(LEER)
@@ -226,10 +243,12 @@ export function kompilierenStarten() {
     const neu = s.offen[s.aktiv]
     if (neu?.zustand !== 'offen' || neu === vorher.offen[s.aktiv]) return
     getippt = Date.now()
+    if (!neu.manuell && !jetzt().veraltet) setzen({ veraltet: true })
     if (faellig) planen()
   })
-  // Strg+S heißt: jetzt. Wer den Text verlässt, will wohl das PDF ansehen.
-  tasten.gespeichert = () => void projektGeaendert(true)
+  // Strg+S speichert und kompiliert, immer. Auch wenn automatisches Kompilieren aus ist.
+  tasten.gespeichert = () => void kompilieren()
+  // Wer den Text verlässt, will wohl das PDF ansehen.
   const verlassen = () => setTimeout(() => faellig && planen())
   document.addEventListener('focusout', verlassen)
   window.addEventListener('blur', verlassen)

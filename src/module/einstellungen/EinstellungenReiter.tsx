@@ -59,7 +59,7 @@ export function EinstellungenReiter() {
           </select>
         </label>
         <label>
-          <span>Automatisch kompilieren<small>In Schreibpausen und wenn du aus dem Text klickst. Ist eine Formel oder Klammer noch offen, wartet Texwell länger. Strg+S kompiliert sofort.</small></span>
+          <span>Automatisch kompilieren<small>In Schreibpausen, sobald gespeichert ist. Ist eine Formel oder Klammer noch offen, wartet Texwell länger. Strg+S speichert und kompiliert immer sofort.</small></span>
           <input type="checkbox" checked={e.auto} onChange={() => setzen({ auto: !e.auto })} />
         </label>
         <label>

@@ -7,6 +7,7 @@ mod einstellungen;
 mod git;
 mod herunterladen;
 mod historie;
+mod instanz;
 mod kompilieren;
 mod layout;
 mod pdf;
@@ -21,13 +22,17 @@ mod zuschneiden;
 use tauri::Manager;
 
 fn main() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+    let mut app = tauri::Builder::default();
+    // „Neues Fenster“ startet Texwell noch einmal. Sonst holt ein zweiter Start das erste Fenster nach vorn.
+    if !std::env::args().any(|a| a == instanz::NEU) {
+        app = app.plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(fenster) = app.get_webview_window("main") {
                 let _ = fenster.unminimize();
                 let _ = fenster.set_focus();
             }
-        }))
+        }));
+    }
+    app
         .plugin(tauri_plugin_dialog::init())
         .manage(dateien::befehle::Offen::default())
         .manage(einstellungen::Sperre::default())
@@ -79,7 +84,9 @@ fn main() {
             historie::historie_roh,
             historie::historie_zurueck,
             historie::historie_dateien_zurueck,
+            instanz::neues_fenster,
             einstellungen::einstellungen_lesen,
+            einstellungen::autosave_merken,
             einstellungen::arbeitsordner_lesen,
             einstellungen::arbeitsordner_merken,
             einstellungen::projekt_merken,

@@ -12,7 +12,7 @@ import { entwerfen } from './claude'
 import { dateien } from './erzeugen'
 import { Formular } from './Formular'
 import { aendern, ausProjekt, type Geruest, type Zug } from './geruest'
-import { GeruestTeil, Wunschfeld } from './GeruestTeil'
+import { GeruestTeil, Wunschfeld, type Markierung } from './GeruestTeil'
 import { Layoutvorschau } from './Layoutvorschau'
 import { useVorschau } from './vorschau'
 
@@ -33,17 +33,43 @@ export function entwurfLesen(): Arbeit | null {
   } catch { return null }
 }
 
-/** `projekt`: gleich daraus ableiten. */
-export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: string; zu: (gespeichert?: string) => void }) {
+export function Werkstatt({ anfang, zu }: { anfang: Arbeit; zu: (gespeichert?: string) => void }) {
   const [name, setName] = useState(anfang.name)
   const [angaben, setAngaben] = useState(anfang.angaben)
   const [geruest, setGeruest] = useState(anfang.geruest ?? null)
+  const [markiert, setMarkiert] = useState<Markierung | null>(null)
   const [fehler, setFehler] = useState('')
   const [wunsch, setWunsch] = useState('')
   const [denkt, setDenkt] = useState(false)
   const [liest, setLiest] = useState(false)
   const [antwort, setAntwort] = useState<{ text: string; vorher?: Angaben } | null>(null)
   const [verlauf, setVerlauf] = useState<Zug[]>([])
+  /** Frühere Fassungen für „Rückgängig“, die jüngste zuletzt. */
+  const [frueher, setFrueher] = useState<{ geruest: Geruest; verlauf: Zug[]; abgeleitet: Geruest | null; folge?: string }[]>([])
+  const aendernMit = (neu: Geruest, folge?: string) => {
+    if (geruest) setFrueher((l) => (folge && l.at(-1)?.folge === folge ? l : [...l.slice(-99), { geruest, verlauf, abgeleitet: abgeleitet.current, folge }]))
+    setGeruest(neu)
+  }
+  const rueckgaengig = () => {
+    const alt = frueher.at(-1)
+    if (!alt || denkt) return
+    setFrueher(frueher.slice(0, -1))
+    abgeleitet.current = alt.abgeleitet
+    setGeruest(alt.geruest)
+    setVerlauf(alt.verlauf)
+  }
+  // Am Fenster, denn mit einem entfernten Eintrag verschwindet auch der Knopf, der den Fokus hatte.
+  const taste = useRef(rueckgaengig)
+  taste.current = rueckgaengig
+  useEffect(() => {
+    const hoeren = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || e.shiftKey || e.key.toLowerCase() !== 'z' || (e.target as Element).matches?.('textarea, input:not([type=checkbox])')) return
+      e.preventDefault()
+      taste.current()
+    }
+    window.addEventListener('keydown', hoeren)
+    return () => window.removeEventListener('keydown', hoeren)
+  }, [])
   const freigegeben = useRef(false)
   /** Das Gerüst, wie es aus dem Projekt kam. Weicht es ab, hat der Nutzer oder Claude etwas geändert. */
   const abgeleitet = useRef<Geruest | null>(null)
@@ -61,7 +87,7 @@ export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: s
     setFehler('')
     try {
       const neu = await ausProjekt(pfad)
-      if (da.current) { abgeleitet.current = neu; setGeruest(neu) }
+      if (da.current) { abgeleitet.current = neu; setGeruest(neu); setFrueher([]); setMarkiert(null) }
     } catch (e) { if (da.current) setFehler(String(e)) }
     if (da.current) setLiest(false)
   }
@@ -70,15 +96,13 @@ export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: s
     const tun = async () => {
       const neu = await ausProjekt(geruest.beilagen.projekt!, auswahl)
       if (!da.current) return
+      aendernMit(neu)
       abgeleitet.current = neu
-      setGeruest(neu)
       setVerlauf([])
     }
     if (abgeleitet.current === geruest) return void tun().catch((e) => setFehler(String(e)))
-    fragen({ titel: 'Kapitel neu zusammenstellen?', text: 'Texwell leitet die Vorlage dafür noch einmal aus dem Projekt ab. Deine Änderungen daran und die von Claude gehen verloren.', ja: 'Neu zusammenstellen', tun })
+    fragen({ titel: 'Kapitel neu zusammenstellen?', text: 'Texwell leitet die Vorlage dafür noch einmal aus dem Projekt ab. Deine Änderungen daran und die von Claude fallen weg, mit „Rückgängig“ kommen sie zurück.', ja: 'Neu zusammenstellen', tun })
   }
-  const begonnen = useRef(false)
-  useEffect(() => { if (projekt && !begonnen.current) { begonnen.current = true; void ableiten(projekt) } }, [])
   const anderer = async () => {
     const pfad = await open({ directory: true, title: 'Projekt, aus dem die Vorlage entsteht' })
     if (pfad) await ableiten(pfad)
@@ -121,7 +145,7 @@ export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: s
       if (neu) {
         const anders = JSON.stringify(neu.dateien) !== JSON.stringify(g.dateien)
         setVerlauf((v) => [...v, { wunsch: w, antwort: neu.hinweis, vorher: anders ? g.dateien : undefined }])
-        if (anders) setGeruest({ ...g, dateien: neu.dateien })
+        if (anders) aendernMit({ ...g, dateien: neu.dateien })
         setWunsch('')
       }
     } catch (e) { if (da.current) setVerlauf((v) => [...v, { wunsch: w, antwort: String(e), fehler: true }]) }
@@ -133,7 +157,7 @@ export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: s
     if (freigegeben.current) return void geruestAnClaude(geruest)
     fragen({
       titel: 'Hast du das Gerüst durchgesehen?',
-      text: 'Claude bekommt alle Textdateien dieser Vorlage, auch die Namen der Betreuenden, aber keine Bilder und nichts vom übrigen Projekt. Unter „Das steht noch darin“ siehst du, was noch zu lesen ist, und kannst es ändern.',
+      text: 'Claude bekommt alle Textdateien dieser Vorlage, auch die Namen der Betreuenden und die gewählten Überschriften, aber keine Bilder und nichts vom übrigen Projekt. Unter „Das steht noch darin“ siehst du, was noch zu lesen ist, und kannst es ändern.',
       ja: 'An Claude senden',
       tun: async () => { freigegeben.current = true; void geruestAnClaude(geruest) },
     })
@@ -150,7 +174,7 @@ export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: s
       <section className="karte einrichten" aria-label="Vorlage einrichten">
         {liest ? <p className="leise" role="status"><i className="kreis" />Texwell liest das Projekt und entfernt Text und Namen</p>
           : geruest ? (
-            <GeruestTeil geruest={geruest} setGeruest={setGeruest} verlauf={verlauf} denkt={denkt} kapitelWaehlen={kapitelWaehlen} zurueckZu={(i) => { setGeruest({ ...geruest, dateien: verlauf[i].vorher! }); setVerlauf(verlauf.slice(0, i)) }}>
+            <GeruestTeil zeigen={setMarkiert} zurueck={frueher.length ? rueckgaengig : undefined} geruest={geruest} setGeruest={aendernMit} verlauf={verlauf} denkt={denkt} kapitelWaehlen={kapitelWaehlen} zurueckZu={(i) => { aendernMit({ ...geruest, dateien: verlauf[i].vorher! }); setVerlauf(verlauf.slice(0, i)) }}>
               <Wunschfeld titel="Was soll Claude ändern?" beispiel="Zum Beispiel: Kapitelüberschriften kleiner, Seitenzahl unten rechts" {...feld}>
                 {denkt && <p className="leise" role="status"><i className="kreis" />Claude ändert die Vorlage</p>}
               </Wunschfeld>
@@ -160,7 +184,7 @@ export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: s
               {!etwasDa && !anfang.alt && (
                 <div className="ableiten">
                   <h2>Aus einem Projekt ableiten</h2>
-                  <p className="leise">Aussehen, eigene Befehle und Deckblatt bleiben, auch Uni und Betreuende. Text und Überschriften fallen weg, dein Name, Titel, Datum und Matrikelnummer werden zu Platzhaltern. Das Projekt selbst bleibt unverändert, und alles passiert auf deinem PC.</p>
+                  <p className="leise">Aussehen, eigene Befehle und Deckblatt bleiben, auch Uni und Betreuende. Der Text fällt weg, welche Überschriften bleiben, wählst du danach. Dein Name, Titel, Datum und Matrikelnummer werden zu Platzhaltern. Das Projekt selbst bleibt unverändert, und alles passiert auf deinem PC.</p>
                   <div className="zeile-knoepfe">
                     {zuletzt.slice(0, 5).map((p) => <button key={p} type="button" className="knopf zweit" title={p} onClick={() => void ableiten(p)}>{ordnername(p)}</button>)}
                     <button type="button" className="knopf zweit" onClick={() => void anderer().catch(melden)}><Symbol name="ordner" />Anderer Ordner</button>
@@ -177,7 +201,7 @@ export function Werkstatt({ anfang, projekt, zu }: { anfang: Arbeit; projekt?: s
             </>
           )}
       </section>
-      <Layoutvorschau stand={stand} leer="" beheben={(f) => { setWunsch(`LaTeX meldet damit Fehler. Bitte beheben:\n${f}`); document.getElementById('layoutwunsch')?.focus() }} />
+      <Layoutvorschau stand={stand} markiert={markiert} leer="" beheben={(f) => { setWunsch(`LaTeX meldet damit Fehler. Bitte beheben:\n${f}`); document.getElementById('layoutwunsch')?.focus() }} />
     </div>
   )
 }

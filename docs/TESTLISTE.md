@@ -11,16 +11,29 @@
 - [ ] Während Claude arbeitet, selbst in derselben Datei weiterschreiben, erst an anderer, dann an derselben Stelle.
 - [ ] Abgemeldet „Anmelden“ im Chat anklicken: Ein eigenes Fenster führt durch die Anmeldung, danach geht es im Chat weiter.
 
+## Liste vom 02.01.2027
+
+- [ ] Texwell startet maximiert, die Taskleiste bleibt zu sehen.
+- [ ] Etwas tippen: Unten steht „Noch nicht kompiliert“, bis das PDF neu ist.
+- [ ] Einstellungen, „Von selbst speichern“: Passt dir die Zeit von 5 s?
+- [ ] Nachts auf die Sonne über dem PDF gehen und den Regler ziehen. Reicht der Bereich?
+- [ ] Strg halten und über einen eigenen Befehl, ein `\ref` und ein `\cite` fahren: Die Maus wird zur Hand, ein Klick führt hin.
+- [ ] Einen eigenen Befehl tippen, `\cite{` und einen Bildpfad: Stimmen die Vorschläge?
+- [ ] Stimmen die Nummern in der Gliederung mit dem PDF überein, auch im Anhang?
+- [ ] Menü am Projektnamen, „Neues Fenster“: zwei Projekte nebeneinander. Dasselbe Projekt zweimal lehnt Texwell ab.
+- [ ] Vorlage aus einem Projekt ableiten: Ist jedes Datum ersetzt? Etwas entfernen und zurücknehmen, Einträge anklicken und den Rahmen ansehen.
+- [ ] Einen Projektordner im Explorer löschen: Er fehlt danach auf der Startseite.
+
 ## Installer und Ansicht
 
-- [ ] Den Installer von GitHub auf einem anderen PC ausprobieren, am besten ohne LaTeX.
+- [ ] Den Installer auf einem anderen PC ausprobieren, am besten ohne LaTeX.
 - [ ] „Erste Schritte“ unten in der Projektliste öffnen und durchgehen. Ist die Anleitung verständlich, fehlt etwas?
 - [ ] Startseite und Vorlagen: Ist alles groß genug und mittig?
 
 ## Vorlagen aus einem Projekt
 
 - [ ] „Vorlagen“, „Neue Vorlage“ und deine Bachelorarbeit wählen. Sieht das Deckblatt aus wie vorher, mit Platzhaltern für Name, Titel, Datum und Matrikelnummer?
-- [ ] Unter „Kapitel“ andere auswählen. Passt die Vorgabe mit einem Kapitel?
+- [ ] Unter „Kapitel“ etwas anhaken: Die Überschrift kommt mit ihrem Titel in die Vorlage, ohne Text. Passt das so?
 - [ ] Aus dem Mesys-Bericht ableiten: Sind alle drei Namen und Matrikelnummern ersetzt?
 - [ ] Ist unter „Das steht noch darin“ noch etwas, das weg soll? Fehlt etwas, das bleiben sollte?
 - [ ] Claude etwas ändern lassen, mit „Rückgängig“ zurücknehmen, dann speichern.
@@ -77,7 +90,7 @@
 
 - [ ] Im großen Projekt schreiben: Texwell kompiliert erst, wenn du kurz innehältst. Passt die Länge der Pause?
 - [ ] Eine Formel mit `$` beginnen und stehen lassen: Der Kreis unten links ist leer, beim Zeigen steht dort, worauf Texwell wartet.
-- [ ] Strg+S: Es kompiliert sofort.
+- [ ] Strg+S: Es speichert und kompiliert sofort, auch wenn „Automatisch“ aus ist.
 - [ ] Zweimal ein Wort ändern: Ab dem zweiten Mal ist das PDF nach etwa 5 Sekunden da.
 - [ ] Im Vorspann ein Paket oder eine Farbe ändern: Kommt es im PDF an?
 
@@ -163,7 +176,7 @@
 - [ ] Unter „Vorlagen“ eine fertige aus einem Ordner und aus einer ZIP-Datei übernehmen, etwa einem Export aus Overleaf.
 - [ ] Dein großes Projekt öffnen: Stehen alle Kapitel in der Gliederung? Springt ein Klick in die richtige Datei?
 - [ ] Oben rechts auf „Claude“ klicken oder Strg+K: Eine schmale Leiste erscheint. Nach der ersten Frage klappt sie auf.
-- [ ] Daneben klicken, Anordnung zurücksetzen, wieder öffnen: Die Unterhaltung ist noch da.
+- [ ] Daneben klicken, „Fensteraufteilung auf Standard“ wählen, wieder öffnen: Die Unterhaltung ist noch da.
 - [ ] Einen Screenshot mit Strg+V einfügen, ein PDF hineinziehen: Versteht Claude sie? Steht dabei, dass sie unzensiert sind?
 - [ ] Claude etwas ändern lassen: Texwell zeigt vorher und nachher und fragt. „Nein“ lässt die Datei, wie sie ist.
 
@@ -194,7 +207,7 @@ Am besten mit der Kopie eines echten Projekts. Texwell legt darin einen Ordner `
 Am besten mit einer Kopie eines echten Projekts, gern in OneDrive.
 
 - [ ] Texwell installieren und starten. Windows warnt vor einem unbekannten Herausgeber, weil die App nicht signiert ist: „Weitere Informationen“, dann „Trotzdem ausführen“.
-- [ ] Ordner öffnen, ein paar Dateien anklicken, schreiben. Nach einer Sekunde steht oben neben dem Projektnamen „Gespeichert“.
+- [ ] Ordner öffnen, ein paar Dateien anklicken, schreiben. Fünf Sekunden nach dem letzten Buchstaben steht oben neben dem Projektnamen „Gespeichert“.
 - [ ] Einen Datei-Reiter an den rechten oder unteren Rand eines Slots ziehen: Der Slot teilt sich.
 - [ ] Einen Reiter in die Mitte eines anderen Slots ziehen: Beide liegen zusammen.
 - [ ] Trenner ziehen, Texwell schließen und neu starten: Die Anordnung ist noch da.

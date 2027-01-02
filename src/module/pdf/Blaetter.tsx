@@ -3,14 +3,18 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useEffect, useRef, useState } from 'react'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { pdfBibliothek } from './ansicht'
+import { fundstellen, type Fundstelle } from './fundstelle'
 
-export function Blaetter({ pdf, beiSeiten, className = '' }: { pdf: Uint8Array; beiSeiten?: (seiten: number) => void; className?: string }) {
+export function Blaetter({ pdf, beiSeiten, markiert, gefunden, className = '' }: { pdf: Uint8Array; /** Dieser Text wird gesucht und eingerahmt. Kommt er so oft vor wie `gesamt`, zählt nur der mit der `nr`. */ markiert?: { text: string; nr: number; gesamt: number } | null; gefunden?: (da: boolean) => void; beiSeiten?: (seiten: number) => void; className?: string }) {
   const halter = useRef<HTMLDivElement>(null)
   const [buch, setBuch] = useState<PDFDocumentProxy | null>(null)
   const [nr, setNr] = useState(1)
   /** Zählt hoch, wenn sich die Größe ändert. Dann wird neu gezeichnet, sonst bliebe das Bild klein oder unscharf. */
   const [groesse, setGroesse] = useState(0)
   const [fehler, setFehler] = useState(false)
+  const [funde, setFunde] = useState<Fundstelle[]>([])
+  const sagen = useRef(gefunden)
+  sagen.current = gefunden
   const melden = useRef(beiSeiten)
   melden.current = beiSeiten
 
@@ -30,6 +34,19 @@ export function Blaetter({ pdf, beiSeiten, className = '' }: { pdf: Uint8Array; 
     }).catch(() => { if (!weg) setFehler(true) })
     return () => { weg = true; zu() }
   }, [pdf])
+
+  useEffect(() => {
+    if (!buch || !markiert) return setFunde([])
+    let weg = false
+    void fundstellen(buch, markiert.text).then((alle) => {
+      if (weg) return
+      const liste = alle.length === markiert.gesamt && alle[markiert.nr] ? [alle[markiert.nr]] : alle
+      sagen.current?.(liste.length > 0)
+      setFunde(liste)
+      if (liste.length) setNr((n) => (liste.some((f) => f.seite === n) ? n : liste[0].seite))
+    }).catch(() => {})
+    return () => { weg = true }
+  }, [buch, markiert])
 
   useEffect(() => {
     let uhr = 0, erstes = true
@@ -53,10 +70,17 @@ export function Blaetter({ pdf, beiSeiten, className = '' }: { pdf: Uint8Array; 
       const canvas = Object.assign(document.createElement('canvas'), { width: Math.ceil(viewport.width), height: Math.ceil(viewport.height) })
       await seite.render({ canvas, viewport }).promise
       // Erst tauschen, wenn gezeichnet ist. So flackert nichts.
-      if (!weg) platz.replaceChildren(canvas)
+      if (weg) return
+      platz.replaceChildren(canvas)
+      const mass = canvas.offsetWidth / roh.width
+      for (const f of funde) if (f.seite === nr) for (const [x1, y1, x2, y2] of f.kaesten.map(([a, b, c, d]) => [...roh.convertToViewportPoint(a, b), ...roh.convertToViewportPoint(c, d)])) {
+        const rahmen = document.createElement('i')
+        Object.assign(rahmen.style, { left: `${canvas.offsetLeft + Math.min(x1, x2) * mass - 4}px`, top: `${canvas.offsetTop + Math.min(y1, y2) * mass - 3}px`, width: `${Math.abs(x2 - x1) * mass + 8}px`, height: `${Math.abs(y2 - y1) * mass + 6}px` })
+        platz.append(rahmen)
+      }
     })().catch(() => {})
     return () => { weg = true }
-  }, [buch, nr, groesse])
+  }, [buch, nr, groesse, funde])
 
   const seiten = buch?.numPages ?? 0
   return (

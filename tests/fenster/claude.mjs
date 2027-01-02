@@ -122,7 +122,7 @@ await pruefen(async () => {
     await seite.mouse.click(leer.x + 420, leer.y + leer.height / 2)
     await seite.waitForFunction(() => document.querySelector('.claude-ebene').dataset.offen === 'false')
     await seite.locator('.kopf .projekt').click()
-    await seite.getByText('Anordnung zurücksetzen').click()
+    await seite.getByText('Fensteraufteilung auf Standard').click()
     await knopf.click()
     await ebene.locator('.antwort strong').waitFor()
     await seite.keyboard.press('Escape')

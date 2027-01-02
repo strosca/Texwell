@@ -3,15 +3,16 @@
 use crate::{
     anleitung,
     dateien::{Ergebnis, atomar, fehler},
+    instanz,
     pdf::Lage,
 };
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     fs,
     path::{Path, PathBuf},
-    sync::Mutex,
-    time::{SystemTime, UNIX_EPOCH},
+    sync::{Mutex, mpsc},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tauri::{AppHandle, Manager, State};
 
@@ -30,6 +31,8 @@ pub struct Einstellungen {
     thema: Option<String>,
     /// Größe der Oberfläche in Prozent.
     zoom: Option<u32>,
+    /// Wann Texwell von selbst speichert. Leer heißt: nach einer kurzen Pause.
+    autosave: Option<Autosave>,
     /// Knopf „Formatieren“ in der Statusleiste. Leer heißt: an.
     #[serde(rename = "formatierHinweis")]
     formatier_hinweis: Option<bool>,
@@ -46,6 +49,13 @@ pub struct Einstellungen {
     anleitung: Option<String>,
     layouts: BTreeMap<String, serde_json::Value>,
     projekte: BTreeMap<String, Projekteinstellungen>,
+}
+
+/// `art` ist `pause` (so lange nach dem letzten Tippen) oder `takt` (spätestens so lange nach der ersten Änderung).
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct Autosave {
+    art: String,
+    sekunden: u32,
 }
 
 /// Fenster von Claude, in Bildpunkten. Ohne Tiefe richtet sie sich nach der App.
@@ -161,6 +171,8 @@ fn aendern(app: &AppHandle, sperre: &State<Sperre>, tun: impl FnOnce(&mut Einste
     let _wache = sperre.0.lock().unwrap();
     let ordner = app.path().app_config_dir().map_err(|e| fehler("Kein Einstellungsordner", e))?;
     let datei = ordner.join("einstellungen.json");
+    // Ein zweites Fenster von Texwell könnte gerade dasselbe tun.
+    let _riegel = instanz::warten(&ordner.join("einstellungen.sperre"));
     let mut e = Einstellungen::laden(&datei);
     let vorher = serde_json::to_vec_pretty(&e).unwrap_or_default();
     tun(&mut e);
@@ -171,6 +183,26 @@ fn aendern(app: &AppHandle, sperre: &State<Sperre>, tun: impl FnOnce(&mut Einste
             .map_err(|e| fehler("Die Einstellungen ließen sich nicht speichern", e))?;
     }
     Ok(e)
+}
+
+/// Blendet Projekte aus, deren Ordner es nicht mehr gibt. Gemerkt bleiben sie: Ein Stick oder Netzlaufwerk kann wiederkommen.
+fn nur_vorhandene(mut e: Einstellungen) -> Einstellungen {
+    let (sender, empfaenger) = mpsc::channel();
+    for p in e.zuletzt.clone() {
+        let sender = sender.clone();
+        std::thread::spawn(move || _ = sender.send((!Path::new(&p).is_dir(), p)));
+    }
+    drop(sender);
+    // Ein totes Netzlaufwerk antwortet erst nach vielen Sekunden. So lange wartet der Start nicht.
+    let ende = Instant::now() + Duration::from_millis(600);
+    let mut weg = HashSet::new();
+    while let Ok((fehlt, p)) = empfaenger.recv_timeout(ende.saturating_duration_since(Instant::now())) {
+        if fehlt {
+            weg.insert(p);
+        }
+    }
+    e.zuletzt.retain(|p| !weg.contains(p));
+    e
 }
 
 /// Steht dieser Ordner in „Zuletzt geöffnet“?
@@ -197,12 +229,12 @@ fn nie_leer(app: &AppHandle, sperre: &State<Sperre>, e: Einstellungen) -> Einste
     }
     // Ohne Anleitung geht es auch. Ein gesperrter Ordner darf den Start nicht verhindern.
     let pfad = arbeitsordner(app, &e).and_then(|o| anleitung::anlegen(&o));
-    pfad.and_then(|p| aendern(app, sperre, |e| e.anleitung_aufnehmen(&p.to_string_lossy()))).unwrap_or(e)
+    pfad.and_then(|p| aendern(app, sperre, |e| e.anleitung_aufnehmen(&p.to_string_lossy()))).map_or(e, nur_vorhandene)
 }
 
 #[tauri::command(async)]
 pub fn einstellungen_lesen(app: AppHandle, sperre: State<Sperre>) -> Ergebnis<Einstellungen> {
-    Ok(nie_leer(&app, &sperre, aendern(&app, &sperre, |_| {})?))
+    Ok(nie_leer(&app, &sperre, nur_vorhandene(aendern(&app, &sperre, |_| {})?)))
 }
 
 #[tauri::command(async)]
@@ -217,12 +249,12 @@ pub fn arbeitsordner_merken(app: AppHandle, sperre: State<Sperre>, pfad: String)
 
 #[tauri::command(async)]
 pub fn projekt_merken(app: AppHandle, sperre: State<Sperre>, pfad: String) -> Ergebnis<Einstellungen> {
-    aendern(&app, &sperre, |e| e.merken(&pfad))
+    aendern(&app, &sperre, |e| e.merken(&pfad)).map(nur_vorhandene)
 }
 
 #[tauri::command(async)]
 pub fn projekt_vergessen(app: AppHandle, sperre: State<Sperre>, pfad: String) -> Ergebnis<Einstellungen> {
-    Ok(nie_leer(&app, &sperre, aendern(&app, &sperre, |e| e.zuletzt.retain(|p| *p != pfad))?))
+    Ok(nie_leer(&app, &sperre, nur_vorhandene(aendern(&app, &sperre, |e| e.zuletzt.retain(|p| *p != pfad))?)))
 }
 
 #[tauri::command(async)]
@@ -254,6 +286,11 @@ pub fn thema_merken(app: AppHandle, sperre: State<Sperre>, thema: Option<String>
 #[tauri::command(async)]
 pub fn zoom_merken(app: AppHandle, sperre: State<Sperre>, zoom: u32) -> Ergebnis<()> {
     aendern(&app, &sperre, |e| e.zoom = Some(zoom)).map(drop)
+}
+
+#[tauri::command(async)]
+pub fn autosave_merken(app: AppHandle, sperre: State<Sperre>, werte: Autosave) -> Ergebnis<()> {
+    aendern(&app, &sperre, |e| e.autosave = Some(werte)).map(drop)
 }
 
 #[tauri::command(async)]
@@ -290,6 +327,14 @@ mod tests {
         e.merken("C:\\P15");
         assert_eq!(e.zuletzt.len(), HOECHSTENS);
         assert_eq!(e.zuletzt[..2], ["C:\\P15", "C:\\P19"]);
+    }
+
+    #[test]
+    fn geloeschte_projekte_fehlen_in_der_liste() {
+        let t = tempfile::tempdir().unwrap();
+        let da = t.path().to_string_lossy().into_owned();
+        let e = Einstellungen { zuletzt: vec![t.path().join("weg").to_string_lossy().into_owned(), da.clone()], ..Default::default() };
+        assert_eq!(nur_vorhandene(e).zuletzt, [da]);
     }
 
     #[test]

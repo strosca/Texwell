@@ -123,11 +123,17 @@ fn tlmgr(tex: &Tex, args: &[&str], minuten: u64, melden: &dyn Fn(String)) -> Erg
     if e.ok && !gescheitert { Ok(e.ausgabe) } else { Err(ende_von(&e.ausgabe)) }
 }
 
+/// TeX Live verträgt nur eine Installation zugleich, auch wenn zwei Fenster von Texwell offen sind.
+fn einzeln() -> Option<crate::instanz::Riegel> {
+    crate::instanz::warten(&std::env::temp_dir().join("texwell-pakete.sperre"))
+}
+
 /// Lädt ein bestimmtes Paket.
 pub fn nachladen(tex: &Tex, paket: &str, melden: &dyn Fn(String)) -> Ergebnis<()> {
     if !internet() {
         return Err(format!("„{paket}“ fehlt. {OHNE_NETZ}"));
     }
+    let _einer = einzeln();
     tlmgr(tex, &["install", paket], 10, melden).map(drop).map_err(|e| fehler(&format!("„{paket}“ ließ sich nicht laden"), e))
 }
 
@@ -136,6 +142,7 @@ pub fn paket_laden(tex: &Tex, datei: &str, melden: &dyn Fn(String)) -> Ergebnis<
     if !internet() {
         return Err(format!("„{datei}“ fehlt. {OHNE_NETZ}"));
     }
+    let _einer = einzeln();
     let helfer = tex.wurzel.join("texmf-dist/tex/latex/texlive-pkgassist/texlive-pkgassist.lua");
     if !helfer.is_file() {
         melden("Texwell lädt die Hilfe für fehlende Pakete".into());
@@ -233,6 +240,7 @@ impl Drop for Probe {
 
 /// Richtet ein schlankes TeX Live unter `ziel` ein. `ziel` gehört Texwell allein.
 pub fn einrichten(ziel: &Path, melden: &dyn Fn(String)) -> Ergebnis<()> {
+    let _einer = einzeln();
     if ziel.join(FERTIG).is_file() {
         return Ok(());
     }

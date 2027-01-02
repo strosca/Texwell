@@ -1,5 +1,14 @@
 import { expect, test } from 'vitest'
-import { passende } from './vorschlaege'
+import { befehle } from './verweise'
+import { dahinter, eigeneBefehle, passende } from './vorschlaege'
+
+test('Eigene Befehle als Vorschlag, und was hinter ihren Argumenten steckt', () => {
+  const eigene = befehle([{ pfad: 'a.tex', text: '\\newcommand{\\Betreuer}{Prof. Klug}\\newcommand{\\bild}[3][1cm]{\\includegraphics[width=#1]{#2}\\caption{#3}}\\newcommand{\\in@tern}{x}' }])
+  expect(eigeneBefehle(eigene).map((b) => [b.label, b.detail, typeof b.apply])).toEqual([['\\Betreuer', 'Prof. Klug', 'undefined'], ['\\bild', expect.any(String), 'function']])
+  expect(dahinter('Text \\bild[2cm]{bilder/a', eigene)).toBe('\\includegraphics[width=#1]{bilder/a')
+  expect(dahinter('\\bild{a}{b', eigene)).toMatch(/\\caption\{b$/)
+  expect(dahinter('\\fremd{a', eigene)).toBeNull()
+})
 
 const liste = [
   { label: 'schneider2020', suche: 'schneider2020 Schneider, Anna Wärme in dünnen Schichten 2020' },

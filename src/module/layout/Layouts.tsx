@@ -5,7 +5,7 @@ import { rust, type Vorlage } from '../../gemeinsam/rust'
 import { Symbol } from '../../gemeinsam/Symbol'
 import { importieren, vorlageLoeschen } from '../vorlagen/vorlagen'
 import { pruefen } from './angaben'
-import { ausVorlage, vorgemerktesProjekt } from './geruest'
+import { ausVorlage } from './geruest'
 import { Layoutvorschau } from './Layoutvorschau'
 import { useVorschau, type Muster } from './vorschau'
 import { entwurfLesen, LEERE_ARBEIT, Werkstatt } from './Werkstatt'
@@ -23,8 +23,7 @@ export function Uebernehmen({ fertig }: { fertig: (name: string) => void }) {
 
 export function Layouts({ zurueck, projektDamit }: { zurueck: () => void; projektDamit: (layout: string) => void }) {
   const [layouts, setLayouts] = useState<Vorlage[]>([])
-  const [ableiten] = useState(vorgemerktesProjekt)
-  const [arbeit, setArbeit] = useState(() => (ableiten ? LEERE_ARBEIT : entwurfLesen()))
+  const [arbeit, setArbeit] = useState(entwurfLesen)
   const [wahl, setWahl] = useState('')
   const [muster, setMuster] = useState<Muster>(null)
   const laden = async (waehlen?: string) => {
@@ -40,7 +39,7 @@ export function Layouts({ zurueck, projektDamit }: { zurueck: () => void; projek
     return () => { weg = true }
   }, [wahl, arbeit])
   const stand = useVorschau(muster)
-  if (arbeit) return <Werkstatt anfang={arbeit} projekt={arbeit === LEERE_ARBEIT ? ableiten : ''} zu={(gespeichert) => { setArbeit(null); if (gespeichert) void laden(gespeichert).catch(melden) }} />
+  if (arbeit) return <Werkstatt anfang={arbeit} zu={(gespeichert) => { setArbeit(null); if (gespeichert) void laden(gespeichert).catch(melden) }} />
 
   const gewaehlt = layouts.find((l) => l.name === wahl)
   const bearbeiten = async () => setArbeit(muster && 'angaben' in muster ? { name: wahl, alt: wahl, angaben: muster.angaben } : { name: wahl, alt: wahl, angaben: {}, geruest: await ausVorlage(wahl) })
@@ -49,7 +48,7 @@ export function Layouts({ zurueck, projektDamit }: { zurueck: () => void; projek
       <div className="werkzeile">
         <button type="button" className="knopf" onClick={zurueck}><Symbol name="klappe" className="links" />Zurück</button>
         <h1>Vorlagen</h1><span className="falsch" />
-        <button type="button" className="knopf haupt" onClick={() => setArbeit({ ...LEERE_ARBEIT })}><Symbol name="neu" />Neue Vorlage</button>
+        <button type="button" className="knopf haupt" onClick={() => setArbeit(LEERE_ARBEIT)}><Symbol name="neu" />Neue Vorlage</button>
       </div>
       <section className="karte einrichten" aria-label="Meine Vorlagen">
         <div className="auswahl" role="radiogroup" aria-label="Meine Vorlagen">

@@ -1,7 +1,7 @@
 // PDF im eigenen Fenster und Claude als Reiter. Das zweite Fenster ist hier ein zweites Browserfenster.
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
-import { bild, datei, kasten, oeffnen, pruefen, reiter, schritt, seite, slot, zuSehen } from './browser.mjs'
+import { bild, datei, groesser, kasten, oeffnen, pruefen, reiter, schritt, seite, slot, zuSehen } from './browser.mjs'
 
 const bilder = process.argv[2]
 const ebene = seite.locator('.claude-ebene'), eingabe = seite.getByLabel('Nachricht an Claude')
@@ -27,8 +27,7 @@ await pruefen(async () => {
   const breit = async (l) => (await l.boundingBox())?.width ?? 0
 
   await schritt('PDF abdocken: gleiche Stelle, gleicher Zoom, der Editor bekommt den Platz', async () => {
-    await seite.getByLabel('Größer').click()
-    await seite.getByLabel('Größer').click()
+    await groesser(seite, 3)
     await seite.evaluate(() => { document.querySelector('.pdf-huelle').scrollTop = 1300 })
     await seite.waitForTimeout(200)
     const [stelle, prozent, vorher] = [await oben(seite), await seite.locator('.pdf-kopf .zahl').innerText(), await breit(slot('main.tex'))]
@@ -71,8 +70,6 @@ await pruefen(async () => {
     await pdf.locator('.pdf-marke').waitFor()
     assert.equal(await seite.evaluate(() => window.gezeigt), 1, 'Fenster kommt nach vorn')
     await pdf.locator('.pdf-marke').waitFor({ state: 'detached' })
-    await pdf.getByLabel('Cursor im PDF zeigen').click()
-    await pdf.locator('.pdf-marke').waitFor()
     const b = await pdf.locator('.pdf-huelle').boundingBox()
     await pdf.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2)
     await seite.locator('.cm-activeLine:visible', { hasText: 'Wir betrachten' }).waitFor()
@@ -85,7 +82,7 @@ await pruefen(async () => {
     await pdf.getByText('Gespeichert: D:').waitFor()
   })
   await schritt('Andocken bringt das PDF an seinen Platz zurück, mit Stelle und Zoom', async () => {
-    await pdf.getByLabel('Größer').click()
+    await groesser(pdf, 1)
     await pdf.evaluate(() => { document.querySelector('.pdf-huelle').scrollTop = 900 })
     await pdf.waitForTimeout(400)
     const stelle = await oben(pdf), zu = pdf.waitForEvent('close')
@@ -123,7 +120,7 @@ await pruefen(async () => {
     await pdf.getByLabel('PDF andocken').click()
     await slot('Gliederung').filter({ has: reiter('PDF') }).waitFor()
   })
-  await schritt('Nach einem Neustart ist es wieder abgedockt, „Anordnung zurücksetzen“ holt es zurück', async () => {
+  await schritt('Nach einem Neustart ist es wieder abgedockt, „Fensteraufteilung auf Standard“ holt es zurück', async () => {
     await fertig(seite)
     await abdocken()
     await seite.waitForTimeout(600)
@@ -136,7 +133,7 @@ await pruefen(async () => {
     await versteckt()
     const zu = pdf.waitForEvent('close')
     await seite.locator('.kopf .projekt').click()
-    await seite.getByText('Anordnung zurücksetzen').click()
+    await seite.getByText('Fensteraufteilung auf Standard').click()
     await zu
     await reiter('PDF').waitFor()
     await fertig(seite)

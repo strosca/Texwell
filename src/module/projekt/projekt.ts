@@ -1,9 +1,9 @@
 import { open } from '@tauri-apps/plugin-dialog'
 import { create } from 'zustand'
 import { melden, useMeldung } from '../../gemeinsam/meldung'
-import { rust, type Einstellungen, type Eintrag, type Projekt, type Projekteinstellungen } from '../../gemeinsam/rust'
+import { rust, type Autosave, type Einstellungen, type Eintrag, type Projekt, type Projekteinstellungen } from '../../gemeinsam/rust'
 import { themaAnwenden } from '../../theme/themen'
-import { allesSichern, dokumente, useDokumente } from '../editor/dokumente'
+import { allesSichern, autosaveSetzen, dokumente, useDokumente } from '../editor/dokumente'
 
 type Zustand = { bereit: boolean; projekt: Projekt | null; baum: Eintrag[]; einstellungen: Einstellungen }
 
@@ -30,6 +30,23 @@ export function themaWaehlen(thema: string | null) {
   themaAnwenden(thema)
   setzen((s) => ({ einstellungen: { ...s.einstellungen, thema } }))
   void rust.themaMerken(thema).catch(melden)
+}
+
+useProjekt.subscribe((s, vorher) => { if (s.einstellungen.autosave !== vorher.einstellungen.autosave) autosaveSetzen(s.einstellungen.autosave) })
+export function autosaveWaehlen(autosave: Autosave) {
+  setzen((s) => ({ einstellungen: { ...s.einstellungen, autosave } }))
+  void rust.autosaveMerken(autosave).catch(melden)
+}
+
+/** Ein zweites Fenster von Texwell kann etwas geändert haben, und Projekte können gelöscht sein. */
+export async function einstellungenAuffrischen() {
+  const vorher = jetzt().einstellungen
+  // Die Größe gilt hier weiter, jedes Fenster kann auf einem anderen Bildschirm liegen.
+  const neu = { ...(await rust.einstellungen()), zoom: vorher.zoom }
+  // Hat der Nutzer inzwischen hier etwas umgestellt, gilt das.
+  if (jetzt().einstellungen !== vorher || JSON.stringify(neu) === JSON.stringify(vorher)) return
+  if (neu.thema !== vorher.thema) themaAnwenden(neu.thema)
+  setzen({ einstellungen: neu })
 }
 
 /** Lädt die Einstellungen. Danach erscheint die Startseite. */

@@ -20,12 +20,12 @@ export function Wunschfeld({ titel, beispiel, wunsch, setWunsch, denkt, senden, 
 }
 
 /** Ein Text aus dem Gerüst. Übernommen wird erst beim Verlassen des Feldes, sonst verschiebt sich beim Tippen alles. */
-function Zeile({ s, setzen, aus }: { s: Stelle; setzen: (text: string) => void; aus: boolean }) {
+function Zeile({ s, setzen, aus, zeigen }: { s: Stelle; setzen: (text: string) => void; aus: boolean; zeigen: () => void }) {
   const [wert, setWert] = useState(s.text)
   const fertig = () => { if (wert !== s.text) setzen(wert) }
   return (
     <div className="stelle">
-      <textarea rows={1} aria-label={`Text in ${s.pfad}`} title={s.pfad} spellCheck={false} disabled={aus} value={wert} onChange={(e) => setWert(e.target.value)} onBlur={fertig}
+      <textarea rows={1} aria-label={`Text in ${s.pfad}`} title={s.pfad} spellCheck={false} disabled={aus} value={wert} onFocus={zeigen} onChange={(e) => setWert(e.target.value)} onBlur={fertig}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur() } }} />
       <button type="button" className="knopf" title="Entfernen" aria-label={`„${s.text.trim().slice(0, 40)}“ entfernen`} disabled={aus} onClick={() => setzen('')}><Symbol name="zu" groesse={12} /></button>
     </div>
@@ -42,19 +42,23 @@ function Datei({ pfad, text, setzen, aus }: { pfad: string; text: string; setzen
   )
 }
 
+/** Was in der Vorschau eingerahmt ist. `nr` zählt gleiche Texte. */
+export type Markierung = { text: string; nr: number; gesamt: number }
+
 /** Welche Überschriften des Projekts die Vorlage haben soll. Unter einem abgewählten Kapitel bleibt die Liste zu. */
-function Kapitelwahl({ geruest: { kapitel = [], auswahl = [] }, waehlen, aus }: { geruest: Geruest; waehlen: (auswahl: number[]) => void; aus: boolean }) {
+function Kapitelwahl({ geruest: { kapitel = [], auswahl = [] }, waehlen, aus, zeigen }: { geruest: Geruest; waehlen: (auswahl: number[]) => void; aus: boolean; zeigen: (m: Markierung | null) => void }) {
   const da = new Set(auswahl), oben = Math.min(...kapitel.map((k) => k.rang))
   const umschalten = (i: number) => {
     const neu = new Set(da)
     if (da.has(i)) for (const n of [i, ...darunter(kapitel, i)]) neu.delete(n)
-    else for (const n of [i, ...darunter(kapitel, i), ...darueber(kapitel, i)]) neu.add(n)
+    else for (const n of [i, ...darueber(kapitel, i)]) neu.add(n)
+    zeigen(da.has(i) ? null : { text: kapitel[i].titel, nr: 0, gesamt: 0 })
     waehlen([...neu].sort((a, b) => a - b))
   }
   return (
     <details open className="kapitelwahl">
       <summary><Symbol name="klappe" />Kapitel<small className="leise">{auswahl.length} von {kapitel.length}</small></summary>
-      <p className="leise">Was soll die Vorlage enthalten? Die Titel siehst nur du, in der Vorlage stehen Platzhalter.</p>
+      <p className="leise">Gewählte Überschriften kommen mit ihrem Titel in die Vorlage, ohne den Text darunter. Ohne Auswahl stehen dort nur „Kapitel“ und „Abschnitt“.</p>
       <div className="liste">
         {kapitel.map((k, i) => darueber(kapitel, i).every((n) => da.has(n)) && (
           <label key={i} style={{ paddingLeft: (k.rang - oben) * 22 }}><input type="checkbox" checked={da.has(i)} disabled={aus} onChange={() => umschalten(i)} /><span>{k.titel || 'Ohne Titel'}</span></label>
@@ -66,9 +70,9 @@ function Kapitelwahl({ geruest: { kapitel = [], auswahl = [] }, waehlen, aus }: 
 
 const GRUPPEN = [['text', 'Das steht noch darin'], ['platzhalter', 'Platzhalter'], ['kommentar', 'Kommentare im Quelltext']] as const
 
-export function GeruestTeil({ geruest, setGeruest, verlauf, zurueckZu, denkt, kapitelWaehlen, children }: { kapitelWaehlen: (auswahl: number[]) => void; geruest: Geruest; setGeruest: (g: Geruest) => void; verlauf: Zug[]; zurueckZu: (nr: number) => void; denkt: boolean; children: React.ReactNode }) {
+export function GeruestTeil({ zeigen, zurueck, geruest, setGeruest, verlauf, zurueckZu, denkt, kapitelWaehlen, children }: { zeigen: (m: Markierung | null) => void; /** Fehlt, wenn es nichts zurückzunehmen gibt. */ zurueck?: () => void; kapitelWaehlen: (auswahl: number[]) => void; geruest: Geruest; /** Änderungen mit derselben `folge` direkt nacheinander zählen als ein Schritt. */ setGeruest: (g: Geruest, folge?: string) => void; verlauf: Zug[]; zurueckZu: (nr: number) => void; denkt: boolean; children: React.ReactNode }) {
   const alle = useMemo(() => stellen(geruest.dateien), [geruest.dateien])
-  const setDateien = (dateien: Record<string, string>) => setGeruest({ ...geruest, dateien })
+  const setDateien = (dateien: Record<string, string>, folge?: string) => setGeruest({ ...geruest, dateien }, folge)
   const ende = useRef<HTMLDivElement>(null)
   useEffect(() => { if (verlauf.length) ende.current?.scrollIntoView({ block: 'nearest' }) }, [verlauf.length])
   const setzen = (s: Stelle, neu: string) => {
@@ -93,21 +97,23 @@ export function GeruestTeil({ geruest, setGeruest, verlauf, zurueckZu, denkt, ka
       {children}
       {geruest.hinweise.length > 0 && <ul className="geruesthinweise">{geruest.hinweise.map((h) => <li key={h}>{h}</li>)}</ul>}
       <div className="formular durchsicht">
-        {!!geruest.kapitel?.length && <Kapitelwahl geruest={geruest} waehlen={kapitelWaehlen} aus={denkt} />}
+        <div className="zurueckzeile"><button type="button" className="knopf zweit" title="Nimmt deine letzte Änderung an der Vorlage zurück (Strg+Z)" disabled={!zurueck || denkt} onClick={zurueck}><Symbol name="rueck" />Rückgängig</button></div>
+        {!!geruest.kapitel?.length && <Kapitelwahl geruest={geruest} waehlen={kapitelWaehlen} aus={denkt} zeigen={zeigen} />}
         {GRUPPEN.map(([art, titel]) => {
           const teil = alle.filter((s) => s.art === art)
           return teil.length > 0 && (
             <details key={art} open={art === 'text'} className={art}>
               <summary><Symbol name="klappe" />{titel}<small className="leise">{teil.length}</small></summary>
-              {art === 'text' && <p className="leise">Uni und Betreuende bleiben. Sieh nach, ob noch etwas Persönliches dabei ist. Du kannst alles ändern oder entfernen.</p>}
-              {teil.map((s, i) => <Zeile key={`${s.pfad} ${s.text} ${i}`} s={s} aus={denkt} setzen={(t) => setzen(s, t)} />)}
+              {art === 'text' && <p className="leise">Uni und Betreuende bleiben. Sieh nach, ob noch etwas Persönliches dabei ist. Du kannst alles ändern oder entfernen. Was du anklickst, ist rechts eingerahmt.</p>}
+              {teil.map((s, i) => <Zeile key={`${s.pfad} ${s.text} ${i}`} s={s} aus={denkt} setzen={(t) => setzen(s, t)}
+                zeigen={() => { const gleiche = alle.filter((x) => x.art !== 'kommentar' && x.text === s.text); zeigen(s.art === 'kommentar' ? null : { text: s.text, nr: gleiche.indexOf(s), gesamt: gleiche.length }) }} />)}
             </details>
           )
         })}
         <details>
           <summary><Symbol name="klappe" />Dateien<small className="leise">{Object.keys(geruest.dateien).length + Object.keys(geruest.beilagen.dateien).length}</small></summary>
           <div className="geruestdateien">
-            {Object.keys(geruest.dateien).sort().map((p) => <Datei key={p} pfad={p} text={geruest.dateien[p]} aus={denkt} setzen={(t) => setDateien({ ...geruest.dateien, [p]: t })} />)}
+            {Object.keys(geruest.dateien).sort().map((p) => <Datei key={p} pfad={p} text={geruest.dateien[p]} aus={denkt} setzen={(t) => setDateien({ ...geruest.dateien, [p]: t }, p)} />)}
             {Object.keys(geruest.beilagen.dateien).sort().map((p) => (
               <p key={p} className="beilage"><span>{p}</span><button type="button" className="knopf" title="Nicht übernehmen" aria-label={`${p} nicht übernehmen`} disabled={denkt} onClick={() => setGeruest({ ...geruest, beilagen: { ...geruest.beilagen, dateien: Object.fromEntries(Object.entries(geruest.beilagen.dateien).filter(([x]) => x !== p)) } })}><Symbol name="zu" groesse={12} /></button></p>
             ))}

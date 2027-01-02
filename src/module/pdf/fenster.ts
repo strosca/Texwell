@@ -24,7 +24,7 @@ export const blatt: { ansicht: Ansicht | null; ort: Ort | null } = { ansicht: nu
 type Lauf = Pick<ReturnType<typeof useKompilieren.getState>, 'tex' | 'einrichten' | 'laeuft' | 'schritt' | 'fehler' | 'haupt' | 'pdfNr'>
 export type Spiegel = { projekt: Projekt; thema: string | null; zoom: number; lauf: Lauf; ort: Ort | null }
 type Wunsch =
-  | { art: 'bereit' | 'cursor' | 'andocken' | 'kompilieren' | 'einrichten' }
+  | { art: 'bereit' | 'andocken' | 'kompilieren' | 'einrichten' }
   | { art: 'zoom'; richtung: number }
   | { art: 'springen'; pfad: string; zeile: number }
   | { art: 'stand'; stand: Blattstand; ort: Ort | null }
@@ -73,10 +73,9 @@ export function andocken() {
   void rust.pdfFensterSchliessen(projekt, true).catch(melden)
 }
 
-function erfuellen(w: Wunsch, cursor: () => void) {
+function erfuellen(w: Wunsch) {
   switch (w.art) {
     case 'bereit': return spiegeln(true)
-    case 'cursor': return cursor()
     case 'andocken': return andocken()
     case 'kompilieren': return void kompilieren()
     case 'einrichten': return void einrichten()
@@ -94,10 +93,10 @@ function erfuellen(w: Wunsch, cursor: () => void) {
 
 let begonnen = false
 /** Einmal beim Start der App, im Hauptfenster. */
-export function pdfFensterStarten(cursor: () => void) {
+export function pdfFensterStarten() {
   if (begonnen) return
   begonnen = true
-  void listen<Wunsch>('pdf-wunsch', (e) => { if (useAbgedockt.getState().pdf || e.payload.art === 'bereit') erfuellen(e.payload, cursor) })
+  void listen<Wunsch>('pdf-wunsch', (e) => { if (useAbgedockt.getState().pdf || e.payload.art === 'bereit') erfuellen(e.payload) })
   void listen<string>('pdf-fenster-zu', (e) => { if (e.payload === projektPfad()) andocken() })
   useKompilieren.subscribe(() => spiegeln())
   useProjekt.subscribe((s, vorher) => {
